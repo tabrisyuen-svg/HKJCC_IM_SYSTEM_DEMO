@@ -16,7 +16,10 @@ html{overflow-y:auto;-webkit-overflow-scrolling:touch;}
   --ga:#22C55E;--gb:#3B82F6;--gc:#F59E0B;--gd:#F97316;--gf:#EF4444;
 }
 body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-y:auto;}
-.wrap{padding:20px;display:flex;flex-direction:column;gap:14px;max-width:1300px;margin:0 auto;}
+
+/* ★ 修改一：移除 max-width + margin:0 auto，與其他功能頁貼邊一致 */
+.wrap{padding:20px;display:flex;flex-direction:column;gap:14px;}
+
 .hdr{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;}
 .hdr-l h1{font-size:22px;font-weight:700;}.hdr-l h1 span{color:var(--yellow);}
 .hdr-l p{font-size:13px;color:var(--muted);margin-top:3px;}
@@ -30,17 +33,14 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg)
 .btn-g{background:var(--green);color:#fff;border-color:var(--green);}.btn-g:hover{background:var(--cg);}
 .btn-b{background:#1D4ED8;color:#fff;border-color:#1D4ED8;}.btn-b:hover{background:#2563EB;}
 .btn-o{background:transparent;color:var(--muted);border-color:var(--border);}.btn-o:hover{background:var(--card2);color:var(--text);}
-/* KPI */
 .kpi-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
 .kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;}
 .kpi-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px;}
 .kpi-val{font-size:28px;font-weight:700;line-height:1;}
 .kpi-sub{font-size:11px;color:var(--muted);margin-top:5px;}
-/* Tabs */
 .tab-bar{display:flex;background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;width:fit-content;flex-wrap:wrap;}
 .tab{padding:11px 22px;font-size:14px;cursor:pointer;color:var(--muted);transition:all .15s;font-weight:500;white-space:nowrap;user-select:none;}
 .tab.on{background:var(--green);color:#fff;}.tab:hover:not(.on){background:var(--card2);color:var(--text);}
-/* Section */
 .sec{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
 .shdr{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .shdr h3{font-size:15px;font-weight:600;}
@@ -56,24 +56,19 @@ table.mt{width:100%;border-collapse:collapse;}
 .mt tr.clk{cursor:pointer;}.mt tr.clk:hover td{background:rgba(36,160,90,.07);}
 .foot-note{padding:11px 18px;font-size:12px;color:var(--muted);border-top:1px solid rgba(42,61,85,.3);}
 .empty{text-align:center;padding:40px;color:var(--muted);font-size:14px;}
-/* Score */
 .sc{font-weight:700;}
 .score-bar{width:80px;height:6px;background:var(--card2);border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:8px;}
 .score-fill{height:100%;border-radius:3px;}
-/* Grade badge */
 .gb{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;font-size:14px;font-weight:700;}
 .gb-A{background:rgba(34,197,94,.18);color:var(--ga);}
 .gb-B{background:rgba(59,130,246,.18);color:var(--gb);}
 .gb-C{background:rgba(245,158,11,.18);color:var(--gc);}
 .gb-D{background:rgba(249,115,22,.18);color:var(--gd);}
 .gb-F{background:rgba(239,68,68,.18);color:var(--gf);}
-/* Grade dist bar */
 .gd-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;min-width:120px;max-width:160px;}
 .gd-A{background:var(--ga);}.gd-B{background:var(--gb);}
 .gd-C{background:var(--gc);}.gd-D{background:var(--gd);}.gd-F{background:var(--gf);}
-/* Fail chip */
 .fc{display:inline-flex;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:700;margin:2px;background:rgba(239,68,68,.15);color:#FCA5A5;border:1px solid rgba(239,68,68,.2);}
-/* Modal */
 .mb-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;}
 .mb-bg.hide{display:none;}
 #stuModal{z-index:502;}
@@ -89,8 +84,6 @@ table.mt{width:100%;border-collapse:collapse;}
 .m-kpi{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:10px 13px;flex:1;min-width:72px;text-align:center;}
 .m-kpi-val{font-size:22px;font-weight:700;line-height:1.1;}
 .m-kpi-lbl{font-size:11px;color:var(--muted);margin-top:4px;}
-
-/* ── 科目細分視覺 ─────────────────────────────── */
 .subj-breakdown{display:flex;flex-direction:column;gap:7px;margin-bottom:18px;}
 .subj-row{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:11px 14px;}
 .subj-row-top{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
@@ -101,23 +94,19 @@ table.mt{width:100%;border-collapse:collapse;}
 .subj-vs span{font-weight:700;}
 .subj-fail-tag{background:rgba(239,68,68,.15);color:#FCA5A5;border:1px solid rgba(239,68,68,.25);font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;margin-left:4px;}
 .subj-dist-tag{background:rgba(34,197,94,.12);color:var(--pos);border:1px solid rgba(34,197,94,.2);font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;margin-left:4px;}
-/* 雙條 bar */
 .bar-dual{position:relative;height:14px;background:rgba(255,255,255,.04);border-radius:7px;overflow:visible;}
 .bar-stu{height:14px;border-radius:7px;position:absolute;top:0;left:0;transition:width .4s;}
 .bar-avg-line{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:rgba(255,255,255,.35);z-index:2;}
 .bar-avg-tooltip{position:absolute;top:-22px;font-size:10px;color:var(--muted);white-space:nowrap;transform:translateX(-50%);}
-/* Term 趨勢 mini */
 .term-trend{display:flex;gap:5px;align-items:flex-end;height:30px;margin-left:auto;flex-shrink:0;}
 .trend-col{display:flex;flex-direction:column;align-items:center;gap:2px;}
 .trend-bar-wrap{width:18px;height:24px;display:flex;align-items:flex-end;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.04);}
 .trend-bar{width:100%;border-radius:3px;transition:height .3s;}
 .trend-lbl{font-size:9px;color:var(--muted);white-space:nowrap;}
-/* Sub tab (詳細 / 圖表) */
 .sub-tab-bar{display:flex;gap:0;background:var(--card2);border:1px solid var(--border);border-radius:8px;overflow:hidden;width:fit-content;margin-bottom:14px;}
 .sub-tab{padding:7px 16px;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted);transition:all .14s;user-select:none;}
 .sub-tab.on{background:var(--green);color:#fff;}
 .sub-tab:hover:not(.on){background:rgba(255,255,255,.05);color:var(--text);}
-/* Toast */
 .toast{position:fixed;bottom:20px;right:20px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:13px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 28px rgba(0,0,0,.5);z-index:999;transform:translateY(60px);opacity:0;transition:all .24s;pointer-events:none;max-width:340px;}
 .toast.on{transform:none;opacity:1;}
 @media(max-width:640px){
@@ -131,7 +120,7 @@ table.mt{width:100%;border-collapse:collapse;}
 }
 ::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
 
-/* ── Print 成績表 ─────────────────────────────────────────────────── */
+/* ── Print 成績表 ── */
 #printArea{display:none;}
 @media print{
   *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
@@ -170,6 +159,15 @@ table.mt{width:100%;border-collapse:collapse;}
   .rc-sign-line{border-bottom:1.5px solid #333;margin:9mm 3mm 2mm;}
   .rc-sign-date{font-size:9pt;color:#555;}
   .rc-foot{margin-top:4mm;text-align:center;font-size:9pt;color:#666;border-top:1px solid #ccc;padding-top:2mm;}
+  /* ★ 修改三：班別成績表列印樣式 */
+  .rc-cls-tbl{width:100%;border-collapse:collapse;margin-bottom:5mm;}
+  .rc-cls-tbl th{background:#eee;border:1.5px solid #888;padding:1.5mm 2.5mm;text-align:center;font-weight:700;font-size:9pt;}
+  .rc-cls-tbl th:first-child,.rc-cls-tbl th:nth-child(2){text-align:left;}
+  .rc-cls-tbl td{border:1px solid #ccc;padding:2mm 2.5mm;text-align:center;font-size:9pt;}
+  .rc-cls-tbl td:nth-child(2){text-align:left;font-weight:600;}
+  .rc-cls-tbl tr:nth-child(even) td{background:#fafafa;}
+  .rc-cls-tbl tfoot td{background:#efefef!important;border-top:2px solid #888;font-weight:700;}
+  .rc-cls-fail{color:#cc0000;font-weight:700;}
 }
 </style>
 </head>
@@ -210,12 +208,15 @@ table.mt{width:100%;border-collapse:collapse;}
 
 </div>
 
-<!-- Class Modal -->
+<!-- ★ 修改三：Class Modal 加入 🖨️ 匯出成績表 按鈕 -->
 <div class="mb-bg hide" id="clsModal" onclick="if(event.target===this)closeClsMod()">
-  <div class="mb-box">
+  <div class="mb-box" style="max-width:980px">
     <div class="mh">
       <h3 id="clsModTitle">班別成績</h3>
-      <button class="mx" onclick="closeClsMod()">✕</button>
+      <div class="mh-r">
+        <button class="btn btn-b" onclick="doPrintClassRC()" style="font-size:12px;padding:6px 13px;min-height:32px">🖨️ 匯出成績表</button>
+        <button class="mx" onclick="closeClsMod()">✕</button>
+      </div>
     </div>
     <div id="clsModBody"></div>
   </div>
@@ -235,16 +236,12 @@ table.mt{width:100%;border-collapse:collapse;}
   </div>
 </div>
 
-<!-- Print Area -->
 <div id="printArea"></div>
-
 <div class="toast" id="toast"><span id="tIco"></span><span id="tMsg"></span></div>
 
 <script>
-// ── db.js check ────────────────────────────────────────────────────
 const DEMO_MODE = (typeof window.DB === 'undefined' && typeof window.dbReady === 'undefined');
 
-// ── Constants ──────────────────────────────────────────────────────
 const SCHOOL_NAME = 'OmniStompBox 學校';
 const SCHOOL_YEAR = '2026-2027';
 const PASS_MARK   = 60;
@@ -281,11 +278,9 @@ CLASSES.forEach(cls => {
   }));
 });
 
-// ── Seeded RNG ─────────────────────────────────────────────────────
 let _s = 0xCAFEBEEF;
 function rnd(){_s^=_s<<13;_s^=_s>>17;_s^=_s<<5;return(_s>>>0)/0xFFFFFFFF;}
 
-// ── Demo Score Generation ──────────────────────────────────────────
 const SUBJ_MOD = {chi:0,eng:-5,mth:-8,sci:-2,his:4,geo:3,pe:12,art:8};
 const STU_BASE  = {};
 CLASSES.forEach(cls => STUDENTS[cls.id].forEach(stu => {
@@ -305,14 +300,12 @@ CLASSES.forEach(cls => STUDENTS[cls.id].forEach(stu => {
   });
 }));
 
-// ── Grade Helpers ──────────────────────────────────────────────────
 function gradeOf(s){return s>=80?'A':s>=70?'B':s>=60?'C':s>=50?'D':'F';}
 function scClr(s){return s>=DIST_MARK?'var(--pos)':s>=PASS_MARK?'var(--yellow)':'var(--neg)';}
 function grClr(g){return({A:'var(--ga)',B:'var(--gb)',C:'var(--gc)',D:'var(--gd)',F:'var(--gf)'})[g]||'var(--muted)';}
 function gbadge(s){const g=gradeOf(s);return`<span class="gb gb-${g}">${g}</span>`;}
 function sbar(s){return`<div class="score-bar"><div class="score-fill" style="width:${s}%;background:${scClr(s)}"></div></div>`;}
 
-// ── Stat Functions ─────────────────────────────────────────────────
 function getScore(stuId,subjId,termId){
   if(termId) return SCORES[stuId][subjId][termId];
   const sc=TERMS.map(t=>SCORES[stuId][subjId][t.id]);
@@ -394,14 +387,14 @@ function gCls(id){return CLASSES.find(c=>c.id===id);}
 function gStu(stuId,classId){return STUDENTS[classId]?.find(s=>s.id===stuId);}
 function gTerm(id){return id?TERMS.find(t=>t.id===id):{id:'',name:'全部考試'};}
 
-// ── State ──────────────────────────────────────────────────────────
 let activeTab   = 'cls';
 let filterTerm  = 't2';
 let filterClass = '';
 let _pStu       = null;
-let _stuSubView = 'chart'; // 'chart' | 'table'
+let _stuSubView = 'chart';
+// ★ 修改三：記錄當前開啟的班別 ID
+let _currentClsId = '';
 
-// ── KPI ───────────────────────────────────────────────────────────
 function renderKPI(){
   const k=overallKPI(filterTerm,filterClass);
   const pClr=k.passRate>=80?'var(--pos)':k.passRate>=60?'var(--yellow)':'var(--neg)';
@@ -423,7 +416,6 @@ function renderKPI(){
       <div class="kpi-sub">均分 ≥${PASS_MARK}</div></div>`;
 }
 
-// ── Render: 班別總覽 ───────────────────────────────────────────────
 function renderCls(){
   const cls=filterClass?CLASSES.filter(c=>c.id===filterClass):CLASSES;
   const rows=cls.map(c=>{
@@ -458,7 +450,6 @@ function renderCls(){
   </div>`;
 }
 
-// ── Render: 學生排名 ───────────────────────────────────────────────
 function renderStu(){
   const rankings=getRankings(filterTerm,filterClass);
   if(!rankings.length){document.getElementById('pane-stu').innerHTML=`<div class="sec"><div class="empty">暫無數據</div></div>`;return;}
@@ -488,7 +479,6 @@ function renderStu(){
   </div>`;
 }
 
-// ── Render: 科目分析 ───────────────────────────────────────────────
 function renderSubj(){
   const rows=SUBJECTS.map(subj=>{
     const st=subjStats(subj.id,filterTerm,filterClass);
@@ -540,7 +530,6 @@ function renderSubj(){
   </div>`;
 }
 
-// ── Render: 需關注 ────────────────────────────────────────────────
 function renderFail(){
   const list=getFailList(filterTerm,filterClass);
   if(!list.length){
@@ -581,6 +570,8 @@ function renderFail(){
 // ── Modal: Class ──────────────────────────────────────────────────
 function openClsMod(classId){
   const cls=gCls(classId);if(!cls)return;
+  // ★ 修改三：記錄當前班別
+  _currentClsId = classId;
   const stuList=STUDENTS[classId].map(stu=>({
     ...stu,avg:stuAvg(stu.id,filterTerm),
     scores:SUBJECTS.map(subj=>getScore(stu.id,subj.id,filterTerm))
@@ -612,12 +603,12 @@ function openClsMod(classId){
         <th class="c" style="color:var(--neg)">不及格</th>
       </tr></thead><tbody>${rows}</tbody>
     </table></div>
-    <div style="margin-top:10px;font-size:12px;color:var(--muted)">💡 點擊學生查看各科細分成績及圖表</div>`;
+    <div style="margin-top:10px;font-size:12px;color:var(--muted)">💡 點擊學生查看各科細分成績 · 🖨️ 匯出成績表可列印整班 PDF</div>`;
   document.getElementById('clsModal').classList.remove('hide');
 }
 function closeClsMod(){document.getElementById('clsModal').classList.add('hide');}
 
-// ── 科目細分視覺化 HTML ────────────────────────────────────────────
+// ── 科目細分視覺化 ────────────────────────────────────────────────
 function buildSubjBreakdown(stuId, classId, termId){
   const rows = SUBJECTS.map(subj => {
     const score      = getScore(stuId, subj.id, termId);
@@ -628,9 +619,7 @@ function buildSubjBreakdown(stuId, classId, termId){
     const diff       = score - clsAvgSc;
     const diffTxt    = diff>=0?`+${diff}`:String(diff);
     const diffClr    = diff>=0?'var(--pos)':'var(--neg)';
-
-    // term mini trend bars
-    const trendCols = TERMS.map(t=>{
+    const trendCols  = TERMS.map(t=>{
       const ts = SCORES[stuId][subj.id][t.id];
       const h  = Math.max(4, Math.round(ts/100*22));
       return`<div class="trend-col">
@@ -640,12 +629,7 @@ function buildSubjBreakdown(stuId, classId, termId){
         <div class="trend-lbl">${ts}</div>
       </div>`;
     }).join('');
-
-    // dual bar: student score (solid) + class avg line
-    const stuW   = score;
-    const avgW   = clsAvgSc;
     const barClr = scClr(score);
-
     return`<div class="subj-row">
       <div class="subj-row-top">
         <span class="subj-name">${subj.name}</span>
@@ -658,12 +642,10 @@ function buildSubjBreakdown(stuId, classId, termId){
         </span>
         <div class="term-trend" style="margin-left:auto">${trendCols}</div>
       </div>
-      <!-- Dual bar -->
       <div style="position:relative;padding-top:16px">
         <div class="bar-dual">
-          <div class="bar-stu" style="width:${stuW}%;background:${barClr};opacity:.85"></div>
-          <!-- avg marker -->
-          <div class="bar-avg-line" style="left:${avgW}%">
+          <div class="bar-stu" style="width:${score}%;background:${barClr};opacity:.85"></div>
+          <div class="bar-avg-line" style="left:${clsAvgSc}%">
             <div class="bar-avg-tooltip" style="left:50%">班均${clsAvgSc}</div>
           </div>
         </div>
@@ -676,14 +658,13 @@ function buildSubjBreakdown(stuId, classId, termId){
       </div>
     </div>`;
   }).join('');
-
   return `<div class="subj-breakdown">${rows}</div>
     <div style="font-size:11px;color:var(--muted);margin-top:-4px;margin-bottom:12px">
       ▌ 色條 = 該學生分數 &nbsp;│&nbsp; 白線 = 班級均分 &nbsp;│&nbsp; 右側迷你柱 = 各次考試分數趨勢
     </div>`;
 }
 
-// 成績明細表 HTML
+// ★ 修改二：成績明細表（預設顯示此視圖）
 function buildSubjTable(stuId, classId, termId){
   const termHds  = TERMS.map(t=>`<th class="c">${t.name}</th>`).join('');
   const scoreRows= SUBJECTS.map(subj=>{
@@ -718,7 +699,8 @@ function openStuMod(stuId, classId){
   const stu=gStu(stuId,classId), cls=gCls(classId);
   if(!stu||!cls)return;
   _pStu={stuId,classId};
-  _stuSubView='chart';
+  // ★ 修改二：預設顯示明細表
+  _stuSubView='table';
   renderStuModContent(stuId,classId);
   document.getElementById('stuModal').classList.remove('hide');
 }
@@ -733,7 +715,6 @@ function switchStuView(v){
 function renderStuModContent(stuId, classId){
   const stu=gStu(stuId,classId), cls=gCls(classId);
   if(!stu||!cls)return;
-
   const curAvg   = stuAvg(stuId,filterTerm);
   const g        = gradeOf(curAvg);
   const allRanks = getRankings(filterTerm,'');
@@ -743,12 +724,9 @@ function renderStuModContent(stuId, classId){
   const failCnt  = SUBJECTS.filter(s=>getScore(stuId,s.id,filterTerm)<PASS_MARK).length;
   const bestSubj = SUBJECTS.reduce((a,b)=>getScore(stuId,a.id,filterTerm)>=getScore(stuId,b.id,filterTerm)?a:b);
   const weakSubj = SUBJECTS.reduce((a,b)=>getScore(stuId,a.id,filterTerm)<=getScore(stuId,b.id,filterTerm)?a:b);
-
-  const chart   = _stuSubView==='chart';
-  const content = chart
+  const content  = _stuSubView==='chart'
     ? buildSubjBreakdown(stuId,classId,filterTerm)
     : buildSubjTable(stuId,classId,filterTerm);
-
   document.getElementById('stuModTitle').textContent=`${stu.name} · 成績詳情`;
   document.getElementById('stuModBody').innerHTML=`
     <div class="m-info">
@@ -766,19 +744,17 @@ function renderStuModContent(stuId, classId){
       <div class="m-kpi"><div class="m-kpi-val" style="color:var(--pos);font-size:14px;padding-top:4px">${bestSubj.abbr}</div><div class="m-kpi-lbl">最強科目</div></div>
       <div class="m-kpi"><div class="m-kpi-val" style="color:var(--neg);font-size:14px;padding-top:4px">${weakSubj.abbr}</div><div class="m-kpi-lbl">最弱科目</div></div>
     </div>
-
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
       <div style="font-size:13px;font-weight:600">📊 各科目細分成績</div>
       <div class="sub-tab-bar">
-        <div class="sub-tab ${_stuSubView==='chart'?'on':''}" onclick="switchStuView('chart')">📊 視覺圖表</div>
         <div class="sub-tab ${_stuSubView==='table'?'on':''}" onclick="switchStuView('table')">📋 成績明細</div>
+        <div class="sub-tab ${_stuSubView==='chart'?'on':''}" onclick="switchStuView('chart')">📊 視覺圖表</div>
       </div>
     </div>
-
     ${content}`;
 }
 
-// ── PDF: Print Report Card ────────────────────────────────────────
+// ── PDF: 個別學生成績表 ───────────────────────────────────────────
 function doPrintRC(){
   if(!_pStu)return;
   const {stuId,classId}=_pStu;
@@ -841,6 +817,74 @@ function doPrintRC(){
   setTimeout(()=>window.print(),150);
 }
 
+// ★ 修改三：班別整班成績表 PDF 匯出
+function doPrintClassRC(){
+  const classId = _currentClsId;
+  if(!classId)return;
+  const cls = gCls(classId);
+  if(!cls)return;
+  const rcTermId   = filterTerm||'t2';
+  const rcTermName = gTerm(rcTermId).name;
+  const printDate  = new Date().toLocaleDateString('zh-HK',{year:'numeric',month:'long',day:'numeric'});
+  const stuList    = STUDENTS[classId].map(stu=>({
+    ...stu,
+    avg:stuAvg(stu.id,rcTermId),
+    scores:SUBJECTS.map(subj=>getScore(stu.id,subj.id,rcTermId))
+  })).sort((a,b)=>b.avg-a.avg);
+  stuList.forEach((s,i)=>s.rank=i+1);
+  const avg      = clsAvg(classId,rcTermId);
+  const passRate = clsPassRate(classId,rcTermId);
+  const distRate = clsDistRate(classId,rcTermId);
+  const failCount= stuList.filter(s=>s.avg<PASS_MARK).length;
+  const subjHds  = SUBJECTS.map(s=>`<th>${s.abbr}</th>`).join('');
+  const scoreRows= stuList.map(s=>{
+    const fN   = s.scores.filter(sc=>sc<PASS_MARK).length;
+    const cells= s.scores.map(sc=>`<td class="${sc<PASS_MARK?'rc-cls-fail':''}">${sc}</td>`).join('');
+    return`<tr>
+      <td style="text-align:center">${s.rank}</td>
+      <td>${s.name}</td>
+      ${cells}
+      <td>${s.avg}</td>
+      <td class="rc-g${gradeOf(s.avg).toLowerCase()}">${gradeOf(s.avg)}</td>
+      <td style="text-align:center">${fN>0?`<span class="rc-cls-fail">${fN}</span>`:'✓'}</td>
+    </tr>`;
+  }).join('');
+  const clsAvgCells = SUBJECTS.map(subj=>`<td>${clsSubjAvg(classId,subj.id,rcTermId)}</td>`).join('');
+  document.getElementById('printArea').innerHTML=`<div class="rc">
+    <div class="rc-hd">
+      <h1>${SCHOOL_NAME}</h1>
+      <h2>班別成績報告 · ${cls.name}</h2>
+      <p>${SCHOOL_YEAR} 學年 · ${rcTermName} · 共 ${stuList.length} 位學生 · 列印日期：${printDate}</p>
+    </div>
+    <div class="rc-meta">
+      <div class="rc-meta-cell"><label>班別</label><strong>${cls.name}</strong></div>
+      <div class="rc-meta-cell"><label>考試</label><strong>${rcTermName}</strong></div>
+      <div class="rc-meta-cell"><label>班均分</label><strong>${avg}</strong></div>
+      <div class="rc-meta-cell"><label>及格率</label><strong>${passRate}%</strong></div>
+      <div class="rc-meta-cell"><label>優秀率</label><strong>${distRate}%</strong></div>
+      <div class="rc-meta-cell"><label>不及格人數</label><strong>${failCount} 人</strong></div>
+    </div>
+    <table class="rc-cls-tbl">
+      <thead><tr>
+        <th style="text-align:center;width:6%">排名</th>
+        <th style="text-align:left;width:12%">姓名</th>
+        ${subjHds}
+        <th>均分</th><th>等級</th><th>不及格</th>
+      </tr></thead>
+      <tbody>${scoreRows}</tbody>
+      <tfoot><tr>
+        <td colspan="2" style="text-align:left">班級平均</td>
+        ${clsAvgCells}
+        <td>${avg}</td>
+        <td class="rc-g${gradeOf(avg).toLowerCase()}">${gradeOf(avg)}</td>
+        <td>—</td>
+      </tr></tfoot>
+    </table>
+    <div class="rc-foot">等級：A(≥80) · B(70–79) · C(60–69) · D(50–59) · F(&lt;50) · 及格線：${PASS_MARK}分 · 紅色=不及格科目</div>
+  </div>`;
+  setTimeout(()=>window.print(),150);
+}
+
 // ── Export Excel ──────────────────────────────────────────────────
 function doExportExcel(){
   if(typeof XLSX==='undefined'){toast('⚠️','XLSX 未載入');return;}
@@ -873,7 +917,6 @@ function doExportExcel(){
   toast('📥',`Excel 已匯出（4 頁工作表）`);
 }
 
-// ── Tab / Filter ──────────────────────────────────────────────────
 function switchTab(t){
   activeTab=t;
   ['cls','stu','subj','fail'].forEach(x=>{
@@ -894,7 +937,6 @@ function onFilter(){
   renderKPI();renderPane(activeTab);
 }
 
-// ── Toast ─────────────────────────────────────────────────────────
 function toast(ico,msg){
   const el=document.getElementById('toast');
   document.getElementById('tIco').textContent=ico;
@@ -903,10 +945,9 @@ function toast(ico,msg){
   el._t=setTimeout(()=>el.classList.remove('on'),3800);
 }
 
-// ── Init ──────────────────────────────────────────────────────────
 (function init(){
   const t0=performance.now();
-  document.getElementById('demoBadge').style.display=DEMO_MODE?'':'none';
+  document.getElementById('demoBadge').style.display=DEMO_MODE?'inline-block':'none';
   const cf=document.getElementById('classFilter');
   CLASSES.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;cf.appendChild(o);});
   const tf=document.getElementById('termFilter');
