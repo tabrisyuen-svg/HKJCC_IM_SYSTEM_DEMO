@@ -5,130 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>加減分系統 D-04</title>
 <link rel="stylesheet" href="../Theme/theme.css">
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="../db.js" onerror="window._noDb=true"></script>
 <script src="../Theme/theme.js"></script>
-<style>
-*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-:root{--g:#1B6E3C;--gl:#24A05A;--y:#F5C518;--dk:#0D1B2A;--c1:#162032;--c2:#1E2D42;--bd:#2A3D55;--tx:#E8EDF3;--mu:#7A90A8;--pos:#22C55E;--neg:#EF4444;}
-body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dk);color:var(--tx);min-height:100vh;}
-.w{padding:16px 24px;display:flex;flex-direction:column;gap:11px;max-width:1300px;margin:0 auto;}
-.hdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px;}
-.hdr h1{font-size:20px;font-weight:700;}.hdr h1 em{color:var(--y);font-style:normal;}
-.hdr p{font-size:12px;color:var(--mu);}
-.dmo{background:var(--y);color:#000;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;}
-.ctrl{background:var(--c1);border:1px solid var(--bd);border-radius:11px;padding:9px 13px;display:flex;flex-wrap:wrap;gap:9px;align-items:center;}
-.cg{display:flex;flex-direction:column;gap:2px;}.cg label{font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;}
-.ci{background:var(--c2);border:1px solid var(--bd);border-radius:7px;padding:5px 9px;color:var(--tx);font-size:12px;outline:none;}
-.ci:focus{border-color:var(--gl);}select.ci option{background:var(--c2);}
-.btn{padding:6px 13px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid;transition:.14s;display:inline-flex;align-items:center;gap:4px;}
-.btn:active{transform:scale(.97);}
-.bg{background:var(--g);color:#fff;border-color:var(--g);}.bg:hover:not(:disabled){background:var(--gl);}
-.bg:disabled{opacity:.35;cursor:not-allowed;}
-.bo{background:transparent;color:var(--mu);border-color:var(--bd);}.bo:hover{background:var(--c2);color:var(--tx);}
-.br_{background:rgba(239,68,68,.1);color:#EF4444;border-color:rgba(239,68,68,.3);}.br_:hover{background:rgba(239,68,68,.2);}
-.tabs{display:flex;background:var(--c1);border:1px solid var(--bd);border-radius:9px;overflow:hidden;width:fit-content;flex-wrap:wrap;}
-.tab{padding:8px 17px;font-size:13px;cursor:pointer;color:var(--mu);transition:.15s;font-weight:500;white-space:nowrap;user-select:none;}
-.tab.on{background:var(--g);color:#fff;}.tab:hover:not(.on){background:var(--c2);color:var(--tx);}
-.cols{display:flex;gap:11px;align-items:flex-start;}
-.sc-ol{width:158px;flex-shrink:0;display:flex;flex-direction:column;gap:5px;}
-.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px;}
-.sl{background:var(--c1);border:1px solid var(--bd);border-radius:9px;padding:8px 10px;cursor:pointer;transition:.14s;position:relative;user-select:none;}
-.sl:hover{border-color:rgba(36,160,90,.4);}.sl.on{border-color:var(--gl);background:rgba(36,160,90,.07);}
-.sl.on::after{content:'';position:absolute;right:0;top:12%;bottom:12%;width:3px;background:var(--gl);border-radius:2px 0 0 2px;}
-.sl-top{display:flex;align-items:center;gap:5px;}
-.sl-ic{font-size:12px;}.sl-lb{font-size:12px;font-weight:600;flex:1;}
-.sl-cn{font-size:10px;padding:1px 5px;border-radius:20px;background:var(--c2);border:1px solid var(--bd);color:var(--mu);}
-.sl-cn.hc{background:rgba(36,160,90,.1);border-color:rgba(36,160,90,.3);color:var(--gl);}
-.sl-tm{font-size:10px;color:var(--mu);margin-top:2px;}
-.sec{background:var(--c1);border:1px solid var(--bd);border-radius:11px;overflow:hidden;}
-.shdr{padding:9px 13px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
-.shdr h3{font-size:13px;font-weight:600;}
-.sbdy{padding:11px 13px;}
-.tw{overflow-x:auto;}
-table.t{width:100%;border-collapse:collapse;}
-.t th{font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.3px;padding:7px 9px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap;background:var(--c1);}
-.t th.c,.t td.c{text-align:center;}.t th.r,.t td.r{text-align:right;}
-.t td{padding:7px 9px;font-size:12px;border-bottom:1px solid rgba(42,61,85,.25);vertical-align:middle;}
-.t tr:last-child td{border-bottom:none;}.t tr:hover td{background:rgba(30,45,66,.4);}
-.pp{display:inline-flex;padding:2px 7px;border-radius:20px;font-size:11px;font-weight:700;}
-.pp.p{background:rgba(34,197,94,.14);color:#4ADE80;}.pp.n{background:rgba(239,68,68,.14);color:#FCA5A5;}
-.ib{width:25px;height:25px;border-radius:5px;border:1px solid var(--bd);background:transparent;color:var(--mu);cursor:pointer;font-size:11px;display:inline-flex;align-items:center;justify-content:center;transition:.13s;}
-.ib:hover{background:var(--c2);}.ib.ed:hover{border-color:var(--y);color:var(--y);}.ib.dl:hover{border-color:var(--neg);color:var(--neg);}
-.emp{text-align:center;padding:24px;color:var(--mu);font-size:13px;}
-.stu-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;flex-wrap:wrap;gap:5px;}
-.stu-if{font-size:12px;color:var(--mu);}.stu-if b{color:var(--tx);}
-.mbtns{display:flex;gap:4px;}
-.mb_{padding:3px 8px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--bd);background:transparent;color:var(--mu);transition:.12s;}
-.mb_:hover{background:var(--c2);color:var(--tx);}
-.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:5px;}
-.sc{border:2px solid var(--bd);border-radius:7px;padding:6px 8px;cursor:pointer;transition:border-color .11s,background .11s;display:flex;align-items:center;gap:5px;user-select:none;background:var(--c2);}
-.sc:hover:not(.blk){border-color:rgba(36,160,90,.5);background:rgba(36,160,90,.04);}
-.sc.sel{border-color:var(--gl)!important;background:rgba(36,160,90,.1)!important;}
-.sc.blk{opacity:.38;cursor:not-allowed;border-color:rgba(239,68,68,.2)!important;}
-.sc-av{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;}
-.sc-n{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;}
-.sc-p{font-size:10px;color:var(--mu);}
-.sc-ck{font-size:12px;color:var(--gl);width:13px;flex-shrink:0;text-align:center;}
-.bcat{font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;margin:11px 0 6px;}
-.brow{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;}
-.bb{padding:6px 9px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid;transition:.11s;display:inline-flex;align-items:center;gap:4px;user-select:none;}
-.bb.pos{background:rgba(34,197,94,.07);border-color:rgba(34,197,94,.2);color:#86EFAC;}.bb.pos:hover{background:rgba(34,197,94,.12);}
-.bb.pos.sel{background:var(--pos);color:#fff;border-color:var(--pos);}
-.bb.neg{background:rgba(239,68,68,.07);border-color:rgba(239,68,68,.2);color:#FCA5A5;}.bb.neg:hover{background:rgba(239,68,68,.12);}
-.bb.neg.sel{background:var(--neg);color:#fff;border-color:var(--neg);}
-.bpt{font-size:10px;padding:1px 4px;border-radius:3px;background:rgba(0,0,0,.2);}
-.alrt{border-radius:7px;padding:7px 11px;font-size:12px;margin-top:7px;}
-.aw{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);color:#FCA5A5;}
-.ag{background:rgba(34,197,94,.07);border:1px solid rgba(34,197,94,.2);color:#86EFAC;}
-.sub-row{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:10px;}
-.ni{flex:1;min-width:140px;background:var(--c2);border:1px solid var(--bd);border-radius:7px;padding:6px 10px;color:var(--tx);font-size:12px;outline:none;}
-.ni:focus{border-color:var(--gl);}
-.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:7px;}
-.kpi{background:var(--c1);border:1px solid var(--bd);border-radius:9px;padding:10px 12px;}
-.kl{font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px;}
-.kv{font-size:21px;font-weight:700;line-height:1;}.ks{font-size:10px;color:var(--mu);margin-top:3px;}
-.g{color:var(--pos);}.r{color:var(--neg);}.b{color:#93C5FD;}.y2{color:var(--y);}
-.rflt{background:var(--c1);border:1px solid var(--bd);border-radius:9px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:9px;align-items:center;}
-.rflt label{font-size:11px;color:var(--mu);}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-.rk{display:inline-flex;width:20px;height:20px;border-radius:50%;align-items:center;justify-content:center;font-size:9px;font-weight:700;}
-.rk1{background:var(--y);color:#000;}.rk2{background:rgba(190,190,190,.2);color:var(--tx);}.rk3{background:rgba(180,100,30,.3);color:#FDE68A;}.rkn{background:var(--c2);color:var(--mu);}
-.bar{height:5px;border-radius:3px;display:inline-block;min-width:2px;vertical-align:middle;}
-.vstrip{background:rgba(36,160,90,.05);border:1px solid rgba(36,160,90,.15);border-radius:7px;padding:8px 12px;font-size:12px;color:#86EFAC;margin:10px 13px;}
-.vstrip strong{color:var(--tx);}
-.aa{display:inline-flex;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;}
-.aac{background:rgba(34,197,94,.14);color:#4ADE80;}.aae{background:rgba(245,197,24,.14);color:var(--y);}.aad{background:rgba(239,68,68,.14);color:#FCA5A5;}
-.diff del{color:#FCA5A5;}.diff ins{color:#4ADE80;text-decoration:none;}
-.mbg{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:500;display:flex;align-items:center;justify-content:center;padding:15px;}
-.mbg.hide{display:none;}
-.mbox{background:var(--c1);border:1px solid var(--bd);border-radius:12px;padding:17px;width:100%;max-width:460px;max-height:90vh;overflow-y:auto;}
-.mhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
-.mhd h3{font-size:14px;font-weight:700;}
-.mx{width:25px;height:25px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:var(--mu);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;}
-.mx:hover{background:var(--c2);}
-.mf{margin-bottom:10px;}
-.mf label{display:block;font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px;}
-.mi{width:100%;background:var(--c2);border:1px solid var(--bd);border-radius:7px;padding:6px 10px;color:var(--tx);font-size:12px;outline:none;}
-.mi:focus{border-color:var(--gl);}select.mi option{background:var(--c2);}
-.mini-info{background:var(--c2);border:1px solid var(--bd);border-radius:7px;padding:9px 11px;font-size:12px;color:var(--mu);line-height:1.8;margin-bottom:10px;}
-.mini-info strong{color:var(--tx);}
-.mdgr{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);border-radius:7px;padding:9px 11px;font-size:12px;color:#FCA5A5;margin-bottom:11px;}
-.mbtm{display:flex;gap:6px;justify-content:flex-end;margin-top:3px;}
-.malrt{font-size:12px;color:#FCA5A5;padding:5px 0;display:none;}
-.toast{position:fixed;bottom:18px;right:18px;background:var(--c1);border:1px solid var(--bd);border-radius:9px;padding:9px 14px;font-size:12px;display:flex;align-items:center;gap:7px;box-shadow:0 8px 25px rgba(0,0,0,.5);z-index:999;transform:translateY(55px);opacity:0;transition:.22s;pointer-events:none;max-width:280px;}
-.toast.on{transform:none;opacity:1;}
-/* ── 行為提示 ── */
-.bcat-hint{font-size:10px;color:var(--mu);margin-bottom:6px;font-style:italic;}
-@media(max-width:840px){.cols{flex-direction:column;}.sc-ol{width:100%;flex-direction:row;overflow-x:auto;padding-bottom:2px;}.sl{min-width:85px;flex-shrink:0;}.sl-tm{display:none;}.two{grid-template-columns:1fr;}}
-@media(max-width:560px){.w{padding:12px 16px;}.sg{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));}}
-::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px;}
-</style>
+<script src="../db.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
 <div class="w">
 
-<!-- ── DB 依賴警告 (db.js 未載入時顯示) ── -->
 <div id="dbWarn" class="alrt aw" style="display:none;margin-top:0">
   ⚠️ 此頁面必須搭配 db.js 使用，缺少該檔案將無法讀取或寫入任何資料。目前以 DEMO 模式運行。
 </div>
@@ -326,26 +209,26 @@ const SLS=[
   {id:'T8',lb:'午休',   ic:'🍱',tm:'12:05–13:00'},
 ];
 const BHS=[
-  {id:'B1', c:'pos',lb:'積極參與課堂',    p:+2,ic:'👏'},
-  {id:'B2', c:'pos',lb:'主動協助同學',    p:+3,ic:'🤝'},
-  {id:'B3', c:'pos',lb:'表現優異',        p:+5,ic:'🏆'},
-  {id:'B4', c:'pos',lb:'準時交齊功課',    p:+1,ic:'📝'},
-  {id:'B5', c:'pos',lb:'保持課室整潔',    p:+2,ic:'✨'},
-  {id:'B6', c:'neg',lb:'課堂不專注',      p:-2,ic:'😴'},
-  {id:'B7', c:'neg',lb:'違反課室規則',    p:-3,ic:'⚠️'},
-  {id:'B8', c:'neg',lb:'欺凌不當行為',    p:-5,ic:'🚫'},
-  {id:'B9', c:'neg',lb:'沒有完成功課',    p:-2,ic:'📋'},
-  {id:'B10',c:'neg',lb:'未許可使用手機',  p:-3,ic:'📵'},
+  {id:'B1', c:'pos',lb:'積極參與課堂',   p:+2,ic:'👏'},
+  {id:'B2', c:'pos',lb:'主動協助同學',   p:+3,ic:'🤝'},
+  {id:'B3', c:'pos',lb:'表現優異',       p:+5,ic:'🏆'},
+  {id:'B4', c:'pos',lb:'準時交齊功課',   p:+1,ic:'📝'},
+  {id:'B5', c:'pos',lb:'保持課室整潔',   p:+2,ic:'✨'},
+  {id:'B6', c:'neg',lb:'課堂不專注',     p:-2,ic:'😴'},
+  {id:'B7', c:'neg',lb:'違反課室規則',   p:-3,ic:'⚠️'},
+  {id:'B8', c:'neg',lb:'欺凌不當行為',   p:-5,ic:'🚫'},
+  {id:'B9', c:'neg',lb:'沒有完成功課',   p:-2,ic:'📋'},
+  {id:'B10',c:'neg',lb:'未許可使用手機', p:-3,ic:'📵'},
 ];
-const CAP=10,TCH='李老師';
+const CAP=10, TCH='李老師';
 
 // ─── STATE ───────────────────────────────────────────────────────
-let curSlot=null,selStu=new Set(),selBeh=null;
-let recs=[],logs=[],editId=null,delId=null,aTab='pts';
+let curSlot=null, selStu=new Set(), selBeh=null;
+let recs=[], logs=[], editId=null, delId=null, aTab='pts';
 let _id=0;
 
 // ─── UTILS ───────────────────────────────────────────────────────
-function uid(){return'r'+(++_id);}
+function uid(){return 'r'+(++_id);}
 function now(){const d=new Date();return[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');}
 function sp(sid,slotId){return recs.filter(r=>r.sl===slotId&&r.ids.includes(sid)).reduce((s,r)=>s+r.p,0);}
 function ps(p){return(p>0?'+':'')+p;}
@@ -395,11 +278,11 @@ function renderSlots(){
   }).join('');
 }
 function pickSlot(id){
-  curSlot=id;selStu.clear();selBeh=null;
+  curSlot=id; selStu.clear(); selBeh=null;
   document.getElementById('noteIn').value='';
   const sl=gsl(id);
   document.getElementById('fmSlot').textContent='· '+sl.ic+' '+sl.lb;
-  renderSlots();renderRecs();renderForm();
+  renderSlots(); renderRecs(); renderForm();
   document.getElementById('formSec').style.display='';
 }
 
@@ -415,7 +298,7 @@ function renderRecs(){
   body.innerHTML=`<div class="tw"><table class="t">
     <thead><tr><th>時間</th><th>學生</th><th>行為</th><th>分數</th><th>備注</th><th style="text-align:right">操作</th></tr></thead>
     <tbody>${sr.map(r=>{
-      const b=gb(r.bh),nm=r.ids.map(id=>gs(id)?.n||id).join('、');
+      const b=gb(r.bh), nm=r.ids.map(id=>gs(id)?.n||id).join('、');
       return`<tr>
         <td style="color:var(--mu);font-size:11px;white-space:nowrap">${r.tm}</td>
         <td>${nm}</td>
@@ -432,13 +315,13 @@ function renderRecs(){
 }
 
 // ─── FORM ────────────────────────────────────────────────────────
-function renderForm(){if(!curSlot)return;rSG();rBB();updPrev();}
+function renderForm(){if(!curSlot)return; rSG(); rBB(); updPrev();}
 
 function rSG(){
   const bp=selBeh?(gb(selBeh)?.p||0):0;
   document.getElementById('selCnt').textContent=selStu.size;
   document.getElementById('stuGrid').innerHTML=STU.map(s=>{
-    const cur=sp(s.id,curSlot),aft=cur+bp;
+    const cur=sp(s.id,curSlot), aft=cur+bp;
     const isSel=selStu.has(s.id);
     const isBlk=selBeh!==null&&(aft>CAP||aft<-CAP);
     let ph;
@@ -462,10 +345,9 @@ function rSG(){
 }
 
 function rBB(){
-  // 未選學生時，行為按鈕半透明提示
   const noStu=selStu.size===0;
   const hint=document.getElementById('bHint');
-  if(hint)hint.style.display=noStu?'':'none';
+  if(hint) hint.style.display=noStu?'':'none';
   ['pos','neg'].forEach(c=>{
     document.getElementById(c==='pos'?'bPos':'bNeg').innerHTML=
       BHS.filter(b=>b.c===c).map(b=>
@@ -497,29 +379,20 @@ function updPrev(){
 function togStu(id,blk){
   if(blk){toast('⛔',gs(id)?.n+' 超出 ±'+CAP+' 上限');return;}
   selStu.has(id)?selStu.delete(id):selStu.add(id);
-  rSG();rBB();updPrev();
+  rSG(); rBB(); updPrev();
 }
-
-// ★ 改動：必須先選學生，行為才有效
 function togBeh(id){
-  if(!selStu.size){
-    toast('⚠️','請先選擇學生，再選行為');
-    return;
-  }
+  if(!selStu.size){toast('⚠️','請先選擇學生，再選行為');return;}
   selBeh=selBeh===id?null:id;
-  rSG();rBB();updPrev();
+  rSG(); rBB(); updPrev();
 }
-
 function selAll(){
   const bp=selBeh?(gb(selBeh)?.p||0):0;
   STU.forEach(s=>{const a=sp(s.id,curSlot)+bp;if(!selBeh||(a<=CAP&&a>=-CAP))selStu.add(s.id);});
-  rSG();rBB();updPrev();
+  rSG(); rBB(); updPrev();
 }
-
-// 取消全選同時清除行為選擇
-function deselAll(){selStu.clear();selBeh=null;rSG();rBB();updPrev();}
-
-function resetForm(){selStu.clear();selBeh=null;document.getElementById('noteIn').value='';renderForm();}
+function deselAll(){selStu.clear(); selBeh=null; rSG(); rBB(); updPrev();}
+function resetForm(){selStu.clear(); selBeh=null; document.getElementById('noteIn').value=''; renderForm();}
 
 // ─── SUBMIT ──────────────────────────────────────────────────────
 function submitRec(){
@@ -529,18 +402,19 @@ function submitRec(){
   if(!eli.length){toast('⛔','所有學生均已達本時段上限');return;}
   const note=document.getElementById('noteIn').value.trim();
   const rec={id:uid(),sl:curSlot,ids:eli,bh:selBeh,p:bh.p,note,tm:now(),by:TCH,at:new Date().toISOString()};
-  recs.push(rec);addLog('CREATE',rec,null,cl(rec));
+  recs.push(rec); addLog('CREATE',rec,null,cl(rec));
   const skip=selStu.size-eli.length;
-  selStu.clear();selBeh=null;document.getElementById('noteIn').value='';
-  renderSlots();renderRecs();renderForm();
-  if(aTab==='rep')renderRep();if(aTab==='stu')renderStuRep();
+  selStu.clear(); selBeh=null; document.getElementById('noteIn').value='';
+  renderSlots(); renderRecs(); renderForm();
+  if(aTab==='rep')renderRep();
+  if(aTab==='stu')renderStuRep();
   toast('✅',`${ps(bh.p)} · ${eli.length} 位學生${skip?' ('+skip+'人略過)':''}`);
 }
 
 // ─── EDIT ────────────────────────────────────────────────────────
 function openEdit(id){
-  editId=id;const rec=gr(id);if(!rec)return;
-  const sl=gsl(rec.sl),bh=gb(rec.bh),nm=rec.ids.map(i=>gs(i)?.n).join('、');
+  editId=id; const rec=gr(id); if(!rec)return;
+  const sl=gsl(rec.sl), bh=gb(rec.bh), nm=rec.ids.map(i=>gs(i)?.n).join('、');
   document.getElementById('editInfo').innerHTML=`時段：<strong>${sl?.lb}</strong> &nbsp; 時間：<strong>${rec.tm}</strong><br>學生：<strong>${nm}</strong><br>目前：<strong>${bh?.ic} ${bh?.lb} (${ps(rec.p)})</strong>`;
   document.getElementById('editBeh').innerHTML=BHS.map(b=>`<option value="${b.id}"${b.id===rec.bh?' selected':''}>${b.ic} ${b.lb} (${ps(b.p)})</option>`).join('');
   document.getElementById('editNote').value=rec.note||'';
@@ -548,7 +422,7 @@ function openEdit(id){
   document.getElementById('editMod').classList.remove('hide');
 }
 function confirmEdit(){
-  const rec=gr(editId);if(!rec)return;
+  const rec=gr(editId); if(!rec)return;
   const nBId=document.getElementById('editBeh').value;
   const nN=document.getElementById('editNote').value.trim();
   const nB=gb(nBId);
@@ -557,31 +431,33 @@ function confirmEdit(){
     if(blk.length){const ea=document.getElementById('editAlrt');ea.textContent='⛔ '+blk.map(i=>gs(i)?.n).join('、')+' 更改後超出上限。';ea.style.display='';return;}
   }
   const before=cl(rec);
-  rec.bh=nBId;rec.p=nB.p;rec.note=nN;rec.ea=new Date().toISOString();rec.eby=TCH;
-  addLog('EDIT',rec,before,cl(rec));cMod('editMod');
-  renderSlots();renderRecs();
-  if(aTab==='rep')renderRep();if(aTab==='stu')renderStuRep();
+  rec.bh=nBId; rec.p=nB.p; rec.note=nN; rec.ea=new Date().toISOString(); rec.eby=TCH;
+  addLog('EDIT',rec,before,cl(rec)); cMod('editMod');
+  renderSlots(); renderRecs();
+  if(aTab==='rep')renderRep();
+  if(aTab==='stu')renderStuRep();
   toast('✏️','記錄已更新並寫入日誌');
 }
 
 // ─── DELETE ──────────────────────────────────────────────────────
 function openDel(id){
-  delId=id;const rec=gr(id);if(!rec)return;
-  const sl=gsl(rec.sl),bh=gb(rec.bh),nm=rec.ids.map(i=>gs(i)?.n).join('、');
+  delId=id; const rec=gr(id); if(!rec)return;
+  const sl=gsl(rec.sl), bh=gb(rec.bh), nm=rec.ids.map(i=>gs(i)?.n).join('、');
   document.getElementById('delInfo').innerHTML=`時段：<strong>${sl?.lb}</strong> &nbsp; 時間：<strong>${rec.tm}</strong><br>學生：<strong>${nm}</strong><br>行為：<strong>${bh?.ic} ${bh?.lb} (${ps(rec.p)})</strong><br>備注：${rec.note||'無'}`;
   document.getElementById('delMod').classList.remove('hide');
 }
 function confirmDel(){
-  const rec=gr(delId);if(!rec)return;
-  addLog('DELETE',rec,cl(rec),null);recs=recs.filter(r=>r.id!==delId);cMod('delMod');
-  renderSlots();renderRecs();renderForm();
-  if(aTab==='rep')renderRep();if(aTab==='stu')renderStuRep();
+  const rec=gr(delId); if(!rec)return;
+  addLog('DELETE',rec,cl(rec),null); recs=recs.filter(r=>r.id!==delId); cMod('delMod');
+  renderSlots(); renderRecs(); renderForm();
+  if(aTab==='rep')renderRep();
+  if(aTab==='stu')renderStuRep();
   toast('🗑','已刪除並寫入日誌');
 }
 
 // ─── AUDIT ───────────────────────────────────────────────────────
 function addLog(action,rec,before,after){
-  const sl=gsl(rec.sl),bh=gb(rec.bh);
+  const sl=gsl(rec.sl), bh=gb(rec.bh);
   const nm=rec.ids.map(i=>gs(i)?.n||i).join('、');
   let ch=null;
   if(action==='EDIT'&&before&&after){
@@ -599,12 +475,13 @@ function renderAud(){
     <thead><tr><th>時間</th><th>動作</th><th>操作者</th><th>時段</th><th>學生</th><th>行為 / 變更</th><th>分數</th><th>備注</th></tr></thead>
     <tbody>${logs.map(l=>{
       const ab={CREATE:'<span class="aa aac">新增</span>',EDIT:'<span class="aa aae">編輯</span>',DELETE:'<span class="aa aad">刪除</span>'}[l.action];
-      let bc=l.bhLb,nc=l.note||'—';
+      let bc=l.bhLb, nc=l.note||'—';
       if(l.ch?.bh)bc=`<span class="diff"><del>${l.ch.bh.f}</del><br><ins>→ ${l.ch.bh.t}</ins></span>`;
       if(l.ch?.note)nc=`<span class="diff"><del>${l.ch.note.f}</del><br><ins>→ ${l.ch.note.t}</ins></span>`;
       return`<tr>
         <td style="color:var(--mu);font-size:10px;white-space:nowrap">${l.ts}</td>
-        <td>${ab}</td><td style="font-size:11px">${l.op}</td>
+        <td>${ab}</td>
+        <td style="font-size:11px">${l.op}</td>
         <td style="font-size:11px;white-space:nowrap">${l.slLb}</td>
         <td style="font-size:11px">${l.nm}</td>
         <td style="font-size:11px">${bc}</td>
@@ -626,11 +503,11 @@ function renderRep(){
   const bF=document.getElementById('repBehF').value;
   const f={...(sF?{slotId:sF}:{}),...(bF?{behId:bF}:{})};
   const fr=gfr(f);
-  let tPos=0,tNeg=0;
+  let tPos=0, tNeg=0;
   fr.forEach(r=>{const c=r.p*r.ids.length;if(r.p>0)tPos+=c;else tNeg+=c;});
   const tNet=tPos+tNeg;
   const avg=STU.length?Math.round(tNet/STU.length*10)/10:0;
-  const fn=[];if(sF)fn.push(gsl(sF)?.lb);if(bF)fn.push(gb(bF)?.lb);
+  const fn=[]; if(sF)fn.push(gsl(sF)?.lb); if(bF)fn.push(gb(bF)?.lb);
   document.getElementById('repFNote').textContent=fn.length?'篩選：'+fn.join(' · '):'全部記錄';
   document.getElementById('repKpi').innerHTML=`
     <div class="kpi"><div class="kl">記錄筆數</div><div class="kv b">${fr.length}</div><div class="ks">篩選後</div></div>
@@ -708,7 +585,7 @@ function renderStuRep(){
   const pos=filtered.reduce((a,r)=>r.p>0?a+r.p:a,0);
   const neg=filtered.reduce((a,r)=>r.p<0?a+r.p:a,0);
   const net=pos+neg;
-  const fn=[];if(sF)fn.push(gsl(sF)?.lb);if(cF)fn.push(cF==='pos'?'正面':'負面');
+  const fn=[]; if(sF)fn.push(gsl(sF)?.lb); if(cF)fn.push(cF==='pos'?'正面':'負面');
   con.innerHTML=`
     <div class="kpis">
       <div class="kpi"><div class="kl">記錄筆數</div><div class="kv b">${filtered.length}</div><div class="ks">${fn.length?'篩選後':'全部'}</div></div>
@@ -725,7 +602,7 @@ function renderStuRep(){
         <div class="tw"><table class="t">
           <thead><tr><th>時間</th><th>時段</th><th>行為</th><th>分數</th><th>備注</th></tr></thead>
           <tbody>${filtered.map(r=>{
-            const sl=gsl(r.sl),b=gb(r.bh);
+            const sl=gsl(r.sl), b=gb(r.bh);
             return`<tr>
               <td style="color:var(--mu);font-size:10px;white-space:nowrap">${r.tm}</td>
               <td style="white-space:nowrap">${sl?.ic} ${sl?.lb}</td>
@@ -782,7 +659,7 @@ function doExport(){
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s4),'項目統計');
   const s5=[['時間','時段','學生','行為','類別','分數','備注']];
   recs.forEach(r=>{
-    const sl=gsl(r.sl),b=gb(r.bh);
+    const sl=gsl(r.sl), b=gb(r.bh);
     r.ids.forEach(sid=>{
       s5.push([r.tm,sl?.lb||'?',gs(sid)?.n||sid,b?.lb||'?',b?.c==='pos'?'正面':'負面',r.p,r.note||'']);
     });
@@ -798,7 +675,7 @@ function toast(ico,msg){
   const t=document.getElementById('toast');
   document.getElementById('tIco').textContent=ico;
   document.getElementById('tMsg').textContent=msg;
-  t.classList.add('on');clearTimeout(t._t);
+  t.classList.add('on'); clearTimeout(t._t);
   t._t=setTimeout(()=>t.classList.remove('on'),3000);
 }
 
@@ -847,8 +724,8 @@ function initDemo(){
   const ss=document.getElementById('stuSel');
   STU.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.n;ss.appendChild(o);});
 
-  // ★ db.js 偵測：冇就 DEMO 模式
-  const HAS_DB=!window._noDb&&typeof DB!=='undefined';
+  // db.js 偵測
+  const HAS_DB=typeof DB!=='undefined';
   if(!HAS_DB){
     document.getElementById('dmoBadge').style.display='';
     document.getElementById('dbWarn').style.display='';
