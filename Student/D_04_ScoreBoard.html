@@ -3,13 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>加減分系統 D-04/05</title>
+<title>加減分系統 D-04</title>
+<link rel="stylesheet" href="../Theme/theme.css">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="../db.js" onerror="window._noDb=true"></script>
+<script src="../Theme/theme.js"></script>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 :root{--g:#1B6E3C;--gl:#24A05A;--y:#F5C518;--dk:#0D1B2A;--c1:#162032;--c2:#1E2D42;--bd:#2A3D55;--tx:#E8EDF3;--mu:#7A90A8;--pos:#22C55E;--neg:#EF4444;}
 body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dk);color:var(--tx);min-height:100vh;}
-.w{padding:14px;display:flex;flex-direction:column;gap:11px;max-width:1300px;margin:0 auto;}
+.w{padding:16px 24px;display:flex;flex-direction:column;gap:11px;max-width:1300px;margin:0 auto;}
 .hdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px;}
 .hdr h1{font-size:20px;font-weight:700;}.hdr h1 em{color:var(--y);font-style:normal;}
 .hdr p{font-size:12px;color:var(--mu);}
@@ -115,21 +118,28 @@ table.t{width:100%;border-collapse:collapse;}
 .malrt{font-size:12px;color:#FCA5A5;padding:5px 0;display:none;}
 .toast{position:fixed;bottom:18px;right:18px;background:var(--c1);border:1px solid var(--bd);border-radius:9px;padding:9px 14px;font-size:12px;display:flex;align-items:center;gap:7px;box-shadow:0 8px 25px rgba(0,0,0,.5);z-index:999;transform:translateY(55px);opacity:0;transition:.22s;pointer-events:none;max-width:280px;}
 .toast.on{transform:none;opacity:1;}
+/* ── 行為提示 ── */
+.bcat-hint{font-size:10px;color:var(--mu);margin-bottom:6px;font-style:italic;}
 @media(max-width:840px){.cols{flex-direction:column;}.sc-ol{width:100%;flex-direction:row;overflow-x:auto;padding-bottom:2px;}.sl{min-width:85px;flex-shrink:0;}.sl-tm{display:none;}.two{grid-template-columns:1fr;}}
-@media(max-width:560px){.w{padding:9px;}.sg{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));}}
+@media(max-width:560px){.w{padding:12px 16px;}.sg{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));}}
 ::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px;}
 </style>
 </head>
 <body>
 <div class="w">
 
+<!-- ── DB 依賴警告 (db.js 未載入時顯示) ── -->
+<div id="dbWarn" class="alrt aw" style="display:none;margin-top:0">
+  ⚠️ 此頁面必須搭配 db.js 使用，缺少該檔案將無法讀取或寫入任何資料。目前以 DEMO 模式運行。
+</div>
+
 <div class="hdr">
   <div>
-    <h1>加減分系統 <em>D-04/05</em></h1>
+    <h1>加減分系統 <em>D-04</em></h1>
     <p>行為記錄 · 統計報告 · 個人篩選核實 · 每時段每人上限 ±10 分</p>
   </div>
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-    <span class="dmo">DEMO</span>
+    <span class="dmo" id="dmoBadge" style="display:none">DEMO</span>
     <span style="font-size:12px;color:var(--mu)">👤 李老師</span>
     <button class="btn bg" onclick="doExport()">📥 匯出 Excel</button>
   </div>
@@ -180,6 +190,7 @@ table.t{width:100%;border-collapse:collapse;}
           </div>
           <div class="sg" id="stuGrid"></div>
           <div class="bcat">✅ 正面行為</div>
+          <div id="bHint" class="bcat-hint" style="display:none">👆 請先選擇學生，再選行為</div>
           <div class="brow" id="bPos"></div>
           <div class="bcat">❌ 負面行為</div>
           <div class="brow" id="bNeg"></div>
@@ -346,7 +357,7 @@ function cl(o){return JSON.parse(JSON.stringify(o));}
 function kc(v){return v>0?'g':v<0?'r':'b';}
 function av(s){return`<div style="width:22px;height:22px;border-radius:50%;background:${s.bg};color:${s.fc};display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0">${s.n[0]}</div>`;}
 
-// ─── FILTER (single source of truth) ─────────────────────────────
+// ─── FILTER ──────────────────────────────────────────────────────
 function gfr(f={}){
   return recs.filter(r=>{
     if(f.slotId&&r.sl!==f.slotId)return false;
@@ -451,10 +462,16 @@ function rSG(){
 }
 
 function rBB(){
+  // 未選學生時，行為按鈕半透明提示
+  const noStu=selStu.size===0;
+  const hint=document.getElementById('bHint');
+  if(hint)hint.style.display=noStu?'':'none';
   ['pos','neg'].forEach(c=>{
     document.getElementById(c==='pos'?'bPos':'bNeg').innerHTML=
       BHS.filter(b=>b.c===c).map(b=>
-        `<button class="bb ${b.c}${selBeh===b.id?' sel':''}" onclick="togBeh('${b.id}')">
+        `<button class="bb ${b.c}${selBeh===b.id?' sel':''}"
+          style="${noStu?'opacity:.3;':''}"
+          onclick="togBeh('${b.id}')">
           ${b.ic} ${b.lb} <span class="bpt">${ps(b.p)}</span>
         </button>`
       ).join('');
@@ -480,15 +497,28 @@ function updPrev(){
 function togStu(id,blk){
   if(blk){toast('⛔',gs(id)?.n+' 超出 ±'+CAP+' 上限');return;}
   selStu.has(id)?selStu.delete(id):selStu.add(id);
-  rSG();updPrev();
+  rSG();rBB();updPrev();
 }
-function togBeh(id){selBeh=selBeh===id?null:id;rSG();rBB();updPrev();}
+
+// ★ 改動：必須先選學生，行為才有效
+function togBeh(id){
+  if(!selStu.size){
+    toast('⚠️','請先選擇學生，再選行為');
+    return;
+  }
+  selBeh=selBeh===id?null:id;
+  rSG();rBB();updPrev();
+}
+
 function selAll(){
   const bp=selBeh?(gb(selBeh)?.p||0):0;
   STU.forEach(s=>{const a=sp(s.id,curSlot)+bp;if(!selBeh||(a<=CAP&&a>=-CAP))selStu.add(s.id);});
-  rSG();updPrev();
+  rSG();rBB();updPrev();
 }
-function deselAll(){selStu.clear();rSG();updPrev();}
+
+// 取消全選同時清除行為選擇
+function deselAll(){selStu.clear();selBeh=null;rSG();rBB();updPrev();}
+
 function resetForm(){selStu.clear();selBeh=null;document.getElementById('noteIn').value='';renderForm();}
 
 // ─── SUBMIT ──────────────────────────────────────────────────────
@@ -585,7 +615,7 @@ function renderAud(){
   </table>`;
 }
 
-// ─── D-05 REPORT ─────────────────────────────────────────────────
+// ─── REPORT ──────────────────────────────────────────────────────
 function resetRepF(){
   document.getElementById('repSlotF').value='';
   document.getElementById('repBehF').value='';
@@ -596,8 +626,6 @@ function renderRep(){
   const bF=document.getElementById('repBehF').value;
   const f={...(sF?{slotId:sF}:{}),...(bF?{behId:bF}:{})};
   const fr=gfr(f);
-
-  // KPI — all from fr
   let tPos=0,tNeg=0;
   fr.forEach(r=>{const c=r.p*r.ids.length;if(r.p>0)tPos+=c;else tNeg+=c;});
   const tNet=tPos+tNeg;
@@ -611,8 +639,6 @@ function renderRep(){
     <div class="kpi"><div class="kl">全班淨分</div><div class="kv ${kc(tNet)}">${ps(tNet)}</div><div class="ks">合計</div></div>
     <div class="kpi"><div class="kl">各班平均</div><div class="kv ${kc(avg)}">${avg>0?'+':''}${avg}</div><div class="ks">每生平均</div></div>
   `;
-
-  // Student totals
   const sd=STU.map(s=>{
     const sr=fr.filter(r=>r.ids.includes(s.id));
     const pos=sr.reduce((a,r)=>r.p>0?a+r.p:a,0);
@@ -638,8 +664,6 @@ function renderRep(){
       </tr>`;
     }).join('')}</tbody>
   </table>`;
-
-  // Slot breakdown
   document.getElementById('repSlotT').innerHTML=`<table class="t">
     <thead><tr><th>時段</th><th class="c">筆數</th><th class="r">加分</th><th class="r">扣分</th><th class="r">淨分</th></tr></thead>
     <tbody>${SLS.map(sl=>{
@@ -656,8 +680,6 @@ function renderRep(){
       </tr>`;
     }).join('')}</tbody>
   </table>`;
-
-  // Item breakdown
   document.getElementById('repItemT').innerHTML=`<table class="t">
     <thead><tr><th>行為項目</th><th class="c">次數</th><th class="c">人次</th><th class="r">總分</th></tr></thead>
     <tbody>${BHS.map(b=>{
@@ -674,21 +696,18 @@ function renderRep(){
   </table>`;
 }
 
-// ─── D-05 INDIVIDUAL (filtered totals always from filtered records) ─
+// ─── INDIVIDUAL ───────────────────────────────────────────────────
 function renderStuRep(){
   const sid=document.getElementById('stuSel').value;
   const sF=document.getElementById('stuSlotF').value;
   const cF=document.getElementById('stuCatF').value;
   const con=document.getElementById('stuContent');
   if(!sid){con.innerHTML='<div class="sec"><div class="emp">請選擇學生以查看個人報告</div></div>';return;}
-
   const stu=gs(sid);
-  // SINGLE SOURCE OF TRUTH — stats computed from filtered only
   const filtered=gfr({stuId:sid,...(sF?{slotId:sF}:{}),...(cF?{cat:cF}:{})});
   const pos=filtered.reduce((a,r)=>r.p>0?a+r.p:a,0);
   const neg=filtered.reduce((a,r)=>r.p<0?a+r.p:a,0);
   const net=pos+neg;
-
   const fn=[];if(sF)fn.push(gsl(sF)?.lb);if(cF)fn.push(cF==='pos'?'正面':'負面');
   con.innerHTML=`
     <div class="kpis">
@@ -733,8 +752,6 @@ function doExport(){
   const wb=XLSX.utils.book_new();
   const dt=document.getElementById('dateIn').value;
   const cls=document.getElementById('classIn').value;
-
-  // Sheet 1: 學生總分
   const s1=[['排名','姓名','學號','正面加分','負面扣分','淨分','記錄筆數']];
   STU.map(s=>{
     const sr=recs.filter(r=>r.ids.includes(s.id));
@@ -743,15 +760,11 @@ function doExport(){
     return{s,pos,neg,net:pos+neg,cnt:sr.length};
   }).sort((a,b)=>b.net-a.net).forEach((d,i)=>s1.push([i+1,d.s.n,d.s.no,d.pos,d.neg,d.net,d.cnt]));
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s1),'學生總分');
-
-  // Sheet 2: 各班平均
   const allNets=STU.map(s=>recs.filter(r=>r.ids.includes(s.id)).reduce((a,r)=>a+r.p,0));
   const tNet=allNets.reduce((a,b)=>a+b,0);
   const s2=[['班別','日期','學生數','淨分合計','每生平均'],
             [cls,dt,STU.length,tNet,Math.round(tNet/STU.length*100)/100]];
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s2),'各班平均');
-
-  // Sheet 3: 時段統計
   const s3=[['時段','記錄筆數','正面加分','負面扣分','淨分']];
   SLS.forEach(sl=>{
     const sr=recs.filter(r=>r.sl===sl.id);
@@ -760,8 +773,6 @@ function doExport(){
     s3.push([sl.lb,sr.length,pos,neg,pos+neg]);
   });
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s3),'時段統計');
-
-  // Sheet 4: 項目統計
   const s4=[['行為項目','類別','記錄次數','涉及人次','總分']];
   BHS.forEach(b=>{
     const br=recs.filter(r=>r.bh===b.id);
@@ -769,8 +780,6 @@ function doExport(){
     s4.push([b.lb,b.c==='pos'?'正面':'負面',br.length,aff,br.reduce((s,r)=>s+r.p*r.ids.length,0)]);
   });
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s4),'項目統計');
-
-  // Sheet 5: 個人記錄（每人每筆一行，方便 Excel 篩選核實）
   const s5=[['時間','時段','學生','行為','類別','分數','備注']];
   recs.forEach(r=>{
     const sl=gsl(r.sl),b=gb(r.bh);
@@ -779,8 +788,7 @@ function doExport(){
     });
   });
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s5),'個人記錄');
-
-  XLSX.writeFile(wb,`D-04-05_加減分_${dt}.xlsx`);
+  XLSX.writeFile(wb,`D-04_加減分_${dt}.xlsx`);
   toast('📥','Excel 已匯出（5 張工作表）');
 }
 
@@ -838,7 +846,15 @@ function initDemo(){
   BHS.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=b.ic+' '+b.lb;rb.appendChild(o);});
   const ss=document.getElementById('stuSel');
   STU.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.n;ss.appendChild(o);});
-  initDemo();
+
+  // ★ db.js 偵測：冇就 DEMO 模式
+  const HAS_DB=!window._noDb&&typeof DB!=='undefined';
+  if(!HAS_DB){
+    document.getElementById('dmoBadge').style.display='';
+    document.getElementById('dbWarn').style.display='';
+    initDemo();
+  }
+
   renderSlots();
 })();
 </script>
