@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>加減分系統 D-04</title>
 <link rel="stylesheet" href="../Theme/theme.css">
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="../db.js" onerror="window._noDb=true"></script>
 <script src="../Theme/theme.js"></script>
+<script src="../db.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
-/* ─ 移除 :root 及 body background/color，全交 theme.css 控制 ─ */
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;min-height:100vh;}
-.w{padding:16px 24px;display:flex;flex-direction:column;gap:11px;max-width:1300px;margin:0 auto;}
+:root{--g:#1B6E3C;--gl:#24A05A;--y:#F5C518;--dk:#0D1B2A;--c1:#162032;--c2:#1E2D42;--bd:#2A3D55;--tx:#E8EDF3;--mu:#7A90A8;--pos:#22C55E;--neg:#EF4444;}
+body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dk);color:var(--tx);min-height:100vh;}
+.w{padding:14px;display:flex;flex-direction:column;gap:11px;max-width:1300px;margin:0 auto;}
 .hdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px;}
 .hdr h1{font-size:20px;font-weight:700;}.hdr h1 em{color:var(--y);font-style:normal;}
 .hdr p{font-size:12px;color:var(--mu);}
@@ -71,7 +71,6 @@ table.t{width:100%;border-collapse:collapse;}
 .sc-p{font-size:10px;color:var(--mu);}
 .sc-ck{font-size:12px;color:var(--gl);width:13px;flex-shrink:0;text-align:center;}
 .bcat{font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;margin:11px 0 6px;}
-.bcat-hint{font-size:10px;color:var(--mu);margin-bottom:6px;font-style:italic;}
 .brow{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;}
 .bb{padding:6px 9px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid;transition:.11s;display:inline-flex;align-items:center;gap:4px;user-select:none;}
 .bb.pos{background:rgba(34,197,94,.07);border-color:rgba(34,197,94,.2);color:#86EFAC;}.bb.pos:hover{background:rgba(34,197,94,.12);}
@@ -120,14 +119,15 @@ table.t{width:100%;border-collapse:collapse;}
 .toast{position:fixed;bottom:18px;right:18px;background:var(--c1);border:1px solid var(--bd);border-radius:9px;padding:9px 14px;font-size:12px;display:flex;align-items:center;gap:7px;box-shadow:0 8px 25px rgba(0,0,0,.5);z-index:999;transform:translateY(55px);opacity:0;transition:.22s;pointer-events:none;max-width:280px;}
 .toast.on{transform:none;opacity:1;}
 @media(max-width:840px){.cols{flex-direction:column;}.sc-ol{width:100%;flex-direction:row;overflow-x:auto;padding-bottom:2px;}.sl{min-width:85px;flex-shrink:0;}.sl-tm{display:none;}.two{grid-template-columns:1fr;}}
-@media(max-width:560px){.w{padding:12px 16px;}.sg{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));}}
+@media(max-width:560px){.w{padding:9px;}.sg{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));}}
 ::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px;}
 </style>
 </head>
 <body>
 <div class="w">
 
-<div id="dbWarn" class="alrt aw" style="display:none;margin-top:0">
+<!-- db 缺失才顯示 -->
+<div id="dbWarn" style="display:none" class="alrt aw">
   ⚠️ 此頁面必須搭配 db.js 使用，缺少該檔案將無法讀取或寫入任何資料。目前以 DEMO 模式運行。
 </div>
 
@@ -188,7 +188,6 @@ table.t{width:100%;border-collapse:collapse;}
           </div>
           <div class="sg" id="stuGrid"></div>
           <div class="bcat">✅ 正面行為</div>
-          <div id="bHint" class="bcat-hint" style="display:none">👆 請先選擇學生，再選行為</div>
           <div class="brow" id="bPos"></div>
           <div class="bcat">❌ 負面行為</div>
           <div class="brow" id="bNeg"></div>
@@ -295,6 +294,7 @@ table.t{width:100%;border-collapse:collapse;}
 <div class="toast" id="toast"><span id="tIco"></span><span id="tMsg"></span></div>
 
 <script>
+// ─── DATA ────────────────────────────────────────────────────────
 const STU=[
   {n:'陳大文',id:'S01',no:1, bg:'rgba(27,110,60,.25)', fc:'#4ADE80'},
   {n:'李美玲',id:'S02',no:2, bg:'rgba(59,130,246,.2)', fc:'#93C5FD'},
@@ -335,10 +335,13 @@ const BHS=[
   {id:'B10',c:'neg',lb:'未許可使用手機', p:-3,ic:'📵'},
 ];
 const CAP=10,TCH='李老師';
+
+// ─── STATE ───────────────────────────────────────────────────────
 let curSlot=null,selStu=new Set(),selBeh=null;
 let recs=[],logs=[],editId=null,delId=null,aTab='pts';
 let _id=0;
 
+// ─── UTILS ───────────────────────────────────────────────────────
 function uid(){return'r'+(++_id);}
 function now(){const d=new Date();return[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');}
 function sp(sid,slotId){return recs.filter(r=>r.sl===slotId&&r.ids.includes(sid)).reduce((s,r)=>s+r.p,0);}
@@ -351,6 +354,7 @@ function cl(o){return JSON.parse(JSON.stringify(o));}
 function kc(v){return v>0?'g':v<0?'r':'b';}
 function av(s){return`<div style="width:22px;height:22px;border-radius:50%;background:${s.bg};color:${s.fc};display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0">${s.n[0]}</div>`;}
 
+// ─── FILTER ──────────────────────────────────────────────────────
 function gfr(f={}){
   return recs.filter(r=>{
     if(f.slotId&&r.sl!==f.slotId)return false;
@@ -361,6 +365,7 @@ function gfr(f={}){
   });
 }
 
+// ─── TABS ────────────────────────────────────────────────────────
 function switchTab(t){
   aTab=t;
   ['pts','rep','stu','aud'].forEach(x=>{
@@ -372,11 +377,16 @@ function switchTab(t){
   if(t==='aud')renderAud();
 }
 
+// ─── SLOTS ───────────────────────────────────────────────────────
 function renderSlots(){
   document.getElementById('slotCol').innerHTML=SLS.map(s=>{
     const cnt=recs.filter(r=>r.sl===s.id).length;
     return`<div class="sl${curSlot===s.id?' on':''}" onclick="pickSlot('${s.id}')">
-      <div class="sl-top"><span class="sl-ic">${s.ic}</span><span class="sl-lb">${s.lb}</span><span class="sl-cn${cnt?' hc':''}">${cnt}</span></div>
+      <div class="sl-top">
+        <span class="sl-ic">${s.ic}</span>
+        <span class="sl-lb">${s.lb}</span>
+        <span class="sl-cn${cnt?' hc':''}">${cnt}</span>
+      </div>
       <div class="sl-tm">${s.tm}</div>
     </div>`;
   }).join('');
@@ -390,6 +400,7 @@ function pickSlot(id){
   document.getElementById('formSec').style.display='';
 }
 
+// ─── RECORDS ─────────────────────────────────────────────────────
 function renderRecs(){
   if(!curSlot)return;
   const sl=gsl(curSlot);
@@ -404,7 +415,8 @@ function renderRecs(){
       const b=gb(r.bh),nm=r.ids.map(id=>gs(id)?.n||id).join('、');
       return`<tr>
         <td style="color:var(--mu);font-size:11px;white-space:nowrap">${r.tm}</td>
-        <td>${nm}</td><td>${b?b.ic+' '+b.lb:'—'}</td>
+        <td>${nm}</td>
+        <td>${b?b.ic+' '+b.lb:'—'}</td>
         <td><span class="pp${r.p>0?' p':' n'}">${ps(r.p)}</span></td>
         <td style="color:var(--mu);font-size:11px">${r.note||'—'}</td>
         <td style="text-align:right;white-space:nowrap">
@@ -412,9 +424,11 @@ function renderRecs(){
           <button class="ib dl" onclick="openDel('${r.id}')">🗑</button>
         </td>
       </tr>`;
-    }).join('')}</tbody></table></div>`;
+    }).join('')}</tbody>
+  </table></div>`;
 }
 
+// ─── FORM ────────────────────────────────────────────────────────
 function renderForm(){if(!curSlot)return;rSG();rBB();updPrev();}
 
 function rSG(){
@@ -425,7 +439,8 @@ function rSG(){
     const isSel=selStu.has(s.id);
     const isBlk=selBeh!==null&&(aft>CAP||aft<-CAP);
     let ph;
-    if(selBeh!==null){
+    // ★ 修正：只有已選中的學生才顯示預覽箭頭
+    if(selBeh!==null && isSel){
       const cc=cur>0?'color:#4ADE80':cur<0?'color:#FCA5A5':'color:var(--mu)';
       const ac=isBlk?'color:#F59E0B':aft>0?'color:#4ADE80':aft<0?'color:#FCA5A5':'color:var(--mu)';
       ph=`<span style="${cc}">${ps(cur)}</span>→<span style="${ac}">${ps(aft)}${isBlk?'⚠':''}</span>`;
@@ -435,20 +450,20 @@ function rSG(){
     }
     return`<div class="sc${isSel?' sel':''}${isBlk?' blk':''}" onclick="togStu('${s.id}',${isBlk})">
       <div class="sc-av" style="background:${s.bg};color:${s.fc}">${s.n[0]}</div>
-      <div style="flex:1;min-width:0"><div class="sc-n">${s.n}</div><div class="sc-p">${ph}</div></div>
+      <div style="flex:1;min-width:0">
+        <div class="sc-n">${s.n}</div>
+        <div class="sc-p">${ph}</div>
+      </div>
       <div class="sc-ck">${isSel?'✓':''}</div>
     </div>`;
   }).join('');
 }
 
 function rBB(){
-  const noStu=selStu.size===0;
-  const hint=document.getElementById('bHint');
-  if(hint)hint.style.display=noStu?'':'none';
   ['pos','neg'].forEach(c=>{
     document.getElementById(c==='pos'?'bPos':'bNeg').innerHTML=
       BHS.filter(b=>b.c===c).map(b=>
-        `<button class="bb ${b.c}${selBeh===b.id?' sel':''}" style="${noStu?'opacity:.3;':''}" onclick="togBeh('${b.id}')">
+        `<button class="bb ${b.c}${selBeh===b.id?' sel':''}" onclick="togBeh('${b.id}')">
           ${b.ic} ${b.lb} <span class="bpt">${ps(b.p)}</span>
         </button>`
       ).join('');
@@ -470,24 +485,22 @@ function updPrev(){
   pv.innerHTML=`<div class="alrt ag" style="margin-top:6px">將為 <strong>${eli.map(id=>gs(id)?.n).join('、')}</strong> 記錄 <strong>${bh.ic} ${bh.lb} (${ps(bh.p)})</strong>${blk.length?' · '+blk.length+' 人略過':''}</div>`;
 }
 
+// ─── INTERACTIONS ────────────────────────────────────────────────
 function togStu(id,blk){
   if(blk){toast('⛔',gs(id)?.n+' 超出 ±'+CAP+' 上限');return;}
   selStu.has(id)?selStu.delete(id):selStu.add(id);
-  rSG();rBB();updPrev();
+  rSG();updPrev();
 }
-function togBeh(id){
-  if(!selStu.size){toast('⚠️','請先選擇學生，再選行為');return;}
-  selBeh=selBeh===id?null:id;
-  rSG();rBB();updPrev();
-}
+function togBeh(id){selBeh=selBeh===id?null:id;rSG();rBB();updPrev();}
 function selAll(){
   const bp=selBeh?(gb(selBeh)?.p||0):0;
   STU.forEach(s=>{const a=sp(s.id,curSlot)+bp;if(!selBeh||(a<=CAP&&a>=-CAP))selStu.add(s.id);});
-  rSG();rBB();updPrev();
+  rSG();updPrev();
 }
-function deselAll(){selStu.clear();selBeh=null;rSG();rBB();updPrev();}
+function deselAll(){selStu.clear();rSG();updPrev();}
 function resetForm(){selStu.clear();selBeh=null;document.getElementById('noteIn').value='';renderForm();}
 
+// ─── SUBMIT ──────────────────────────────────────────────────────
 function submitRec(){
   if(!curSlot||!selBeh||!selStu.size)return;
   const bh=gb(selBeh);
@@ -503,6 +516,7 @@ function submitRec(){
   toast('✅',`${ps(bh.p)} · ${eli.length} 位學生${skip?' ('+skip+'人略過)':''}`);
 }
 
+// ─── EDIT ────────────────────────────────────────────────────────
 function openEdit(id){
   editId=id;const rec=gr(id);if(!rec)return;
   const sl=gsl(rec.sl),bh=gb(rec.bh),nm=rec.ids.map(i=>gs(i)?.n).join('、');
@@ -529,6 +543,7 @@ function confirmEdit(){
   toast('✏️','記錄已更新並寫入日誌');
 }
 
+// ─── DELETE ──────────────────────────────────────────────────────
 function openDel(id){
   delId=id;const rec=gr(id);if(!rec)return;
   const sl=gsl(rec.sl),bh=gb(rec.bh),nm=rec.ids.map(i=>gs(i)?.n).join('、');
@@ -543,6 +558,7 @@ function confirmDel(){
   toast('🗑','已刪除並寫入日誌');
 }
 
+// ─── AUDIT ───────────────────────────────────────────────────────
 function addLog(action,rec,before,after){
   const sl=gsl(rec.sl),bh=gb(rec.bh);
   const nm=rec.ids.map(i=>gs(i)?.n||i).join('、');
@@ -574,9 +590,11 @@ function renderAud(){
         <td><span class="pp${l.p>0?' p':' n'}">${ps(l.p)}</span></td>
         <td style="font-size:11px">${nc}</td>
       </tr>`;
-    }).join('')}</tbody></table>`;
+    }).join('')}</tbody>
+  </table>`;
 }
 
+// ─── REPORT ──────────────────────────────────────────────────────
 function resetRepF(){
   document.getElementById('repSlotF').value='';
   document.getElementById('repBehF').value='';
@@ -608,7 +626,8 @@ function renderRep(){
   }).sort((a,b)=>b.net-a.net);
   const mx=Math.max(...sd.map(d=>Math.max(Math.abs(d.pos),Math.abs(d.neg))),1);
   document.getElementById('repStuT').innerHTML=`<table class="t">
-    <thead><tr><th class="c">排名</th><th>姓名</th><th class="c">筆數</th><th class="r">正面(+)</th><th class="r">負面(-)</th><th class="r">淨分</th><th>分佈</th></tr></thead>
+    <thead><tr><th class="c">排名</th><th>姓名</th><th class="c">筆數</th>
+      <th class="r">正面(+)</th><th class="r">負面(-)</th><th class="r">淨分</th><th>分佈</th></tr></thead>
     <tbody>${sd.map((d,i)=>{
       const rk=`<span class="rk ${i===0?'rk1':i===1?'rk2':i===2?'rk3':'rkn'}">${i+1}</span>`;
       const pb=d.pos>0?`<span class="bar" style="background:var(--pos);width:${Math.round(d.pos/mx*60)}px"></span>`:'';
@@ -622,7 +641,8 @@ function renderRep(){
         <td class="r"><strong class="${kc(d.net)}">${ps(d.net)}</strong></td>
         <td><div style="display:flex;align-items:center;gap:2px">${pb}${nb}</div></td>
       </tr>`;
-    }).join('')}</tbody></table>`;
+    }).join('')}</tbody>
+  </table>`;
   document.getElementById('repSlotT').innerHTML=`<table class="t">
     <thead><tr><th>時段</th><th class="c">筆數</th><th class="r">加分</th><th class="r">扣分</th><th class="r">淨分</th></tr></thead>
     <tbody>${SLS.map(sl=>{
@@ -630,23 +650,32 @@ function renderRep(){
       const pos=sr.reduce((a,r)=>r.p>0?a+r.p*r.ids.length:a,0);
       const neg=sr.reduce((a,r)=>r.p<0?a+r.p*r.ids.length:a,0);
       const net=pos+neg;
-      return`<tr><td>${sl.ic} ${sl.lb}</td><td class="c" style="color:var(--mu)">${sr.length}</td>
+      return`<tr>
+        <td>${sl.ic} ${sl.lb}</td>
+        <td class="c" style="color:var(--mu)">${sr.length}</td>
         <td class="r" style="color:var(--pos)">${pos?'+'+pos:'—'}</td>
         <td class="r" style="color:var(--neg)">${neg?neg:'—'}</td>
-        <td class="r"><strong class="${kc(net)}">${ps(net)}</strong></td></tr>`;
-    }).join('')}</tbody></table>`;
+        <td class="r"><strong class="${kc(net)}">${ps(net)}</strong></td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
   document.getElementById('repItemT').innerHTML=`<table class="t">
     <thead><tr><th>行為項目</th><th class="c">次數</th><th class="c">人次</th><th class="r">總分</th></tr></thead>
     <tbody>${BHS.map(b=>{
       const br=fr.filter(r=>r.bh===b.id);
       const aff=br.reduce((s,r)=>s+r.ids.length,0);
       const tot=br.reduce((s,r)=>s+r.p*r.ids.length,0);
-      return`<tr><td>${b.ic} ${b.lb}</td><td class="c" style="color:var(--mu)">${br.length}</td>
+      return`<tr>
+        <td>${b.ic} ${b.lb}</td>
+        <td class="c" style="color:var(--mu)">${br.length}</td>
         <td class="c" style="color:var(--mu)">${aff}</td>
-        <td class="r"><span class="pp${tot>0?' p':' n'}">${tot?ps(tot):'—'}</span></td></tr>`;
-    }).join('')}</tbody></table>`;
+        <td class="r"><span class="pp${tot>0?' p':' n'}">${tot?ps(tot):'—'}</span></td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
 }
 
+// ─── INDIVIDUAL ───────────────────────────────────────────────────
 function renderStuRep(){
   const sid=document.getElementById('stuSel').value;
   const sF=document.getElementById('stuSlotF').value;
@@ -683,18 +712,19 @@ function renderStuRep(){
               <td><span class="pp${r.p>0?' p':' n'}">${ps(r.p)}</span></td>
               <td style="color:var(--mu);font-size:11px">${r.note||'—'}</td>
             </tr>`;
-          }).join('')}</tbody></table></div>
+          }).join('')}</tbody>
+        </table></div>
         <div class="vstrip">
           ✅ 以上共 <strong>${filtered.length}</strong> 筆記錄
           &nbsp;·&nbsp; 加分 <strong style="color:var(--pos)">${pos>0?'+'+pos:'0'}</strong>
           &nbsp;·&nbsp; 扣分 <strong style="color:var(--neg)">${neg<0?neg:'0'}</strong>
           &nbsp;·&nbsp; 淨分 <strong>${ps(net)}</strong>
-          <span style="font-size:10px;color:var(--mu)">&nbsp;（由上表 ${filtered.length} 筆逐行計算，總數完全一致）</span>
         </div>`
       :'<div class="emp">篩選條件下暫無記錄</div>'}
     </div>`;
 }
 
+// ─── EXPORT ──────────────────────────────────────────────────────
 function doExport(){
   if(typeof XLSX==='undefined'){toast('⚠️','XLSX 庫未載入，請稍後');return;}
   const wb=XLSX.utils.book_new();
@@ -737,6 +767,7 @@ function doExport(){
   toast('📥','Excel 已匯出（5 張工作表）');
 }
 
+// ─── MODAL / TOAST ───────────────────────────────────────────────
 function cMod(id){document.getElementById(id).classList.add('hide');editId=null;delId=null;}
 function toast(ico,msg){
   const t=document.getElementById('toast');
@@ -746,6 +777,7 @@ function toast(ico,msg){
   t._t=setTimeout(()=>t.classList.remove('on'),3000);
 }
 
+// ─── DEMO DATA ───────────────────────────────────────────────────
 function initDemo(){
   const dm=[
     ['T1','B5',['S01','S02','S03','S06','S10'],'班務清潔','07:55'],
@@ -779,7 +811,13 @@ function initDemo(){
   });
 }
 
+// ─── INIT ────────────────────────────────────────────────────────
 (function(){
+  // db 缺失偵測
+  if(window._noDb){
+    document.getElementById('dbWarn').style.display='block';
+    document.getElementById('dmoBadge').style.display='';
+  }
   ['repSlotF','stuSlotF'].forEach(id=>{
     const el=document.getElementById(id);
     SLS.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.ic+' '+s.lb;el.appendChild(o);});
@@ -788,13 +826,7 @@ function initDemo(){
   BHS.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=b.ic+' '+b.lb;rb.appendChild(o);});
   const ss=document.getElementById('stuSel');
   STU.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.n;ss.appendChild(o);});
-
-  const HAS_DB=!window._noDb&&typeof DB!=='undefined';
-  if(!HAS_DB){
-    document.getElementById('dmoBadge').style.display='';
-    document.getElementById('dbWarn').style.display='';
-    initDemo();
-  }
+  initDemo();
   renderSlots();
 })();
 </script>
