@@ -121,18 +121,7 @@ table.t{width:100%;border-collapse:collapse;}
 @media(max-width:560px){.w{padding:9px;}.sg{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));}}
 ::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
 
-/* ══ D-06 新增：管理員專用 class，只新增不改原有 ══ */
-.atabs{display:flex;gap:5px;flex-wrap:wrap;}
-.atab{padding:7px 15px;border-radius:7px;font-size:12px;cursor:pointer;color:var(--muted);background:var(--card2);border:1px solid var(--border);transition:.14s;font-weight:500;user-select:none;}
-.atab.on{background:var(--green);color:#fff;border-color:var(--green);}
-.atab:hover:not(.on){background:var(--card);color:var(--text);}
-.tch-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;border:1px solid var(--border);background:var(--card2);cursor:pointer;transition:.13s;user-select:none;}
-.tch-row:hover{border-color:rgba(36,160,90,.4);}
-.tch-row.cur{border-color:var(--gl);background:rgba(36,160,90,.08);}
-.tch-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;}
-.tch-n{font-size:13px;font-weight:600;}
-.tch-role{font-size:10px;color:var(--muted);margin-top:1px;}
-.tch-ck{font-size:14px;color:var(--gl);width:16px;text-align:center;flex-shrink:0;}
+/* ══ D-06 新增 class ══ */
 .cap-ctrl{display:flex;align-items:center;gap:16px;justify-content:center;padding:16px 0;}
 .cap-btn{width:32px;height:32px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.12s;}
 .cap-btn:hover:not(:disabled){background:var(--card2);}
@@ -140,8 +129,6 @@ table.t{width:100%;border-collapse:collapse;}
 .cap-val{font-size:22px;font-weight:700;min-width:48px;text-align:center;}
 .beh-item{display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:7px;background:var(--card2);border:1px solid var(--border);}
 .beh-item+.beh-item{margin-top:4px;}
-.cls-item{display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:6px;background:var(--card2);border:1px solid var(--border);}
-.cls-item+.cls-item{margin-top:4px;}
 </style>
 </head>
 <body>
@@ -158,8 +145,7 @@ table.t{width:100%;border-collapse:collapse;}
   </div>
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
     <span class="dmo" id="dmoBadge" style="display:none">DEMO</span>
-    <!-- +++ id 加入方便切換操作者後更新顯示 +++ -->
-    <span id="tchHeaderDisp" style="font-size:12px;color:var(--muted)">👤 李老師</span>
+    <span style="font-size:12px;color:var(--muted)">👤 李老師</span>
     <button class="btn bg" onclick="doExport()">📥 匯出 Excel</button>
   </div>
 </div>
@@ -180,7 +166,6 @@ table.t{width:100%;border-collapse:collapse;}
   <div class="tab" id="tab-rep" onclick="switchTab('rep')">📊 報告總覽</div>
   <div class="tab" id="tab-stu" onclick="switchTab('stu')">👤 個人報告</div>
   <div class="tab" id="tab-aud" onclick="switchTab('aud')">📜 審計日誌</div>
-  <!-- +++ D-06 新增 tab +++ -->
   <div class="tab" id="tab-adm" onclick="switchTab('adm')">⚙️ 管理員</div>
 </div>
 
@@ -278,59 +263,24 @@ table.t{width:100%;border-collapse:collapse;}
   </div>
 </div>
 
-<!-- ══ D-06 新增：管理員 pane ══ -->
+<!-- ── 管理員 ── -->
 <div id="pane-adm" style="display:none">
+  <div class="two">
 
-  <!-- 管理員 sub-tabs -->
-  <div class="atabs">
-    <div class="atab on" id="atab-sim" onclick="switchATab('sim')">👤 老師操作模擬</div>
-    <div class="atab"    id="atab-set" onclick="switchATab('set')">⚙️ 管理員設定</div>
-  </div>
-
-  <!-- Sub-pane：老師操作模擬 -->
-  <div id="apane-sim">
+    <!-- 分數上限 -->
     <div class="sec">
-      <div class="shdr">
-        <h3>👤 老師操作模擬</h3>
-        <span style="margin-left:auto;font-size:11px;color:var(--muted)">
-          目前操作者：<strong id="curOpSpan" style="color:var(--text)">李老師</strong>
-        </span>
-      </div>
+      <div class="shdr"><h3>🎯 每節分數上限</h3></div>
       <div class="sbdy">
-        <p style="font-size:11px;color:var(--muted);margin-bottom:10px">
-          切換後，新增記錄及日誌將以所選老師名義寫入。
-        </p>
-        <div style="display:flex;flex-direction:column;gap:5px" id="tchGrid"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Sub-pane：管理員設定 -->
-  <div id="apane-set" style="display:none">
-    <div class="two">
-
-      <!-- 分數上限 -->
-      <div class="sec">
-        <div class="shdr"><h3>🎯 每節分數上限</h3></div>
-        <div class="sbdy">
-          <div class="cap-ctrl">
-            <button class="cap-btn" id="capMinus" onclick="adjCap(-1)">−</button>
-            <div style="text-align:center">
-              <div class="cap-val" id="capDisp">±10</div>
-              <div style="font-size:10px;color:var(--muted)">每節每生</div>
-            </div>
-            <button class="cap-btn" id="capPlus" onclick="adjCap(+1)">+</button>
+        <div class="cap-ctrl">
+          <button class="cap-btn" id="capMinus" onclick="adjCap(-1)">−</button>
+          <div style="text-align:center">
+            <div class="cap-val" id="capDisp">±10</div>
+            <div style="font-size:10px;color:var(--muted)">每節每生</div>
           </div>
-          <div class="alrt ag" style="font-size:11px;text-align:center;margin-top:0">調整後即時生效，不影響已有記錄</div>
+          <button class="cap-btn" id="capPlus" onclick="adjCap(+1)">+</button>
         </div>
+        <div class="alrt ag" style="font-size:11px;text-align:center;margin-top:0">調整後即時生效，不影響已有記錄</div>
       </div>
-
-      <!-- 班別管理 -->
-      <div class="sec">
-        <div class="shdr"><h3>📋 班別管理</h3></div>
-        <div class="sbdy" id="clsAdm"></div>
-      </div>
-
     </div>
 
     <!-- 行為項目管理 -->
@@ -341,10 +291,9 @@ table.t{width:100%;border-collapse:collapse;}
       </div>
       <div class="sbdy" id="behAdm"></div>
     </div>
-  </div>
 
+  </div>
 </div>
-<!-- ══ /管理員 pane ══ -->
 
 </div><!-- .w -->
 
@@ -376,7 +325,7 @@ table.t{width:100%;border-collapse:collapse;}
   </div>
 </div>
 
-<!-- +++ D-06 新增：新增行為 Modal +++ -->
+<!-- 新增行為 Modal -->
 <div class="mbg hide" id="addBehMod">
   <div class="mbox">
     <div class="mhd"><h3>➕ 新增行為項目</h3><button class="mx" onclick="cMod('addBehMod')">✕</button></div>
@@ -430,7 +379,6 @@ const SLS=[
   {id:'T7',lb:'第 5 節',ic:'📖',tm:'11:20–12:05'},
   {id:'T8',lb:'午休',   ic:'🍱',tm:'12:05–13:00'},
 ];
-// +++ D-06: const → let 令上限/行為可動態調整 +++
 let BHS=[
   {id:'B1', c:'pos',lb:'積極參與課堂',   p:+2,ic:'👏'},
   {id:'B2', c:'pos',lb:'主動協助同學',   p:+3,ic:'🤝'},
@@ -443,21 +391,12 @@ let BHS=[
   {id:'B9', c:'neg',lb:'沒有完成功課',   p:-2,ic:'📋'},
   {id:'B10',c:'neg',lb:'未許可使用手機', p:-3,ic:'📵'},
 ];
-let CAP=10;        // +++ D-06: const→let 供管理員調整 +++
-let TCH='李老師';  // +++ D-06: const→let 供操作模擬切換 +++
-
-// +++ D-06: 老師列表 +++
-const TCHS=[
-  {id:'TCH1',n:'李老師',role:'admin',  bg:'rgba(34,197,94,.2)', fc:'#86EFAC'},
-  {id:'TCH2',n:'陳老師',role:'teacher',bg:'rgba(59,130,246,.2)',fc:'#93C5FD'},
-  {id:'TCH3',n:'黃老師',role:'teacher',bg:'rgba(245,197,24,.2)',fc:'#FDE68A'},
-  {id:'TCH4',n:'林老師',role:'teacher',bg:'rgba(168,85,247,.2)',fc:'#D8B4FE'},
-];
+let CAP=10;
+const TCH='李老師';
 
 let curSlot=null,selStu=new Set(),selBeh=null;
 let recs=[],logs=[],editId=null,delId=null,aTab='pts';
 let _id=0;
-let aAdmTab='sim'; // +++ D-06 +++
 
 function uid(){return'r'+(++_id);}
 function now(){const d=new Date();return[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');}
@@ -481,7 +420,6 @@ function gfr(f={}){
   });
 }
 
-// +++ D-06: 加入 'adm' +++
 function switchTab(t){
   aTab=t;
   ['pts','rep','stu','aud','adm'].forEach(x=>{
@@ -491,7 +429,7 @@ function switchTab(t){
   if(t==='rep')renderRep();
   if(t==='stu')renderStuRep();
   if(t==='aud')renderAud();
-  if(t==='adm')renderAdm(); // +++ D-06 +++
+  if(t==='adm')renderAdm();
 }
 
 function renderSlots(){
@@ -881,54 +819,13 @@ function toast(ico,msg){
   t._t=setTimeout(()=>t.classList.remove('on'),3000);
 }
 
-// ══════════════════════════════════════════
-// +++ D-06 管理員功能：全部新增，不改原有 +++
-// ══════════════════════════════════════════
-
-function switchATab(t){
-  aAdmTab=t;
-  ['sim','set'].forEach(x=>{
-    document.getElementById('apane-'+x).style.display=x===t?'':'none';
-    document.getElementById('atab-'+x).classList.toggle('on',x===t);
-  });
-  if(t==='sim') renderTchGrid();
-  if(t==='set') renderAdmSet();
-}
-
+/* ══ D-06 管理員功能 ══ */
 function renderAdm(){
-  if(aAdmTab==='sim') renderTchGrid();
-  else renderAdmSet();
-}
-
-// 老師操作模擬
-function renderTchGrid(){
-  document.getElementById('curOpSpan').textContent=TCH;
-  document.getElementById('tchGrid').innerHTML=TCHS.map(t=>`
-    <div class="tch-row${t.n===TCH?' cur':''}" onclick="setOp('${t.id}')">
-      <div class="tch-av" style="background:${t.bg};color:${t.fc}">${t.n[0]}</div>
-      <div style="flex:1">
-        <div class="tch-n">${t.n}</div>
-        <div class="tch-role">${t.role==='admin'?'🔑 管理員':'👨‍🏫 老師'}</div>
-      </div>
-      <div class="tch-ck">${t.n===TCH?'✓':''}</div>
-    </div>
-  `).join('');
-}
-
-function setOp(id){
-  const t=TCHS.find(x=>x.id===id);if(!t)return;
-  TCH=t.n;
-  document.getElementById('tchHeaderDisp').textContent='👤 '+TCH;
-  renderTchGrid();
-  toast('👤','操作者已切換：'+TCH);
-}
-
-// 管理員設定
-function renderAdmSet(){
+  // 分數上限
   document.getElementById('capDisp').textContent='±'+CAP;
   document.getElementById('capMinus').disabled=CAP<=1;
   document.getElementById('capPlus').disabled=CAP>=20;
-  renderClsAdm();
+  // 行為項目
   renderBehAdm();
 }
 
@@ -943,49 +840,6 @@ function adjCap(d){
   toast('🎯','分數上限已更新：±'+CAP);
 }
 
-// 班別管理
-function renderClsAdm(){
-  const sel=document.getElementById('classIn');
-  const list=Array.from(sel.options).map(o=>o.value);
-  const cur=sel.value;
-  document.getElementById('clsAdm').innerHTML=`
-    <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:9px">
-      ${list.map(c=>`
-        <div class="cls-item">
-          <span style="font-size:12px;flex:1">${c}
-            ${c===cur?'<span style="font-size:10px;color:var(--gl);margin-left:5px">（目前）</span>':''}
-          </span>
-          <button class="ib dl" onclick="rmCls('${c}')">🗑</button>
-        </div>
-      `).join('')}
-    </div>
-    <div style="display:flex;gap:5px">
-      <input class="ni" id="newClsIn" placeholder="新增，如：中四 4A" style="min-width:0">
-      <button class="btn bg" style="white-space:nowrap" onclick="addCls()">新增</button>
-    </div>
-  `;
-}
-
-function addCls(){
-  const v=(document.getElementById('newClsIn').value||'').trim();
-  if(!v)return;
-  const sel=document.getElementById('classIn');
-  if(Array.from(sel.options).some(o=>o.value===v)){toast('⚠️','班別已存在');return;}
-  const o=document.createElement('option');o.value=v;o.textContent=v;sel.appendChild(o);
-  toast('✅','已新增班別：'+v);
-  renderClsAdm();
-}
-
-function rmCls(cls){
-  const sel=document.getElementById('classIn');
-  if(sel.options.length<=1){toast('⚠️','至少保留一個班別');return;}
-  Array.from(sel.options).forEach(o=>{if(o.value===cls)o.remove();});
-  if(!sel.value)sel.selectedIndex=0;
-  toast('🗑','已移除班別：'+cls);
-  renderClsAdm();
-}
-
-// 行為項目管理
 function renderBehAdm(){
   document.getElementById('behAdm').innerHTML=`
     <div class="bcat">✅ 正面行為</div>
@@ -998,8 +852,7 @@ function renderBehAdm(){
           ${b._custom
             ?`<button class="ib dl" onclick="delBeh('${b.id}')">🗑</button>`
             :`<span style="font-size:10px;color:var(--muted);width:25px;text-align:center">🔒</span>`}
-        </div>
-      `).join('')}
+        </div>`).join('')}
     </div>
     <div class="bcat">❌ 負面行為</div>
     <div style="display:flex;flex-direction:column;gap:4px">
@@ -1011,10 +864,8 @@ function renderBehAdm(){
           ${b._custom
             ?`<button class="ib dl" onclick="delBeh('${b.id}')">🗑</button>`
             :`<span style="font-size:10px;color:var(--muted);width:25px;text-align:center">🔒</span>`}
-        </div>
-      `).join('')}
-    </div>
-  `;
+        </div>`).join('')}
+    </div>`;
 }
 
 function delBeh(id){
@@ -1022,8 +873,7 @@ function delBeh(id){
   if(idx===-1)return;
   const name=BHS[idx].lb;
   BHS.splice(idx,1);
-  refreshBehF();
-  renderBehAdm();
+  refreshBehF();renderBehAdm();
   if(curSlot)renderForm();
   toast('🗑','已移除行為：'+name);
 }
@@ -1047,8 +897,7 @@ function confirmAddBeh(){
   if(pt<1||pt>CAP){alrt.textContent=`⚠️ 分值須介乎 1–${CAP}`;alrt.style.display='';return;}
   BHS.push({id:'BC'+Date.now(),c:cat,lb,p:cat==='pos'?pt:-pt,ic,_custom:true});
   cMod('addBehMod');
-  refreshBehF();
-  renderBehAdm();
+  refreshBehF();renderBehAdm();
   if(curSlot)renderForm();
   toast('✅','已新增行為：'+lb);
 }
@@ -1061,7 +910,6 @@ function refreshBehF(){
   if(BHS.find(b=>b.id===cv))rb.value=cv;
 }
 
-// ══ 原 initDemo 及 init 不變 ══
 function initDemo(){
   const dm=[
     ['T1','B5',['S01','S02','S03','S06','S10'],'班務清潔','07:55'],
