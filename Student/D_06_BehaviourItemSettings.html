@@ -4,92 +4,80 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>行為項目設定 · D-06</title>
+<link rel="stylesheet" href="theme.css">
+<script src="db.js"></script>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-:root{--g:#1B6E3C;--gl:#24A05A;--y:#F5C518;--dk:#0D1B2A;--c1:#162032;--c2:#1E2D42;--bd:#2A3D55;--tx:#E8EDF3;--mu:#7A90A8;--pos:#22C55E;--neg:#EF4444;}
-body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dk);color:var(--tx);min-height:100vh;}
-.w{padding:14px;max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:11px;}
+html{overflow-y:auto;-webkit-overflow-scrolling:touch;}
+body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-y:auto;}
+.w{padding:20px;max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:11px;}
 
-/* Header */
 .hdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
-.hdr h1{font-size:20px;font-weight:700;}.hdr h1 em{color:var(--y);font-style:normal;}
-.hdr p{font-size:12px;color:var(--mu);margin-top:2px;}
-.dmo{background:var(--y);color:#000;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;}
-.rbdg{display:inline-flex;align-items:center;gap:6px;background:var(--c1);border:1px solid var(--bd);border-radius:7px;padding:5px 11px;font-size:12px;}
+.hdr h1{font-size:20px;font-weight:700;}.hdr h1 em{color:var(--yellow);font-style:normal;}
+.hdr p{font-size:12px;color:var(--muted);margin-top:2px;}
+.dmo{background:var(--yellow);color:#000;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;}
+.rbdg{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:7px;padding:5px 11px;font-size:12px;}
 .rdot{width:7px;height:7px;border-radius:50%;}
 
-/* Tabs */
-.tabs{display:flex;background:var(--c1);border:1px solid var(--bd);border-radius:9px;overflow:hidden;width:fit-content;}
-.tab{padding:8px 18px;font-size:13px;cursor:pointer;color:var(--mu);font-weight:500;transition:.14s;white-space:nowrap;user-select:none;}
-.tab.on{background:var(--g);color:#fff;}.tab:hover:not(.on){background:var(--c2);color:var(--tx);}
+.tabs{display:flex;background:var(--card);border:1px solid var(--border);border-radius:9px;overflow:hidden;width:fit-content;}
+.tab{padding:8px 18px;font-size:13px;cursor:pointer;color:var(--muted);font-weight:500;transition:.14s;white-space:nowrap;user-select:none;}
+.tab.on{background:var(--green);color:#fff;}.tab:hover:not(.on){background:var(--card2);color:var(--text);}
 
-/* Buttons */
 .btn{padding:6px 13px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid;transition:.13s;display:inline-flex;align-items:center;gap:5px;}
 .btn:active{transform:scale(.97);}
-.bg{background:var(--g);color:#fff;border-color:var(--g);}.bg:hover{background:var(--gl);}
-.bo{background:transparent;color:var(--mu);border-color:var(--bd);}.bo:hover{background:var(--c2);color:var(--tx);}
+.bg{background:var(--green);color:#fff;border-color:var(--green);}.bg:hover{background:var(--gl);}
+.bo{background:transparent;color:var(--muted);border-color:var(--border);}.bo:hover{background:var(--card2);color:var(--text);}
 .brr{background:rgba(239,68,68,.1);color:#EF4444;border-color:rgba(239,68,68,.25);}.brr:hover{background:rgba(239,68,68,.18);}
 
-/* Section */
-.sec{background:var(--c1);border:1px solid var(--bd);border-radius:11px;overflow:hidden;}
-.shdr{padding:9px 13px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.sec{background:var(--card);border:1px solid var(--border);border-radius:11px;overflow:hidden;box-shadow:var(--sh1);}
+.shdr{padding:9px 13px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
 .shdr h3{font-size:13px;font-weight:600;}
 .sbdy{padding:11px 13px;}
 
-/* Sync strip */
 .sync-strip{background:rgba(36,160,90,.06);border:1px solid rgba(36,160,90,.18);border-radius:9px;padding:8px 13px;font-size:12px;color:#86EFAC;display:flex;align-items:center;gap:7px;}
-.sync-strip span{color:var(--mu);}
+.sync-strip span{color:var(--muted);}
 
-/* Stats */
 .stats{display:flex;gap:6px;flex-wrap:wrap;}
-.stat{background:var(--c2);border:1px solid var(--bd);border-radius:7px;padding:6px 10px;}
-.sl2{font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.3px;}
+.stat{background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:6px 10px;}
+.sl2{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;}
 .sv2{font-size:17px;font-weight:700;}
 
-/* Category section */
 .cat-sec{margin-bottom:16px;}
 .cat-hdr{display:flex;align-items:center;gap:6px;margin-bottom:7px;}
-.cat-hdr-lbl{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;}
+.cat-hdr-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
 .cat-bdg{font-size:10px;padding:1px 6px;border-radius:20px;}
 .pos-b{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);color:#86EFAC;}
 .neg-b{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);color:#FCA5A5;}
 
-/* Item card */
-.itm{background:var(--c2);border:2px solid var(--bd);border-radius:9px;padding:9px 12px;display:flex;align-items:center;gap:9px;transition:.12s;margin-bottom:5px;}
+.itm{background:var(--card2);border:2px solid var(--border);border-radius:9px;padding:9px 12px;display:flex;align-items:center;gap:9px;transition:.12s;margin-bottom:5px;}
 .itm.off{opacity:.4;}
 .itm:hover{border-color:rgba(60,80,110,.9);}
-.dh{color:var(--mu);cursor:grab;font-size:13px;user-select:none;padding:0 2px;flex-shrink:0;}
+.dh{color:var(--muted);cursor:grab;font-size:13px;user-select:none;padding:0 2px;flex-shrink:0;}
 .itm-ico{font-size:22px;width:28px;text-align:center;flex-shrink:0;}
 .itm-inf{flex:1;min-width:0;}
 .itm-n{font-size:13px;font-weight:600;}
-.itm-m{font-size:10px;color:var(--mu);margin-top:1px;}
+.itm-m{font-size:10px;color:var(--muted);margin-top:1px;}
 .pts-bdg{min-width:44px;padding:4px 11px;border-radius:20px;font-size:14px;font-weight:800;text-align:center;flex-shrink:0;}
 .pb-p{background:rgba(34,197,94,.14);color:#4ADE80;border:1px solid rgba(34,197,94,.2);}
 .pb-n{background:rgba(239,68,68,.14);color:#FCA5A5;border:1px solid rgba(239,68,68,.2);}
-.lk{width:22px;height:22px;border-radius:4px;background:rgba(245,197,24,.08);border:1px solid rgba(245,197,24,.2);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;title:"分數鎖定";}
+.lk{width:22px;height:22px;border-radius:4px;background:rgba(245,197,24,.08);border:1px solid rgba(245,197,24,.2);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;}
 
-/* Toggle */
-.tg{width:34px;height:19px;border-radius:10px;background:var(--bd);cursor:pointer;transition:.18s;position:relative;flex-shrink:0;}
+.tg{width:34px;height:19px;border-radius:10px;background:var(--border);cursor:pointer;transition:.18s;position:relative;flex-shrink:0;}
 .tg.on{background:var(--gl);}
 .tg::after{content:'';position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.18s;}
 .tg.on::after{left:18px;}
 
-/* Action buttons */
-.ib{width:26px;height:26px;border-radius:5px;border:1px solid var(--bd);background:transparent;color:var(--mu);cursor:pointer;font-size:11px;display:inline-flex;align-items:center;justify-content:center;transition:.12s;}
-.ib:hover{background:var(--c1);}
-.ib.ed:hover{border-color:var(--y);color:var(--y);}
+.ib{width:26px;height:26px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:11px;display:inline-flex;align-items:center;justify-content:center;transition:.12s;}
+.ib:hover{background:var(--card);}
+.ib.ed:hover{border-color:var(--yellow);color:var(--yellow);}
 .ib.dl:hover{border-color:var(--neg);color:var(--neg);}
 
-/* Empty */
-.emp{text-align:center;padding:18px;color:var(--mu);font-size:12px;}
-
-/* Two col */
+.emp{text-align:center;padding:18px;color:var(--muted);font-size:12px;}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
 
-/* Teacher sim */
 .prev-sim{background:rgba(36,160,90,.04);border:2px dashed rgba(36,160,90,.22);border-radius:11px;padding:14px;position:relative;}
-.prev-sim::before{content:'👩‍🏫  老師操作模擬';position:absolute;top:-11px;left:14px;background:var(--dk);padding:0 8px;font-size:10px;color:var(--mu);font-weight:600;letter-spacing:.3px;}
-.bcat-lbl{font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;margin:10px 0 6px;}
+.prev-sim::before{content:'👩‍🏫  老師操作模擬';position:absolute;top:-11px;left:14px;background:var(--bg);padding:0 8px;font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.3px;}
+.bcat-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:10px 0 6px;}
 .brow{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px;}
 .bb{padding:7px 11px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid;transition:.11s;display:inline-flex;align-items:center;gap:5px;user-select:none;}
 .bb.pos{background:rgba(34,197,94,.07);border-color:rgba(34,197,94,.2);color:#86EFAC;}
@@ -100,120 +88,107 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dk)
 .bb.neg.sel{background:var(--neg);color:#fff;border-color:var(--neg);}
 .bpt{font-size:10px;padding:1px 4px;border-radius:3px;background:rgba(0,0,0,.25);}
 
-/* Score reveal */
-.score-rev{margin-top:13px;background:var(--c1);border:2px solid var(--bd);border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:64px;transition:border-color .18s,background .18s;}
+.score-rev{margin-top:13px;background:var(--card);border:2px solid var(--border);border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:64px;transition:border-color .18s,background .18s;}
 .score-rev.active{border-color:var(--gl);background:rgba(36,160,90,.04);}
 .rev-ico{font-size:28px;flex-shrink:0;}
 .rev-inf{flex:1;min-width:0;}
 .rev-name{font-size:14px;font-weight:700;}
-.rev-note{font-size:11px;color:var(--mu);margin-top:3px;}
+.rev-note{font-size:11px;color:var(--muted);margin-top:3px;}
 .rev-auto{display:flex;align-items:center;gap:4px;margin-top:5px;font-size:11px;color:var(--gl);font-weight:600;}
 .rev-pts{text-align:center;flex-shrink:0;}
 .rev-num{font-size:28px;font-weight:800;line-height:1;padding:6px 14px;border-radius:9px;}
 .rev-num.p{background:rgba(34,197,94,.14);color:#4ADE80;}
 .rev-num.n{background:rgba(239,68,68,.14);color:#FCA5A5;}
-.rev-tag{font-size:10px;color:var(--mu);margin-top:4px;}
+.rev-tag{font-size:10px;color:var(--muted);margin-top:4px;}
 
-/* Multi-sel students demo */
 .stu-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:11px;}
-.chip{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--bd);background:var(--c2);color:var(--mu);transition:.12s;user-select:none;}
+.chip{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--card2);color:var(--muted);transition:.12s;user-select:none;}
 .chip.sel{background:rgba(36,160,90,.1);border-color:var(--gl);color:#4ADE80;}
-.sel-summary{margin-top:10px;background:var(--c2);border:1px solid var(--bd);border-radius:8px;padding:8px 11px;font-size:12px;color:var(--mu);}
-.sel-summary strong{color:var(--tx);}
+.sel-summary{margin-top:10px;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-size:12px;color:var(--muted);}
+.sel-summary strong{color:var(--text);}
 
-/* Info cards */
-.icard{background:var(--c2);border:1px solid var(--bd);border-radius:9px;padding:11px 13px;margin-bottom:8px;}
+.icard{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:11px 13px;margin-bottom:8px;}
 .icard-title{font-size:12px;font-weight:700;margin-bottom:6px;}
-.icard div{font-size:12px;color:var(--mu);line-height:1.7;}
-.icard strong{color:var(--tx);}
+.icard div{font-size:12px;color:var(--muted);line-height:1.7;}
+.icard strong{color:var(--text);}
 .icard-y{background:rgba(245,197,24,.05);border-color:rgba(245,197,24,.15);}
 
-/* Modal */
-.mbg{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:500;display:flex;align-items:center;justify-content:center;padding:14px;}
+.mbg{position:fixed;inset:0;background:#f0f2f5;z-index:500;display:flex;align-items:center;justify-content:center;padding:14px;}
 .mbg.hide{display:none;}
-.mbox{background:var(--c1);border:1px solid var(--bd);border-radius:13px;padding:18px;width:100%;max-width:440px;max-height:92vh;overflow-y:auto;}
+.mbox{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:18px;width:100%;max-width:440px;max-height:92vh;overflow-y:auto;box-shadow:var(--sh3);}
 .mhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
 .mhd h3{font-size:15px;font-weight:700;}
-.mx{width:26px;height:26px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:var(--mu);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;}
-.mx:hover{background:var(--c2);}
+.mx{width:26px;height:26px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;}
+.mx:hover{background:var(--card2);}
 .mf{margin-bottom:12px;}
-.mf label{display:block;font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;}
-.mi{width:100%;background:var(--c2);border:1px solid var(--bd);border-radius:7px;padding:6px 10px;color:var(--tx);font-size:13px;outline:none;}
+.mf label{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;}
+.mi{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:6px 10px;color:var(--text);font-size:13px;outline:none;}
 .mi:focus{border-color:var(--gl);}
 
-/* Icon picker */
 .ico-grid{display:flex;flex-wrap:wrap;gap:4px;max-height:120px;overflow-y:auto;padding:2px;}
-.ico-opt{width:34px;height:34px;border-radius:7px;border:2px solid transparent;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.1s;background:var(--c2);flex-shrink:0;}
-.ico-opt:hover{background:var(--c1);}
+.ico-opt{width:34px;height:34px;border-radius:7px;border:2px solid transparent;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.1s;background:var(--card2);flex-shrink:0;}
+.ico-opt:hover{background:var(--card);}
 .ico-opt.sel{border-color:var(--gl);background:rgba(36,160,90,.12);}
 
-/* Cat toggle */
-.cat-tog{display:flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden;width:fit-content;}
+.cat-tog{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;width:fit-content;}
 .ct{padding:7px 18px;font-size:12px;font-weight:700;cursor:pointer;transition:.12s;user-select:none;}
 .ct.pos{color:#86EFAC;background:rgba(34,197,94,.07);}.ct.pos.on{background:var(--pos);color:#fff;}
 .ct.neg{color:#FCA5A5;background:rgba(239,68,68,.07);}.ct.neg.on{background:var(--neg);color:#fff;}
 
-/* Points stepper */
 .psw{display:flex;align-items:center;gap:6px;}
-.pss{width:30px;height:30px;border-radius:6px;border:1px solid var(--bd);background:var(--c2);color:var(--tx);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.12s;font-weight:700;user-select:none;}
-.pss:hover{background:var(--c1);border-color:var(--gl);}
-.psn{width:52px;text-align:center;background:var(--c2);border:1px solid var(--bd);border-radius:7px;padding:5px;color:var(--tx);font-size:16px;font-weight:800;outline:none;}
+.pss{width:30px;height:30px;border-radius:6px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.12s;font-weight:700;user-select:none;}
+.pss:hover{background:var(--card);border-color:var(--gl);}
+.psn{width:52px;text-align:center;background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:5px;color:var(--text);font-size:16px;font-weight:800;outline:none;}
 .psn:focus{border-color:var(--gl);}
 .pts-preview{display:inline-flex;padding:4px 10px;border-radius:7px;font-size:13px;font-weight:700;margin-left:6px;}
 
-/* Active toggle */
 .atrow{display:flex;align-items:center;gap:9px;}
-.atlbl{font-size:12px;color:var(--mu);}
+.atlbl{font-size:12px;color:var(--muted);}
 .mbtm{display:flex;gap:6px;justify-content:flex-end;margin-top:14px;}
 .mdgr{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);border-radius:7px;padding:9px 11px;font-size:12px;color:#FCA5A5;margin-bottom:11px;}
-.mini-info{background:var(--c2);border:1px solid var(--bd);border-radius:7px;padding:9px 11px;font-size:12px;color:var(--mu);line-height:1.8;margin-bottom:10px;}
-.mini-info strong{color:var(--tx);}
+.mini-info{background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:9px 11px;font-size:12px;color:var(--muted);line-height:1.8;margin-bottom:10px;}
+.mini-info strong{color:var(--text);}
 
-/* Audit */
 .at{width:100%;border-collapse:collapse;}
-.at th{font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.3px;padding:7px 9px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap;}
+.at th{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;padding:7px 9px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;}
 .at td{padding:7px 9px;font-size:12px;border-bottom:1px solid rgba(42,61,85,.25);vertical-align:top;}
 .at tr:last-child td{border-bottom:none;}
 .at tr:hover td{background:rgba(30,45,66,.4);}
 .aa{display:inline-flex;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;}
 .aac{background:rgba(34,197,94,.14);color:#4ADE80;}
-.aae{background:rgba(245,197,24,.14);color:var(--y);}
+.aae{background:rgba(245,197,24,.14);color:var(--yellow);}
 .aad{background:rgba(239,68,68,.14);color:#FCA5A5;}
 .aat{background:rgba(59,130,246,.14);color:#93C5FD;}
 .diff del{color:#FCA5A5;font-style:normal;text-decoration:line-through;}
 .diff ins{color:#4ADE80;text-decoration:none;}
 
-/* Toast */
-.toast{position:fixed;bottom:18px;right:18px;background:var(--c1);border:1px solid var(--bd);border-radius:9px;padding:9px 14px;font-size:12px;display:flex;align-items:center;gap:7px;box-shadow:0 8px 25px rgba(0,0,0,.5);z-index:999;transform:translateY(55px);opacity:0;transition:.22s;pointer-events:none;max-width:290px;}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:9px 14px;font-size:12px;display:flex;align-items:center;gap:7px;box-shadow:var(--sh2);z-index:999;transform:translateY(55px);opacity:0;transition:.22s;pointer-events:none;max-width:290px;}
 .toast.on{transform:none;opacity:1;}
 
 @media(max-width:720px){.two{grid-template-columns:1fr;}}
-@media(max-width:520px){.w{padding:9px;}}
-::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px;}
+@media(max-width:520px){.w{padding:12px;}}
+::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
 </style>
 </head>
 <body>
 <div class="w">
 
-<!-- Header -->
 <div class="hdr">
   <div>
     <h1>行為項目設定 <em>D-06</em></h1>
     <p>管理員統一設定行為項目及分數 · 老師一揀即自動帶出 · 與 D-04/05 共用</p>
   </div>
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-    <span class="dmo">DEMO</span>
-    <div class="rbdg" id="roleBdg"><div class="rdot" style="background:var(--y)"></div><span>管理員模式</span></div>
+    <span class="dmo" id="demoBadge" style="display:none">DEMO</span>
+    <div class="rbdg" id="roleBdg"><div class="rdot" style="background:var(--yellow)"></div><span>管理員模式</span></div>
   </div>
 </div>
 
-<!-- Sync strip -->
 <div class="sync-strip">
   🔗 此設定自動同步至 D-04 加減分 及 D-05 報告系統
   <span>· 啟用 / 停用即時生效，老師端無需刷新</span>
 </div>
 
-<!-- Tabs -->
 <div class="tabs">
   <div class="tab on"  id="tab-admin" onclick="sTab('admin')">🔐 管理員設定</div>
   <div class="tab"    id="tab-prev"  onclick="sTab('prev')">👩‍🏫 老師預覽</div>
@@ -256,24 +231,18 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dk)
         <div class="brow" id="prevPos"></div>
         <div class="bcat-lbl">❌ 負面行為</div>
         <div class="brow" id="prevNeg"></div>
-
-        <!-- Score reveal panel -->
         <div class="score-rev" id="scoreRev">
-          <div style="color:var(--mu);font-size:13px;padding:4px 0">← 點選一個行為項目</div>
+          <div style="color:var(--muted);font-size:13px;padding:4px 0">← 點選一個行為項目</div>
         </div>
-
-        <!-- Multi-student demo -->
-        <div style="margin-top:12px;font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px">👥 學生（可多選）</div>
+        <div style="margin-top:12px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px">👥 學生（可多選）</div>
         <div class="stu-chips" id="stuChips"></div>
         <div class="sel-summary" id="selSummary" style="display:none"></div>
-
         <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">
-          <div style="font-size:11px;color:var(--mu)">🔒 分數由管理員統一預設，老師不可更改</div>
+          <div style="font-size:11px;color:var(--muted)">🔒 分數由管理員統一預設，老師不可更改</div>
           <button class="btn bo" style="font-size:11px;padding:4px 9px" onclick="simClear()">清除</button>
         </div>
       </div>
     </div>
-
     <div style="display:flex;flex-direction:column;gap:8px">
       <div class="icard">
         <div class="icard-title">🔐 管理員負責</div>
@@ -284,7 +253,7 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dk)
         <div>① 點選行為項目 → <strong style="color:#4ADE80">分數即時自動帶出</strong><br>② 選擇學生（<strong>支援多選</strong>）<br>③ 確認提交 — 毋需手動輸入分數</div>
       </div>
       <div class="icard icard-y">
-        <div class="icard-title" style="color:var(--y)">💡 設計原理</div>
+        <div class="icard-title" style="color:var(--yellow)">💡 設計原理</div>
         <div>管理員一次設定，全校統一標準。老師揀完即記，分數固定不可亂改，確保加減分公平、一致、可追溯。</div>
       </div>
       <div class="icard">
@@ -300,7 +269,7 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dk)
   <div class="sec">
     <div class="shdr">
       <h3>📜 審計日誌</h3>
-      <span id="audBdg" style="font-size:11px;color:var(--mu);background:var(--c2);border:1px solid var(--bd);padding:2px 8px;border-radius:20px;margin-left:7px">0 筆</span>
+      <span id="audBdg" style="font-size:11px;color:var(--muted);background:var(--card2);border:1px solid var(--border);padding:2px 8px;border-radius:20px;margin-left:7px">0 筆</span>
     </div>
     <div style="overflow-x:auto" id="audBody"></div>
   </div>
@@ -315,18 +284,15 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dk)
       <h3 id="modTitle">➕ 新增行為項目</h3>
       <button class="mx" onclick="cMod('modEdit')">✕</button>
     </div>
-
     <div class="mf">
       <label>圖示（點擊選擇）</label>
       <div class="ico-grid" id="icoPicker"></div>
-      <div style="font-size:11px;color:var(--mu);margin-top:4px">已選：<span id="icoPreview" style="font-size:16px">👏</span></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">已選：<span id="icoPreview" style="font-size:16px">👏</span></div>
     </div>
-
     <div class="mf">
       <label>項目名稱</label>
       <input type="text" class="mi" id="mName" placeholder="例：積極參與課堂（最多20字）" maxlength="20">
     </div>
-
     <div class="mf">
       <label>類別</label>
       <div class="cat-tog">
@@ -334,7 +300,6 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dk)
         <div class="ct neg"    id="ctNeg" onclick="mSetCat('neg')">❌ 負面行為</div>
       </div>
     </div>
-
     <div class="mf">
       <label>分數（預設 2 分，範圍 1–10）</label>
       <div class="psw">
@@ -343,9 +308,8 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dk)
         <div class="pss" onclick="adjP(+1);updPtsPreview()">+</div>
         <span class="pts-preview pb-p" id="ptsPreview">+2</span>
       </div>
-      <div style="font-size:11px;color:var(--mu);margin-top:4px">正面類別顯示 +，負面類別顯示 −，由系統自動決定</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">正面類別顯示 +，負面類別顯示 −，由系統自動決定</div>
     </div>
-
     <div class="mf">
       <label>狀態</label>
       <div class="atrow">
@@ -353,7 +317,6 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dk)
         <span class="atlbl" id="mActiveLbl">啟用（老師可見）</span>
       </div>
     </div>
-
     <div class="mbtm">
       <button class="btn bo" onclick="cMod('modEdit')">取消</button>
       <button class="btn bg" onclick="saveItem()">儲存</button>
@@ -377,6 +340,9 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dk)
 <div class="toast" id="toast"><span id="tIco"></span><span id="tMsg"></span></div>
 
 <script>
+// ⚠️ 此頁面數據由 db.js 控制，未連結時自動切換 DEMO 模式（數據不寫入）
+const DEMO_MODE = (typeof window.DB === 'undefined' && typeof window.dbReady === 'undefined');
+
 const ICONS=['👏','🤝','🏆','📝','✨','🌟','💡','📚','✅','🎯','🙋','💪','🌸','🎉','👍',
              '⭐','🎖','🏅','🎨','📣','🚀','🌈','💎','🔑','🤗',
              '😴','⚠️','🚫','📋','📵','❌','😤','📱','⛔','💤','🤔','😞','🔴','⚡','🗣'];
@@ -404,7 +370,7 @@ function sTab(t){
   });
   const rb=document.getElementById('roleBdg');
   if(t==='prev') rb.innerHTML='<div class="rdot" style="background:var(--gl)"></div><span>老師預覽模式</span>';
-  else           rb.innerHTML='<div class="rdot" style="background:var(--y)"></div><span>管理員模式</span>';
+  else           rb.innerHTML='<div class="rdot" style="background:var(--yellow)"></div><span>管理員模式</span>';
   if(t==='prev') renderPrev();
   if(t==='aud')  renderAud();
 }
@@ -419,7 +385,7 @@ function renderAdmin(){
   document.getElementById('statsRow').innerHTML=`
     <div class="stat"><div class="sl2">總項目</div><div class="sv2" style="color:#93C5FD">${items.length}</div></div>
     <div class="stat"><div class="sl2">已啟用</div><div class="sv2" style="color:var(--pos)">${act}</div></div>
-    <div class="stat"><div class="sl2">停用中</div><div class="sv2" style="color:var(--mu)">${items.length-act}</div></div>
+    <div class="stat"><div class="sl2">停用中</div><div class="sv2" style="color:var(--muted)">${items.length-act}</div></div>
   `;
   renderCat('pos');
   renderCat('neg');
@@ -580,11 +546,11 @@ function renderPrevBtns(){
   document.getElementById('prevPos').innerHTML=
     pos.length
       ?pos.map(b=>`<button class="bb pos${simBeh===b.id?' sel':''}" onclick="simPick('${b.id}')">${b.icon} ${b.name} <span class="bpt">+${b.pts}</span></button>`).join('')
-      :'<span style="font-size:12px;color:var(--mu)">無啟用的正面項目</span>';
+      :'<span style="font-size:12px;color:var(--muted)">無啟用的正面項目</span>';
   document.getElementById('prevNeg').innerHTML=
     neg.length
       ?neg.map(b=>`<button class="bb neg${simBeh===b.id?' sel':''}" onclick="simPick('${b.id}')">${b.icon} ${b.name} <span class="bpt">−${b.pts}</span></button>`).join('')
-      :'<span style="font-size:12px;color:var(--mu)">無啟用的負面項目</span>';
+      :'<span style="font-size:12px;color:var(--muted)">無啟用的負面項目</span>';
 }
 
 function simPick(id){
@@ -601,7 +567,7 @@ function renderScoreRev(){
   const el=document.getElementById('scoreRev');
   if(!simBeh){
     el.className='score-rev';
-    el.innerHTML='<div style="color:var(--mu);font-size:13px;padding:4px 0">← 點選一個行為項目</div>';
+    el.innerHTML='<div style="color:var(--muted);font-size:13px;padding:4px 0">← 點選一個行為項目</div>';
     return;
   }
   const item=gi(simBeh);if(!item){simBeh=null;renderScoreRev();return;}
@@ -631,7 +597,7 @@ function renderStuChips(){
   const p=item.cat==='pos'?item.pts:-item.pts;
   ss.style.display='block';
   ss.innerHTML=`✅ 已選 <strong>${simStus.size}</strong> 位學生 &nbsp;×&nbsp; <strong>${item.icon} ${item.name} (${ps(p)})</strong><br>
-    <span style="color:var(--mu)">提交後將為 ${[...simStus].join('、')} 各記錄 <strong style="color:${p>0?'#4ADE80':'#FCA5A5'}">${ps(p)} 分</strong></span>`;
+    <span style="color:var(--muted)">提交後將為 ${[...simStus].join('、')} 各記錄 <strong style="color:${p>0?'#4ADE80':'#FCA5A5'}">${ps(p)} 分</strong></span>`;
 }
 
 function togSimStu(name){
@@ -680,7 +646,7 @@ function renderAud(){
       }).join('');}
       const pStyle=l.cat==='pos'?'background:rgba(34,197,94,.12);color:#4ADE80':'background:rgba(239,68,68,.12);color:#FCA5A5';
       return`<tr>
-        <td style="color:var(--mu);font-size:10px;white-space:nowrap">${l.ts}</td>
+        <td style="color:var(--muted);font-size:10px;white-space:nowrap">${l.ts}</td>
         <td>${ab}</td>
         <td style="font-size:11px">${l.op}</td>
         <td style="white-space:nowrap">${l.icon} ${l.name}</td>
@@ -703,8 +669,9 @@ function toast(ico,msg){
   t._t=setTimeout(()=>t.classList.remove('on'),2800);
 }
 
-// ─── DEMO DATA ────────────────────────────────────────────────────
+// ─── INIT ─────────────────────────────────────────────────────────
 (function(){
+  document.getElementById('demoBadge').style.display = DEMO_MODE ? '' : 'none';
   const demo=[
     {name:'積極參與課堂',   cat:'pos',pts:2,icon:'👏',active:true},
     {name:'主動協助同學',   cat:'pos',pts:3,icon:'🤝',active:true},
