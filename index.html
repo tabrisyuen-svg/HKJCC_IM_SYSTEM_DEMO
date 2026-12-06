@@ -227,6 +227,7 @@ body{display:flex;flex-direction:column;}
       </div>
     </div>
 
+    <!-- ★ D-06 項目已移除 -->
     <div class="sb-sec on" id="sb-student">
       <div class="sb-hdr"><div class="sb-hdr-tag">學生管理</div><div class="sb-hdr-name">功能模組</div></div>
       <nav class="sb-nav">
@@ -239,7 +240,6 @@ body{display:flex;flex-direction:column;}
         <div class="sb-item" data-page="scoreboard"    onclick="switchPage('scoreboard')"><span class="si">🏆</span>記分板<span class="sb-badge bd-wip">D-04</span></div>
         <div class="sb-item" data-page="result"        onclick="switchPage('result')"><span class="si">📝</span>學生成績總覽<span class="sb-badge bd-done">D-05</span></div>
         <div class="sb-divider">管理工具</div>
-        <div class="sb-item" data-page="behavior"      onclick="switchPage('behavior')"><span class="si">⚙️</span>行為項目設定<span class="sb-badge bd-done">D-06</span></div>
         <div class="sb-item" data-page="importexport"  onclick="switchPage('importexport')"><span class="si">📁</span>匯入 / 匯出<span class="sb-badge bd-wip">即將</span></div>
         <div class="sb-item" data-page="permission"    onclick="switchPage('permission')"><span class="si">🔒</span>權限管理<span class="sb-badge bd-wip">即將</span></div>
       </nav>
@@ -374,7 +374,7 @@ const IFRAME_PAGES={
   markbook:         {src:'Student/D_03_MarkBook.html',                code:'D-03',label:'出席率總覽',   ready:true },
   scoreboard:       {src:'Student/D_04_ScoreBoard.html',              code:'D-04',label:'記分板',       ready:true },
   result:           {src:'Student/D_05_Result.html',                  code:'D-05',label:'學生成績總覽', ready:true },
-  behavior:         {src:'Student/D_06_BehaviourItemSettings.html',   code:'D-06',label:'行為項目設定', ready:true },
+  /* ★ D-06 behavior 已移除 */
   importexport:     {src:'Student/D_M2_ImportExport.html',            code:'M-02',label:'匯入 / 匯出',  ready:false},
   permission:       {src:'Student/D_M3_Permission.html',              code:'M-03',label:'權限管理',     ready:false},
   resource:         {src:'TeachingResources/T_01_Resource.html',      code:'T-01',label:'教材資源',     ready:true },
@@ -537,7 +537,7 @@ function _mobileSchoolMenu(){
 <div class="breadcrumb"><span class="bc-link" onclick="buildHomeDashboard()">主頁</span><span>›</span><strong>校務</strong></div>
 <div class="dash-hello"><h1>校務 🏛️</h1><p>選擇功能分區</p></div>
 <div class="mod-grid">
-  <div class="mod-card" onclick="switchTab('student')"><div class="mod-row"><div class="mod-ico mi-g">👤</div><div class="mod-info"><h4>學生管理</h4><p>檔案 · 點名 · 成績</p></div><div class="mod-code">D-01~06</div></div><span class="mod-pill pill-done">✅ 可用</span></div>
+  <div class="mod-card" onclick="switchTab('student')"><div class="mod-row"><div class="mod-ico mi-g">👤</div><div class="mod-info"><h4>學生管理</h4><p>檔案 · 點名 · 成績</p></div><div class="mod-code">D-01~05</div></div><span class="mod-pill pill-done">✅ 可用</span></div>
   <div class="mod-card" onclick="switchTab('teaching')"><div class="mod-row"><div class="mod-ico mi-b">📚</div><div class="mod-info"><h4>教學資源</h4><p>教材 · 功課 · 分析</p></div><div class="mod-code">T-01~09</div></div><span class="mod-pill pill-done">✅ 可用</span></div>
   <div class="mod-card" onclick="switchTab('skills')"><div class="mod-row"><div class="mod-ico mi-y">📋</div><div class="mod-info"><h4>任務列表</h4><p>8 種計劃模板</p></div><div class="mod-code">M-01</div></div><span class="mod-pill pill-done">✅ 可用</span></div>
   <div class="mod-card" onclick="switchTab('report')"><div class="mod-row"><div class="mod-ico mi-rp">📊</div><div class="mod-info"><h4>報告中心</h4><p>Excel / PDF 導出</p></div><div class="mod-code">R-01</div></div><span class="mod-pill pill-done">✅ 可用</span></div>
@@ -572,7 +572,7 @@ function _desktopHome(){
 </div>
 <div class="sec-ttl">功能分區 — 點擊進入</div>
 <div class="section-grid">
-  <div class="section-tile" onclick="switchTab('student')"><div class="st-icon mi-g">👤</div><div class="st-body"><h4>學生管理</h4><p>檔案 · 點名 · 成績 · 行為</p></div><span class="st-pill pill-done">D-01 ～ D-06</span></div>
+  <div class="section-tile" onclick="switchTab('student')"><div class="st-icon mi-g">👤</div><div class="st-body"><h4>學生管理</h4><p>檔案 · 點名 · 成績 · 行為</p></div><span class="st-pill pill-done">D-01 ～ D-05</span></div>
   <div class="section-tile" onclick="switchTab('teaching')"><div class="st-icon mi-b">📚</div><div class="st-body"><h4>教學資源</h4><p>教材 · 功課 · 進度 · 分析</p></div><span class="st-pill pill-done">T-01 ～ T-09</span></div>
   <div class="section-tile" onclick="switchTab('meridian')"><div class="st-icon mi-em">🎓</div><div class="st-body"><h4>子午線</h4><p>錯題本 · 口語 · 特殊支援</p></div><span class="st-pill pill-done">S-01 ～ S-03</span></div>
   <div class="section-tile" onclick="switchTab('parent')"><div class="st-icon mi-am">👨‍👩‍👧</div><div class="st-body"><h4>家長端</h4><p>出勤 · 進度 · 家校通知</p></div><span class="st-pill pill-done">P-01</span></div>
@@ -583,11 +583,11 @@ function _desktopHome(){
 </div>`;
 }
 
-/* ══ STUDENT TILES ══ */
+/* ══ STUDENT TILES ★ D-06 卡片已移除 ══ */
 function buildStudentTiles(){
   $dv().innerHTML=`
 <div class="breadcrumb"><span class="bc-link" onclick="buildHomeDashboard()">主頁</span><span>›</span><strong>學生管理</strong></div>
-<div class="dash-hello"><h1>學生管理 <em>D-01 ～ D-06</em> 👤</h1><p>選擇功能模組開始使用</p></div>
+<div class="dash-hello"><h1>學生管理 <em>D-01 ～ D-05</em> 👤</h1><p>選擇功能模組開始使用</p></div>
 <div class="sec-ttl">學生資料</div>
 <div class="mod-grid">
   <div class="mod-card" onclick="switchPage('profile')">
@@ -621,11 +621,6 @@ function buildStudentTiles(){
 </div>
 <div class="sec-ttl">管理工具</div>
 <div class="mod-grid">
-  <div class="mod-card" onclick="switchPage('behavior')">
-    <div class="mod-row"><div class="mod-ico mi-mu">⚙️</div><div class="mod-info"><h4>行為項目設定</h4><p>獎懲類別管理</p></div><div class="mod-code">D-06</div></div>
-    <div class="mod-desc">自訂獎勵與懲罰類別、積分值及顯示設定。</div>
-    <span class="mod-pill pill-done">✅ 可用</span>
-  </div>
   <div class="mod-card dim">
     <div class="mod-row"><div class="mod-ico mi-b">📁</div><div class="mod-info"><h4>匯入 / 匯出</h4><p>批量資料操作</p></div><div class="mod-code">M-02</div></div>
     <div class="mod-desc">學生資料 Excel 批量匯入、報告導出 PDF。</div>
