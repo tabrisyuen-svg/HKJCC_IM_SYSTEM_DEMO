@@ -4,20 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>點名統計報告 · D-03</title>
+<!-- ③ theme.css 控制所有共用顏色變數 -->
+<link rel="stylesheet" href="theme.css">
+<!-- ④ db.js 數據來源 -->
+<script src="db.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 /* ① html/body 下拉滾動 */
 html{overflow-y:auto;-webkit-overflow-scrolling:touch;}
 :root{
+  /* ③ 頁面專用色 — theme.css 已有的變數（--bg --card --card2 --border --text --muted --cg）不在此定義 */
   --green:#1B6E3C;
-  /* ③ --gl 改為 --cg（theme.css 變數），--dark 改為 --bg */
-  --cg:#24A05A;--yellow:#F5C518;
-  --bg:#0D1B2A;--card:#162032;--card2:#1E2D42;
-  --border:#2A3D55;--text:#E8EDF3;--muted:#7A90A8;
+  --yellow:#F5C518;
   --pos:#22C55E;--neg:#EF4444;--late:#F59E0B;--exc:#3B82F6;
 }
-/* ① body 加 overflow-y:auto 及 -webkit-overflow-scrolling:touch */
+/* ① body overflow */
 body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
 .wrap{padding:16px;display:flex;flex-direction:column;gap:12px;max-width:1300px;margin:0 auto;}
 .hdr{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;}
@@ -27,13 +29,10 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg)
 .demo-badge{background:var(--yellow);color:#000;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;}
 .rt-badge{font-size:10px;color:var(--muted);background:var(--card2);border:1px solid var(--border);padding:3px 9px;border-radius:20px;white-space:nowrap;}
 .ci{background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:7px 10px;color:var(--text);font-size:12px;outline:none;}
-/* ③ --gl → --cg */
 .ci:focus{border-color:var(--cg);}select.ci option{background:var(--card2);}
 .btn{padding:7px 14px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid;transition:all .14s;display:inline-flex;align-items:center;gap:5px;}
 .btn:active{transform:scale(.97);}
-.btn-g{background:var(--green);color:#fff;border-color:var(--green);}
-/* ③ --gl → --cg */
-.btn-g:hover{background:var(--cg);}
+.btn-g{background:var(--green);color:#fff;border-color:var(--green);}.btn-g:hover{background:var(--cg);}
 .btn-o{background:transparent;color:var(--muted);border-color:var(--border);}.btn-o:hover{background:var(--card2);color:var(--text);}
 
 /* Alert */
@@ -123,8 +122,8 @@ table.mt{width:100%;border-collapse:collapse;}
     <p>出席率分析 · 未點名班別提示 · 缺席遲到超標追蹤</p>
   </div>
   <div class="hdr-r">
-    <!-- ④ 加 id="demoBadge" 供 JS 控制顯示 -->
-    <span class="demo-badge" id="demoBadge">DEMO</span>
+    <!-- ④ id="demoBadge" 由 JS 控制顯隱 -->
+    <span class="demo-badge" id="demoBadge" style="display:none">DEMO</span>
     <span class="rt-badge" id="renderMs">計算中…</span>
     <select class="ci" id="classFilter" onchange="onFilter()">
       <option value="">全部班別</option>
@@ -165,19 +164,19 @@ table.mt{width:100%;border-collapse:collapse;}
 <div class="toast" id="toast"><span id="tIco"></span><span id="tMsg"></span></div>
 
 <script>
-// ── ④ db.js 連結檢查 ──────────────────────────────────────────────
+// ── ④ db.js 連結檢查 ─────────────────────────────────────────────
 // ⚠️ 此頁面數據由 db.js 控制，未連結時自動切換 DEMO 模式（數據不寫入）
 const DEMO_MODE = (typeof window.DB === 'undefined' && typeof window.dbReady === 'undefined');
 
 // ── Constants ──────────────────────────────────────────────────────
 const TODAY       = '2026-11-09';
-const UNCALLED    = ['2B', '3A'];   // 今日未點名班別
-const ABS_THRESH  = 2;              // 月缺席 ≥2 超標
-const LAT_THRESH  = 3;              // 月遲到 ≥3 超標
+const UNCALLED    = ['2B', '3A'];
+const ABS_THRESH  = 2;
+const LAT_THRESH  = 3;
 const MONTHS      = ['2026-10','2026-11'];
 const STATUS_LABEL= {P:'出席',A:'缺席',L:'遲到',E:'有事假'};
 
-// ── Seeded RNG (deterministic demo data) ──────────────────────────
+// ── Seeded RNG ────────────────────────────────────────────────────
 let _s = 0xDEADBEEF;
 function rnd(){_s^=_s<<13;_s^=_s>>17;_s^=_s<<5;return(_s>>>0)/0xFFFFFFFF;}
 
@@ -196,7 +195,7 @@ CLASSES.forEach(cls=>{
   }));
 });
 
-// ── School days (Oct 5 – Nov 9, 2026, weekdays) ───────────────────
+// ── School days ───────────────────────────────────────────────────
 function genSchoolDays(s,e){
   const d=new Date(s+'T00:00:00'),end=new Date(e+'T00:00:00'),r=[];
   while(d<=end){const w=d.getDay();if(w>0&&w<6)r.push(d.toISOString().slice(0,10));d.setDate(d.getDate()+1);}
@@ -204,7 +203,7 @@ function genSchoolDays(s,e){
 }
 const ALL_DAYS=genSchoolDays('2026-10-05','2026-11-09');
 
-// ── Attendance data (single source of truth) ──────────────────────
+// ── Attendance data ───────────────────────────────────────────────
 const ATT={};
 ALL_DAYS.forEach(date=>{
   ATT[date]={};
@@ -212,7 +211,7 @@ ALL_DAYS.forEach(date=>{
     if(date===TODAY&&UNCALLED.includes(cls.id))return;
     ATT[date][cls.id]={};
     STUDENTS[cls.id].forEach((stu,si)=>{
-      const prob=si<3; // first 3 per class = higher absence/late rate
+      const prob=si<3;
       const r=rnd();
       let st;
       if(prob){
@@ -230,7 +229,7 @@ ALL_DAYS.forEach(date=>{
   });
 });
 
-// ── Stats functions (ALL derived from ATT — numbers always match) ──
+// ── Stats functions ───────────────────────────────────────────────
 function dayStats(cid,date){
   const d=ATT[date]?.[cid];if(!d)return null;
   let P=0,A=0,L=0,E=0;
@@ -540,7 +539,7 @@ function openClsModal(cid){
   document.getElementById('modal').classList.remove('hide');
 }
 
-// ── Modal: Student detail (proves numbers match records) ──────────
+// ── Modal: Student detail ─────────────────────────────────────────
 function openStuModal(sid,cid){
   const stu=gStu(sid,cid),cls=gCls(cid);
   const allRecs=stuRecs(sid,cid,ALL_DAYS);
@@ -551,19 +550,15 @@ function openStuModal(sid,cid){
   let tP=0,tA=0,tL=0,tE=0;
   allRecs.forEach(r=>{if(r.st==='P')tP++;else if(r.st==='A')tA++;else if(r.st==='L')tL++;else tE++;});
   const mTot=mP+mA+mL+mE,mRate=mTot?Math.round((mP+mL+mE)/mTot*100):0;
-
-  // Build record rows — ALL from same stuRecs() source used for stats
   const recRows=allRecs.slice().reverse().map(r=>{
     const isMon=r.date.startsWith(filterMonth);
     return`<tr${isMon?' style="background:rgba(36,160,90,.04)"':''}>
       <td style="white-space:nowrap;font-family:monospace;font-size:12px;${isMon?'font-weight:600':''}">${r.date}</td>
       <td style="font-size:11px;color:var(--muted)">${fDate(r.date).match(/\(.+\)/)?.[0]||''}</td>
       <td class="c"><span class="sb sb-${r.st}">${STATUS_LABEL[r.st]}</span></td>
-      <!-- ③ --gl → --cg -->
       <td style="font-size:10px;color:${isMon?'var(--cg)':'transparent'}">${isMon?'● 本月':''}</td>
     </tr>`;
   }).join('');
-
   document.getElementById('modTitle').textContent=`${stu.name} · 出席記錄核實`;
   document.getElementById('modBody').innerHTML=`
     <div class="m-info">
@@ -596,13 +591,9 @@ function doExport(){
   if(typeof XLSX==='undefined'){doCSV();return;}
   const wb=XLSX.utils.book_new();
   const m=filterMonth,days=ALL_DAYS.filter(d=>d.startsWith(m));
-
-  // Sheet 1: 班別總覽
   const s1=[['班別','學生數','出席','缺席','遲到','有事假','點名日數','出席率(%)']];
   CLASSES.forEach(c=>{const s=rangeStats(c.id,days);s1.push([c.name,STUDENTS[c.id].length,s.P,s.A,s.L,s.E,s.called,s.rate]);});
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s1),'班別總覽');
-
-  // Sheet 2: 日出席率
   const s2=[['日期',...CLASSES.map(c=>c.name+' 出席率%'),'整體出席率%','缺席人次','遲到人次']];
   days.forEach(date=>{
     let P=0,A=0,L=0,E=0;
@@ -610,20 +601,15 @@ function doExport(){
     const tot=P+A+L+E;s2.push([date,...rc2,tot?Math.round((P+L+E)/tot*100):0,A,L]);
   });
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s2),'日出席率');
-
-  // Sheet 3: 超標名單
   const s3=[['班別','姓名','學號','本月缺席','本月遲到','全期缺席','全期遲到','缺席超標','遲到超標']];
   overLimitList(m).forEach(s=>s3.push([gCls(s.cid)?.name,s.name,s.no,s.mA,s.mL,s.tA,s.tL,s.absOvr?'是':'否',s.latOvr?'是':'否']));
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s3),'超標名單');
-
-  // Sheet 4: 原始記錄 (audit trail — numbers verifiable)
   const s4=[['日期','班別','學生姓名','學號','狀態']];
   ALL_DAYS.forEach(date=>CLASSES.forEach(c=>{
     const d=ATT[date]?.[c.id];if(!d)return;
     STUDENTS[c.id].forEach(stu=>{if(d[stu.id])s4.push([date,c.name,stu.name,stu.no,STATUS_LABEL[d[stu.id]]]);});
   }));
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s4),'原始記錄');
-
   XLSX.writeFile(wb,`D-03_點名統計_${m}.xlsx`);
   toast('📥',`Excel 已匯出（4 頁工作表）：D-03_點名統計_${m}.xlsx`);
 }
@@ -671,13 +657,11 @@ function toast(ico,msg){
 // ── Init ──────────────────────────────────────────────────────────
 (function init(){
   const t0=performance.now();
-  // ④ 控制 DEMO badge：有 db.js 則隱藏，否則顯示
-  const _badge=document.getElementById('demoBadge');
-  if(_badge) _badge.style.display=DEMO_MODE?'':'none';
+  // ④ DEMO_MODE → 顯示 DEMO badge；有 db.js 則隱藏
+  document.getElementById('demoBadge').style.display=DEMO_MODE?'':'none';
   // Populate class dropdown
   const cf=document.getElementById('classFilter');
   CLASSES.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;cf.appendChild(o);});
-  // Full render
   renderAlert();renderKPI();renderCls();
   const ms=(performance.now()-t0).toFixed(1);
   document.getElementById('renderMs').textContent=`⚡ 渲染耗時 ${ms} ms`;
