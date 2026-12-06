@@ -9,11 +9,11 @@
 /* ═══ HARD RESET — 修復頂橫欄與內容之間的空隙 ═══ */
 *,*::before,*::after{box-sizing:border-box;}
 html,body{margin:0!important;padding:0!important;height:100%;overflow:hidden;}
-body{display:flex;flex-direction:column;}          /* topbar + body-wrap 緊貼，零間距 */
+body{display:flex;flex-direction:column;}
 
 /* ═══ TOPBAR ═══ */
 .topbar{
-  flex-shrink:0;                                   /* 不壓縮，高度固定 */
+  flex-shrink:0;
   display:flex;align-items:center;gap:8px;
   padding:0 16px;height:54px;
   background:var(--card,#fff);
@@ -71,9 +71,7 @@ body{display:flex;flex-direction:column;}          /* topbar + body-wrap 緊貼�
 .sb-item-danger{color:#ff3b30;border-radius:8px;}
 .sb-item-danger:hover{background:rgba(255,59,48,.08);}
 
-/* ═══ MAIN — 覆蓋層方案，徹底修復返回空白 ═══
-   dashboard 永遠在底層渲染，iframe/cs 以 z-index 覆蓋
-   返回只需隱藏覆蓋層，底層磚格立即可見，無需重新渲染 */
+/* ═══ MAIN ═══ */
 .main{flex:1;min-width:0;overflow:hidden;position:relative;background:var(--bg,#f2f2f7);}
 #dashboard-view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:var(--bg,#f2f2f7);}
 #iframe-view{position:absolute;inset:0;display:none;z-index:5;background:var(--bg,#f2f2f7);}
@@ -214,6 +212,7 @@ body{display:flex;flex-direction:column;}          /* topbar + body-wrap 緊貼�
       </div>
     </div>
 
+    <!-- ★ 學生管理側欄：D-03 改名、加入 D-05 -->
     <div class="sb-sec on" id="sb-student">
       <div class="sb-hdr"><div class="sb-hdr-tag">學生管理</div><div class="sb-hdr-name">功能模組</div></div>
       <nav class="sb-nav">
@@ -222,8 +221,11 @@ body{display:flex;flex-direction:column;}          /* topbar + body-wrap 緊貼�
         <div class="sb-item" data-page="profile"       onclick="switchPage('profile')"><span class="si">👤</span>學生檔案<span class="sb-badge bd-done">D-01</span></div>
         <div class="sb-item" data-page="attendance"    onclick="switchPage('attendance')"><span class="si">📋</span>點名系統<span class="sb-badge bd-done">D-02</span></div>
         <div class="sb-divider">學習評估</div>
-        <div class="sb-item" data-page="markbook"      onclick="switchPage('markbook')"><span class="si">📒</span>成績冊<span class="sb-badge bd-wip">D-03</span></div>
+        <!-- D-03：改名為「出席率總覽」 -->
+        <div class="sb-item" data-page="markbook"      onclick="switchPage('markbook')"><span class="si">📊</span>出席率總覽<span class="sb-badge bd-done">D-03</span></div>
         <div class="sb-item" data-page="scoreboard"    onclick="switchPage('scoreboard')"><span class="si">🏆</span>記分板<span class="sb-badge bd-wip">D-04</span></div>
+        <!-- D-05：新增「學生成績總覽」 -->
+        <div class="sb-item" data-page="result"        onclick="switchPage('result')"><span class="si">📝</span>學生成績總覽<span class="sb-badge bd-done">D-05</span></div>
         <div class="sb-divider">管理工具</div>
         <div class="sb-item" data-page="behavior"      onclick="switchPage('behavior')"><span class="si">⚙️</span>行為項目設定<span class="sb-badge bd-done">D-06</span></div>
         <div class="sb-item" data-page="importexport"  onclick="switchPage('importexport')"><span class="si">📁</span>匯入 / 匯出<span class="sb-badge bd-wip">即將</span></div>
@@ -357,8 +359,11 @@ body{display:flex;flex-direction:column;}          /* topbar + body-wrap 緊貼�
 const IFRAME_PAGES={
   profile:          {src:'Student/D_01_StudentProfile.html',          code:'D-01',label:'學生檔案',     ready:true },
   attendance:       {src:'Student/D_02_Attendance.html',              code:'D-02',label:'點名系統',     ready:true },
-  markbook:         {src:'Student/D_03_MarkBook.html',                code:'D-03',label:'成績冊',       ready:true },
+  // ★ D-03：改名為「出席率總覽」
+  markbook:         {src:'Student/D_03_MarkBook.html',                code:'D-03',label:'出席率總覽',   ready:true },
   scoreboard:       {src:'Student/D_04_ScoreBoard.html',              code:'D-04',label:'記分板',       ready:true },
+  // ★ D-05：新增「學生成績總覽」
+  result:           {src:'Student/D_05_Result.html',                  code:'D-05',label:'學生成績總覽', ready:true },
   behavior:         {src:'Student/D_06_BehaviourItemSettings.html',   code:'D-06',label:'行為項目設定', ready:true },
   importexport:     {src:'Student/D_M2_ImportExport.html',            code:'M-02',label:'匯入 / 匯出',  ready:false},
   permission:       {src:'Student/D_M3_Permission.html',              code:'M-03',label:'權限管理',     ready:false},
@@ -408,11 +413,7 @@ let curAdminPage   ='admin-home';
     `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（星期${dy[d.getDay()]}）`;
 })();
 
-/* ══ OVERLAY ENGINE
-   原理：#dashboard-view 永遠渲染在底層
-         #iframe-view / #cs-view 以 z-index:5 覆蓋其上
-         「返回」只需 display:none 覆蓋層，底層磚格立即可見
-         → 完全消除返回空白問題 ══ */
+/* ══ OVERLAY ENGINE ══ */
 const $dv=()=>document.getElementById('dashboard-view');
 const $iv=()=>document.getElementById('iframe-view');
 const $cv=()=>document.getElementById('cs-view');
@@ -423,9 +424,6 @@ function hideOverlays(){
   $cv().style.display='none';
 }
 
-/* uiLevel：0=主頁  1=分類磚格/選單  2=模組（iframe/cs）
-   桌面：level>=2 才顯示返回鍵
-   手機：level>0  就顯示返回鍵（每一頁都有返回）*/
 let uiLevel=0;
 function setLevel(n){uiLevel=n;_refreshBackBtn();}
 function _refreshBackBtn(){
@@ -436,7 +434,6 @@ window.addEventListener('resize',_refreshBackBtn);
 
 function goBack(){
   if(uiLevel>=2){
-    /* 只隱藏覆蓋層，底層磚格原封不動顯現 */
     hideOverlays();
     setLevel(1);
   } else if(uiLevel===1){
@@ -567,27 +564,62 @@ function _desktopHome(){
 </div>`;
 }
 
-/* ══ SECTION TILE BUILDERS
-   每個 builder：設 innerHTML → hideOverlays → setLevel(1) ══ */
+/* ══ STUDENT TILES
+   ★ D-03 改名「出席率總覽」、加入 D-05「學生成績總覽」 ══ */
 function buildStudentTiles(){
   $dv().innerHTML=`
 <div class="breadcrumb"><span class="bc-link" onclick="buildHomeDashboard()">主頁</span><span>›</span><strong>學生管理</strong></div>
 <div class="dash-hello"><h1>學生管理 <em>D-01 ～ D-06</em> 👤</h1><p>選擇功能模組開始使用</p></div>
 <div class="sec-ttl">學生資料</div>
 <div class="mod-grid">
-  <div class="mod-card" onclick="switchPage('profile')"><div class="mod-row"><div class="mod-ico mi-g">👤</div><div class="mod-info"><h4>學生檔案</h4><p>學籍資料管理</p></div><div class="mod-code">D-01</div></div><div class="mod-desc">學生個人資料、家庭聯絡、學籍狀態及備注管理。</div><span class="mod-pill pill-done">✅ 可用</span></div>
-  <div class="mod-card" onclick="switchPage('attendance')"><div class="mod-row"><div class="mod-ico mi-b">📋</div><div class="mod-info"><h4>點名系統</h4><p>出席記錄</p></div><div class="mod-code">D-02</div></div><div class="mod-desc">每日點名、出席狀態記錄、缺席及遲到統計。</div><span class="mod-pill pill-done">✅ 可用</span></div>
+  <div class="mod-card" onclick="switchPage('profile')">
+    <div class="mod-row"><div class="mod-ico mi-g">👤</div><div class="mod-info"><h4>學生檔案</h4><p>學籍資料管理</p></div><div class="mod-code">D-01</div></div>
+    <div class="mod-desc">學生個人資料、家庭聯絡、學籍狀態及備注管理。</div>
+    <span class="mod-pill pill-done">✅ 可用</span>
+  </div>
+  <div class="mod-card" onclick="switchPage('attendance')">
+    <div class="mod-row"><div class="mod-ico mi-b">📋</div><div class="mod-info"><h4>點名系統</h4><p>出席記錄</p></div><div class="mod-code">D-02</div></div>
+    <div class="mod-desc">每日點名、出席狀態記錄、缺席及遲到統計。</div>
+    <span class="mod-pill pill-done">✅ 可用</span>
+  </div>
 </div>
 <div class="sec-ttl">學習評估</div>
 <div class="mod-grid">
-  <div class="mod-card" onclick="switchPage('markbook')"><div class="mod-row"><div class="mod-ico mi-y">📒</div><div class="mod-info"><h4>成績冊</h4><p>學科評分記錄</p></div><div class="mod-code">D-03</div></div><div class="mod-desc">各學科測驗成績、評分記錄及成績趨勢追蹤。</div><span class="mod-pill pill-wip">⋯ 開發中</span></div>
-  <div class="mod-card" onclick="switchPage('scoreboard')"><div class="mod-row"><div class="mod-ico mi-p">🏆</div><div class="mod-info"><h4>記分板</h4><p>行為積分系統</p></div><div class="mod-code">D-04</div></div><div class="mod-desc">學生行為積分、獎懲記錄、班級排行榜統計。</div><span class="mod-pill pill-wip">⋯ 開發中</span></div>
+  <!-- ★ D-03 改名「出席率總覽」 -->
+  <div class="mod-card" onclick="switchPage('markbook')">
+    <div class="mod-row"><div class="mod-ico mi-t">📊</div><div class="mod-info"><h4>出席率總覽</h4><p>出席率統計報表</p></div><div class="mod-code">D-03</div></div>
+    <div class="mod-desc">班別及個人出席率統計、缺席趨勢分析及數據可視化報表。</div>
+    <span class="mod-pill pill-done">✅ 可用</span>
+  </div>
+  <div class="mod-card" onclick="switchPage('scoreboard')">
+    <div class="mod-row"><div class="mod-ico mi-p">🏆</div><div class="mod-info"><h4>記分板</h4><p>行為積分系統</p></div><div class="mod-code">D-04</div></div>
+    <div class="mod-desc">學生行為積分、獎懲記錄、班級排行榜統計。</div>
+    <span class="mod-pill pill-wip">⋯ 開發中</span>
+  </div>
+  <!-- ★ D-05 新增「學生成績總覽」 -->
+  <div class="mod-card" onclick="switchPage('result')">
+    <div class="mod-row"><div class="mod-ico mi-y">📝</div><div class="mod-info"><h4>學生成績總覽</h4><p>科目成績統計報告</p></div><div class="mod-code">D-05</div></div>
+    <div class="mod-desc">個人、班別、級別成績分析，可視化數據及匯出 Excel / 成績表 PDF。</div>
+    <span class="mod-pill pill-done">✅ 可用</span>
+  </div>
 </div>
 <div class="sec-ttl">管理工具</div>
 <div class="mod-grid">
-  <div class="mod-card" onclick="switchPage('behavior')"><div class="mod-row"><div class="mod-ico mi-mu">⚙️</div><div class="mod-info"><h4>行為項目設定</h4><p>獎懲類別管理</p></div><div class="mod-code">D-06</div></div><div class="mod-desc">自訂獎勵與懲罰類別、積分值及顯示設定。</div><span class="mod-pill pill-done">✅ 可用</span></div>
-  <div class="mod-card dim"><div class="mod-row"><div class="mod-ico mi-b">📁</div><div class="mod-info"><h4>匯入 / 匯出</h4><p>批量資料操作</p></div><div class="mod-code">M-02</div></div><div class="mod-desc">學生資料 Excel 批量匯入、報告導出 PDF。</div><span class="mod-pill pill-wip">即將推出</span></div>
-  <div class="mod-card dim"><div class="mod-row"><div class="mod-ico mi-r">🔒</div><div class="mod-info"><h4>權限管理</h4><p>帳號存取控制</p></div><div class="mod-code">M-03</div></div><div class="mod-desc">教師帳號管理、班別存取權限及角色設定。</div><span class="mod-pill pill-wip">即將推出</span></div>
+  <div class="mod-card" onclick="switchPage('behavior')">
+    <div class="mod-row"><div class="mod-ico mi-mu">⚙️</div><div class="mod-info"><h4>行為項目設定</h4><p>獎懲類別管理</p></div><div class="mod-code">D-06</div></div>
+    <div class="mod-desc">自訂獎勵與懲罰類別、積分值及顯示設定。</div>
+    <span class="mod-pill pill-done">✅ 可用</span>
+  </div>
+  <div class="mod-card dim">
+    <div class="mod-row"><div class="mod-ico mi-b">📁</div><div class="mod-info"><h4>匯入 / 匯出</h4><p>批量資料操作</p></div><div class="mod-code">M-02</div></div>
+    <div class="mod-desc">學生資料 Excel 批量匯入、報告導出 PDF。</div>
+    <span class="mod-pill pill-wip">即將推出</span>
+  </div>
+  <div class="mod-card dim">
+    <div class="mod-row"><div class="mod-ico mi-r">🔒</div><div class="mod-info"><h4>權限管理</h4><p>帳號存取控制</p></div><div class="mod-code">M-03</div></div>
+    <div class="mod-desc">教師帳號管理、班別存取權限及角色設定。</div>
+    <span class="mod-pill pill-wip">即將推出</span>
+  </div>
 </div>`;
   hideOverlays();setLevel(1);
 }
@@ -703,7 +735,7 @@ function switchTab(tab){
     const e=document.getElementById('sb-'+s);if(e)e.classList.remove('on');
   });
   const tgt=document.getElementById('sb-'+tab);if(tgt)tgt.classList.add('on');
-  if(tab==='student')  renderStudentPage('student-home');
+  if(tab==='student')       renderStudentPage('student-home');
   else if(tab==='teaching') renderTeachingPage('t-dashboard');
   else if(tab==='meridian') renderMeridianPage('m-dashboard');
   else if(tab==='parent')   renderParentPage('p-dashboard');
@@ -715,7 +747,12 @@ function switchTab(tab){
 }
 
 /* ══ PAGE ROUTERS ══ */
-function switchPage(p){curPage=p;document.querySelectorAll('#sb-student .sb-item').forEach(i=>i.classList.toggle('on',i.dataset.page===p));renderStudentPage(p);closeSidebar();}
+function switchPage(p){
+  curPage=p;
+  document.querySelectorAll('#sb-student .sb-item').forEach(i=>i.classList.toggle('on',i.dataset.page===p));
+  renderStudentPage(p);
+  closeSidebar();
+}
 function renderStudentPage(p){
   if(p==='student-home'){buildStudentTiles();return;}
   const c=IFRAME_PAGES[p];if(c&&c.ready){loadIframe(p);return;}
