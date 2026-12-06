@@ -11,15 +11,11 @@
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 html{overflow-y:auto;-webkit-overflow-scrolling:touch;}
 :root{
-  --green:#1B6E3C;--yellow:#F5C518;
   --pos:#22C55E;--neg:#EF4444;--late:#F59E0B;--exc:#3B82F6;
   --ga:#22C55E;--gb:#3B82F6;--gc:#F59E0B;--gd:#F97316;--gf:#EF4444;
 }
-body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-y:auto;}
-
-/* ★ 修改一：移除 max-width + margin:0 auto，與其他功能頁貼邊一致 */
+body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dark);color:var(--text);min-height:100vh;overflow-y:auto;}
 .wrap{padding:20px;display:flex;flex-direction:column;gap:14px;}
-
 .hdr{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;}
 .hdr-l h1{font-size:22px;font-weight:700;}.hdr-l h1 span{color:var(--yellow);}
 .hdr-l p{font-size:13px;color:var(--muted);margin-top:3px;}
@@ -30,18 +26,18 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg)
 .ci:focus{border-color:var(--cg);}select.ci option{background:var(--card2);}
 .btn{padding:8px 16px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid;transition:all .14s;display:inline-flex;align-items:center;gap:5px;min-height:36px;}
 .btn:active{transform:scale(.97);}
-.btn-g{background:var(--green);color:#fff;border-color:var(--green);}.btn-g:hover{background:var(--cg);}
-.btn-b{background:#1D4ED8;color:#fff;border-color:#1D4ED8;}.btn-b:hover{background:#2563EB;}
+.btn-g{background:var(--green);color:#fff;border-color:var(--green);}.btn-g:hover{background:var(--gl);}
+.btn-b{background:var(--cb);color:#fff;border-color:var(--cb);}.btn-b:hover{opacity:.88;}
 .btn-o{background:transparent;color:var(--muted);border-color:var(--border);}.btn-o:hover{background:var(--card2);color:var(--text);}
 .kpi-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
-.kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;box-shadow:var(--sh1);}
 .kpi-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px;}
 .kpi-val{font-size:28px;font-weight:700;line-height:1;}
 .kpi-sub{font-size:11px;color:var(--muted);margin-top:5px;}
 .tab-bar{display:flex;background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;width:fit-content;flex-wrap:wrap;}
 .tab{padding:11px 22px;font-size:14px;cursor:pointer;color:var(--muted);transition:all .15s;font-weight:500;white-space:nowrap;user-select:none;}
 .tab.on{background:var(--green);color:#fff;}.tab:hover:not(.on){background:var(--card2);color:var(--text);}
-.sec{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.sec{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--sh1);}
 .shdr{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .shdr h3{font-size:15px;font-weight:600;}
 .shdr-r{margin-left:auto;display:flex;gap:7px;align-items:center;flex-wrap:wrap;}
@@ -49,12 +45,12 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg)
 table.mt{width:100%;border-collapse:collapse;}
 .mt th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;padding:11px 13px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--card);}
 .mt th.c{text-align:center;}.mt th.r{text-align:right;}
-.mt td{padding:11px 13px;font-size:14px;border-bottom:1px solid rgba(42,61,85,.28);vertical-align:middle;}
+.mt td{padding:11px 13px;font-size:14px;border-bottom:1px solid var(--border);vertical-align:middle;}
 .mt td.c{text-align:center;}.mt td.r{text-align:right;}
 .mt tr:last-child td{border-bottom:none;}
-.mt tr:hover td{background:rgba(30,45,66,.45);}
-.mt tr.clk{cursor:pointer;}.mt tr.clk:hover td{background:rgba(36,160,90,.07);}
-.foot-note{padding:11px 18px;font-size:12px;color:var(--muted);border-top:1px solid rgba(42,61,85,.3);}
+.mt tr:hover td{background:var(--card2);}
+.mt tr.clk{cursor:pointer;}.mt tr.clk:hover td{background:rgba(27,110,60,.06);}
+.foot-note{padding:11px 18px;font-size:12px;color:var(--muted);border-top:1px solid var(--border);}
 .empty{text-align:center;padding:40px;color:var(--muted);font-size:14px;}
 .sc{font-weight:700;}
 .score-bar{width:80px;height:6px;background:var(--card2);border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:8px;}
@@ -68,11 +64,11 @@ table.mt{width:100%;border-collapse:collapse;}
 .gd-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;min-width:120px;max-width:160px;}
 .gd-A{background:var(--ga);}.gd-B{background:var(--gb);}
 .gd-C{background:var(--gc);}.gd-D{background:var(--gd);}.gd-F{background:var(--gf);}
-.fc{display:inline-flex;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:700;margin:2px;background:rgba(239,68,68,.15);color:#FCA5A5;border:1px solid rgba(239,68,68,.2);}
-.mb-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;}
+.fc{display:inline-flex;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:700;margin:2px;background:rgba(239,68,68,.1);color:var(--neg);border:1px solid rgba(239,68,68,.2);}
+.mb-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;}
 .mb-bg.hide{display:none;}
 #stuModal{z-index:502;}
-.mb-box{background:var(--card,#1c2537);border:1px solid var(--border);border-radius:14px;padding:22px;width:100%;max-width:800px;max-height:92vh;overflow-y:auto;}
+.mb-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;width:100%;max-width:800px;max-height:92vh;overflow-y:auto;box-shadow:var(--sh3);}
 .mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;}
 .mh h3{font-size:16px;font-weight:700;}
 .mh-r{display:flex;gap:7px;align-items:center;}
@@ -92,22 +88,22 @@ table.mt{width:100%;border-collapse:collapse;}
 .subj-grade-chip{width:26px;height:26px;border-radius:6px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
 .subj-vs{font-size:11px;color:var(--muted);margin-left:4px;white-space:nowrap;}
 .subj-vs span{font-weight:700;}
-.subj-fail-tag{background:rgba(239,68,68,.15);color:#FCA5A5;border:1px solid rgba(239,68,68,.25);font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;margin-left:4px;}
-.subj-dist-tag{background:rgba(34,197,94,.12);color:var(--pos);border:1px solid rgba(34,197,94,.2);font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;margin-left:4px;}
-.bar-dual{position:relative;height:14px;background:rgba(255,255,255,.04);border-radius:7px;overflow:visible;}
+.subj-fail-tag{background:rgba(239,68,68,.1);color:var(--neg);border:1px solid rgba(239,68,68,.2);font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;margin-left:4px;}
+.subj-dist-tag{background:rgba(52,199,89,.1);color:var(--pos);border:1px solid rgba(52,199,89,.2);font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;margin-left:4px;}
+.bar-dual{position:relative;height:14px;background:rgba(0,0,0,.06);border-radius:7px;overflow:visible;}
 .bar-stu{height:14px;border-radius:7px;position:absolute;top:0;left:0;transition:width .4s;}
-.bar-avg-line{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:rgba(255,255,255,.35);z-index:2;}
+.bar-avg-line{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:rgba(0,0,0,.2);z-index:2;}
 .bar-avg-tooltip{position:absolute;top:-22px;font-size:10px;color:var(--muted);white-space:nowrap;transform:translateX(-50%);}
 .term-trend{display:flex;gap:5px;align-items:flex-end;height:30px;margin-left:auto;flex-shrink:0;}
 .trend-col{display:flex;flex-direction:column;align-items:center;gap:2px;}
-.trend-bar-wrap{width:18px;height:24px;display:flex;align-items:flex-end;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.04);}
+.trend-bar-wrap{width:18px;height:24px;display:flex;align-items:flex-end;border-radius:3px;overflow:hidden;background:rgba(0,0,0,.06);}
 .trend-bar{width:100%;border-radius:3px;transition:height .3s;}
 .trend-lbl{font-size:9px;color:var(--muted);white-space:nowrap;}
 .sub-tab-bar{display:flex;gap:0;background:var(--card2);border:1px solid var(--border);border-radius:8px;overflow:hidden;width:fit-content;margin-bottom:14px;}
 .sub-tab{padding:7px 16px;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted);transition:all .14s;user-select:none;}
 .sub-tab.on{background:var(--green);color:#fff;}
-.sub-tab:hover:not(.on){background:rgba(255,255,255,.05);color:var(--text);}
-.toast{position:fixed;bottom:20px;right:20px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:13px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 28px rgba(0,0,0,.5);z-index:999;transform:translateY(60px);opacity:0;transition:all .24s;pointer-events:none;max-width:340px;}
+.sub-tab:hover:not(.on){background:rgba(0,0,0,.04);color:var(--text);}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:13px;display:flex;align-items:center;gap:8px;box-shadow:var(--sh2);z-index:999;transform:translateY(60px);opacity:0;transition:all .24s;pointer-events:none;max-width:340px;}
 .toast.on{transform:none;opacity:1;}
 @media(max-width:640px){
   .wrap{padding:12px;}
@@ -119,8 +115,6 @@ table.mt{width:100%;border-collapse:collapse;}
   .subj-score-big{font-size:16px;}
 }
 ::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
-
-/* ── Print 成績表 ── */
 #printArea{display:none;}
 @media print{
   *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
@@ -159,7 +153,6 @@ table.mt{width:100%;border-collapse:collapse;}
   .rc-sign-line{border-bottom:1.5px solid #333;margin:9mm 3mm 2mm;}
   .rc-sign-date{font-size:9pt;color:#555;}
   .rc-foot{margin-top:4mm;text-align:center;font-size:9pt;color:#666;border-top:1px solid #ccc;padding-top:2mm;}
-  /* ★ 修改三：班別成績表列印樣式 */
   .rc-cls-tbl{width:100%;border-collapse:collapse;margin-bottom:5mm;}
   .rc-cls-tbl th{background:#eee;border:1.5px solid #888;padding:1.5mm 2.5mm;text-align:center;font-weight:700;font-size:9pt;}
   .rc-cls-tbl th:first-child,.rc-cls-tbl th:nth-child(2){text-align:left;}
@@ -208,7 +201,6 @@ table.mt{width:100%;border-collapse:collapse;}
 
 </div>
 
-<!-- ★ 修改三：Class Modal 加入 🖨️ 匯出成績表 按鈕 -->
 <div class="mb-bg hide" id="clsModal" onclick="if(event.target===this)closeClsMod()">
   <div class="mb-box" style="max-width:980px">
     <div class="mh">
@@ -222,7 +214,6 @@ table.mt{width:100%;border-collapse:collapse;}
   </div>
 </div>
 
-<!-- Student Modal -->
 <div class="mb-bg hide" id="stuModal" onclick="if(event.target===this)closeStuMod()">
   <div class="mb-box" style="max-width:860px">
     <div class="mh">
@@ -392,7 +383,6 @@ let filterTerm  = 't2';
 let filterClass = '';
 let _pStu       = null;
 let _stuSubView = 'chart';
-// ★ 修改三：記錄當前開啟的班別 ID
 let _currentClsId = '';
 
 function renderKPI(){
@@ -552,7 +542,7 @@ function renderFail(){
   document.getElementById('pane-fail').innerHTML=`<div class="sec">
     <div class="shdr"><h3>⚠️ 需關注學生</h3>
       <span style="font-size:12px;color:var(--muted)">${gTerm(filterTerm).name}</span>
-      <span style="font-size:12px;background:rgba(239,68,68,.1);color:#FCA5A5;border:1px solid rgba(239,68,68,.2);padding:3px 10px;border-radius:20px;margin-left:4px">${list.length} 人</span>
+      <span style="font-size:12px;background:rgba(239,68,68,.1);color:var(--neg);border:1px solid rgba(239,68,68,.2);padding:3px 10px;border-radius:20px;margin-left:4px">${list.length} 人</span>
     </div>
     <div class="tbl-wrap"><table class="mt">
       <thead><tr>
@@ -567,10 +557,8 @@ function renderFail(){
   </div>`;
 }
 
-// ── Modal: Class ──────────────────────────────────────────────────
 function openClsMod(classId){
   const cls=gCls(classId);if(!cls)return;
-  // ★ 修改三：記錄當前班別
   _currentClsId = classId;
   const stuList=STUDENTS[classId].map(stu=>({
     ...stu,avg:stuAvg(stu.id,filterTerm),
@@ -608,7 +596,6 @@ function openClsMod(classId){
 }
 function closeClsMod(){document.getElementById('clsModal').classList.add('hide');}
 
-// ── 科目細分視覺化 ────────────────────────────────────────────────
 function buildSubjBreakdown(stuId, classId, termId){
   const rows = SUBJECTS.map(subj => {
     const score      = getScore(stuId, subj.id, termId);
@@ -634,7 +621,7 @@ function buildSubjBreakdown(stuId, classId, termId){
       <div class="subj-row-top">
         <span class="subj-name">${subj.name}</span>
         <span class="subj-score-big" style="color:${barClr}">${score}</span>
-        <span class="subj-grade-chip gb-${grade}" style="background:${grade==='A'?'rgba(34,197,94,.18)':grade==='B'?'rgba(59,130,246,.18)':grade==='C'?'rgba(245,158,11,.18)':grade==='D'?'rgba(249,115,22,.18)':'rgba(239,68,68,.18)'}; color:${grClr(grade)}">${grade}</span>
+        <span class="subj-grade-chip gb-${grade}">${grade}</span>
         ${isFail?`<span class="subj-fail-tag">✗ 不及格</span>`:''}
         ${isDist?`<span class="subj-dist-tag">★ 優秀</span>`:''}
         <span class="subj-vs">班均 <span style="color:var(--text)">${clsAvgSc}</span>
@@ -660,11 +647,10 @@ function buildSubjBreakdown(stuId, classId, termId){
   }).join('');
   return `<div class="subj-breakdown">${rows}</div>
     <div style="font-size:11px;color:var(--muted);margin-top:-4px;margin-bottom:12px">
-      ▌ 色條 = 該學生分數 &nbsp;│&nbsp; 白線 = 班級均分 &nbsp;│&nbsp; 右側迷你柱 = 各次考試分數趨勢
+      ▌ 色條 = 該學生分數 &nbsp;│&nbsp; 標線 = 班級均分 &nbsp;│&nbsp; 右側迷你柱 = 各次考試分數趨勢
     </div>`;
 }
 
-// ★ 修改二：成績明細表（預設顯示此視圖）
 function buildSubjTable(stuId, classId, termId){
   const termHds  = TERMS.map(t=>`<th class="c">${t.name}</th>`).join('');
   const scoreRows= SUBJECTS.map(subj=>{
@@ -694,12 +680,10 @@ function buildSubjTable(stuId, classId, termId){
   <div style="margin-top:10px;font-size:12px;color:var(--muted)">差距 = 該生均分 − 班級均分</div>`;
 }
 
-// ── Modal: Student ────────────────────────────────────────────────
 function openStuMod(stuId, classId){
   const stu=gStu(stuId,classId), cls=gCls(classId);
   if(!stu||!cls)return;
   _pStu={stuId,classId};
-  // ★ 修改二：預設顯示明細表
   _stuSubView='table';
   renderStuModContent(stuId,classId);
   document.getElementById('stuModal').classList.remove('hide');
@@ -754,7 +738,6 @@ function renderStuModContent(stuId, classId){
     ${content}`;
 }
 
-// ── PDF: 個別學生成績表 ───────────────────────────────────────────
 function doPrintRC(){
   if(!_pStu)return;
   const {stuId,classId}=_pStu;
@@ -817,7 +800,6 @@ function doPrintRC(){
   setTimeout(()=>window.print(),150);
 }
 
-// ★ 修改三：班別整班成績表 PDF 匯出
 function doPrintClassRC(){
   const classId = _currentClsId;
   if(!classId)return;
@@ -885,7 +867,6 @@ function doPrintClassRC(){
   setTimeout(()=>window.print(),150);
 }
 
-// ── Export Excel ──────────────────────────────────────────────────
 function doExportExcel(){
   if(typeof XLSX==='undefined'){toast('⚠️','XLSX 未載入');return;}
   const wb=XLSX.utils.book_new();
