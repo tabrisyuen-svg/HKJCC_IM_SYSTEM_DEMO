@@ -4,69 +4,64 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>加減分系統 D-04</title>
-
-<!-- ② theme → theme.js → db.js → xlsx -->
 <link rel="stylesheet" href="../Theme/theme.css">
 <script src="../Theme/theme.js"></script>
 <script src="../db.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
-<!-- ③ 組件樣式（無 :root） -->
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dark);color:var(--text);min-height:100vh;}
-/* ★ 刪 max-width / margin:0 auto → 貼邊 */
 .w{padding:14px;display:flex;flex-direction:column;gap:11px;}
 .hdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px;}
 .hdr h1{font-size:20px;font-weight:700;}.hdr h1 em{color:var(--yellow);font-style:normal;}
 .hdr p{font-size:12px;color:var(--muted);}
 .dmo{background:var(--yellow);color:#000;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;}
-.ctrl{background:var(--card);border:1px solid 	var(--border);border-radius:11px;padding:9px 13px;display:flex;flex-wrap:wrap;gap:9px;align-items:center;}
+.ctrl{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:9px 13px;display:flex;flex-wrap:wrap;gap:9px;align-items:center;}
 .cg{display:flex;flex-direction:column;gap:2px;}.cg label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
-.ci{background:var(--card2);border:1px solid 	var(--border);border-radius:7px;padding:5px 9px;color:var(--text);font-size:12px;outline:none;}
+.ci{background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:5px 9px;color:var(--text);font-size:12px;outline:none;}
 .ci:focus{border-color:var(--gl);}select.ci option{background:var(--card2);}
 .btn{padding:6px 13px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid;transition:.14s;display:inline-flex;align-items:center;gap:4px;}
 .btn:active{transform:scale(.97);}
 .bg{background:var(--green);color:#fff;border-color:var(--green);}.bg:hover:not(:disabled){background:var(--gl);}
 .bg:disabled{opacity:.35;cursor:not-allowed;}
-.bo{background:transparent;color:var(--muted);border-color:	var(--border);}.bo:hover{background:var(--card2);color:var(--text);}
+.bo{background:transparent;color:var(--muted);border-color:var(--border);}.bo:hover{background:var(--card2);color:var(--text);}
 .br_{background:rgba(239,68,68,.1);color:#EF4444;border-color:rgba(239,68,68,.3);}.br_:hover{background:rgba(239,68,68,.2);}
-.tabs{display:flex;background:var(--card);border:1px solid 	var(--border);border-radius:9px;overflow:hidden;width:fit-content;flex-wrap:wrap;}
+.tabs{display:flex;background:var(--card);border:1px solid var(--border);border-radius:9px;overflow:hidden;width:fit-content;flex-wrap:wrap;}
 .tab{padding:8px 17px;font-size:13px;cursor:pointer;color:var(--muted);transition:.15s;font-weight:500;white-space:nowrap;user-select:none;}
 .tab.on{background:var(--green);color:#fff;}.tab:hover:not(.on){background:var(--card2);color:var(--text);}
 .cols{display:flex;gap:11px;align-items:flex-start;}
 .sc-ol{width:158px;flex-shrink:0;display:flex;flex-direction:column;gap:5px;}
 .main{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px;}
-.sl{background:var(--card);border:1px solid 	var(--border);border-radius:9px;padding:8px 10px;cursor:pointer;transition:.14s;position:relative;user-select:none;}
+.sl{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:8px 10px;cursor:pointer;transition:.14s;position:relative;user-select:none;}
 .sl:hover{border-color:rgba(36,160,90,.4);}.sl.on{border-color:var(--gl);background:rgba(36,160,90,.07);}
 .sl.on::after{content:'';position:absolute;right:0;top:12%;bottom:12%;width:3px;background:var(--gl);border-radius:2px 0 0 2px;}
 .sl-top{display:flex;align-items:center;gap:5px;}
 .sl-ic{font-size:12px;}.sl-lb{font-size:12px;font-weight:600;flex:1;}
-.sl-cn{font-size:10px;padding:1px 5px;border-radius:20px;background:var(--card2);border:1px solid 	var(--border);color:var(--muted);}
+.sl-cn{font-size:10px;padding:1px 5px;border-radius:20px;background:var(--card2);border:1px solid var(--border);color:var(--muted);}
 .sl-cn.hc{background:rgba(36,160,90,.1);border-color:rgba(36,160,90,.3);color:var(--gl);}
 .sl-tm{font-size:10px;color:var(--muted);margin-top:2px;}
-.sec{background:var(--card);border:1px solid 	var(--border);border-radius:11px;overflow:hidden;}
-.shdr{padding:9px 13px;border-bottom:1px solid 	var(--border);display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.sec{background:var(--card);border:1px solid var(--border);border-radius:11px;overflow:hidden;}
+.shdr{padding:9px 13px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
 .shdr h3{font-size:13px;font-weight:600;}
 .sbdy{padding:11px 13px;}
 .tw{overflow-x:auto;}
 table.t{width:100%;border-collapse:collapse;}
-.t th{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;padding:7px 9px;text-align:left;border-bottom:1px solid 	var(--border);white-space:nowrap;background:var(--card);}
+.t th{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;padding:7px 9px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--card);}
 .t th.c,.t td.c{text-align:center;}.t th.r,.t td.r{text-align:right;}
 .t td{padding:7px 9px;font-size:12px;border-bottom:1px solid rgba(42,61,85,.25);vertical-align:middle;}
 .t tr:last-child td{border-bottom:none;}.t tr:hover td{background:rgba(30,45,66,.4);}
 .pp{display:inline-flex;padding:2px 7px;border-radius:20px;font-size:11px;font-weight:700;}
 .pp.p{background:rgba(34,197,94,.14);color:#4ADE80;}.pp.n{background:rgba(239,68,68,.14);color:#FCA5A5;}
-.ib{width:25px;height:25px;border-radius:5px;border:1px solid 	var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:11px;display:inline-flex;align-items:center;justify-content:center;transition:.13s;}
+.ib{width:25px;height:25px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:11px;display:inline-flex;align-items:center;justify-content:center;transition:.13s;}
 .ib:hover{background:var(--card2);}.ib.ed:hover{border-color:var(--yellow);color:var(--yellow);}.ib.dl:hover{border-color:var(--neg);color:var(--neg);}
 .emp{text-align:center;padding:24px;color:var(--muted);font-size:13px;}
 .stu-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;flex-wrap:wrap;gap:5px;}
 .stu-if{font-size:12px;color:var(--muted);}.stu-if b{color:var(--text);}
 .mbtns{display:flex;gap:4px;}
-.mb_{padding:3px 8px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid 	var(--border);background:transparent;color:var(--muted);transition:.12s;}
+.mb_{padding:3px 8px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:.12s;}
 .mb_:hover{background:var(--card2);color:var(--text);}
 .sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:5px;}
-.sc{border:2px solid 	var(--border);border-radius:7px;padding:6px 8px;cursor:pointer;transition:border-color .11s,background .11s;display:flex;align-items:center;gap:5px;user-select:none;background:var(--card2);}
+.sc{border:2px solid var(--border);border-radius:7px;padding:6px 8px;cursor:pointer;transition:border-color .11s,background .11s;display:flex;align-items:center;gap:5px;user-select:none;background:var(--card2);}
 .sc:hover:not(.blk){border-color:rgba(36,160,90,.5);background:rgba(36,160,90,.04);}
 .sc.sel{border-color:var(--gl)!important;background:rgba(36,160,90,.1)!important;}
 .sc.blk{opacity:.38;cursor:not-allowed;border-color:rgba(239,68,68,.2)!important;}
@@ -86,14 +81,14 @@ table.t{width:100%;border-collapse:collapse;}
 .aw{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);color:#FCA5A5;}
 .ag{background:rgba(34,197,94,.07);border:1px solid rgba(34,197,94,.2);color:#86EFAC;}
 .sub-row{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:10px;}
-.ni{flex:1;min-width:140px;background:var(--card2);border:1px solid 	var(--border);border-radius:7px;padding:6px 10px;color:var(--text);font-size:12px;outline:none;}
+.ni{flex:1;min-width:140px;background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:6px 10px;color:var(--text);font-size:12px;outline:none;}
 .ni:focus{border-color:var(--gl);}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:7px;}
-.kpi{background:var(--card);border:1px solid 	var(--border);border-radius:9px;padding:10px 12px;}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:10px 12px;}
 .kl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px;}
 .kv{font-size:21px;font-weight:700;line-height:1;}.ks{font-size:10px;color:var(--muted);margin-top:3px;}
 .g{color:var(--pos);}.r{color:var(--neg);}.b{color:#93C5FD;}.y2{color:var(--yellow);}
-.rflt{background:var(--card);border:1px solid 	var(--border);border-radius:9px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:9px;align-items:center;}
+.rflt{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:9px;align-items:center;}
 .rflt label{font-size:11px;color:var(--muted);}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .rk{display:inline-flex;width:20px;height:20px;border-radius:50%;align-items:center;justify-content:center;font-size:9px;font-weight:700;}
@@ -106,25 +101,47 @@ table.t{width:100%;border-collapse:collapse;}
 .diff del{color:#FCA5A5;}.diff ins{color:#4ADE80;text-decoration:none;}
 .mbg{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:500;display:flex;align-items:center;justify-content:center;padding:15px;}
 .mbg.hide{display:none;}
-.mbox{background:var(--card);border:1px solid 	var(--border);border-radius:12px;padding:17px;width:100%;max-width:460px;max-height:90vh;overflow-y:auto;}
+.mbox{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:17px;width:100%;max-width:460px;max-height:90vh;overflow-y:auto;}
 .mhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
 .mhd h3{font-size:14px;font-weight:700;}
-.mx{width:25px;height:25px;border-radius:6px;border:1px solid 	var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;}
+.mx{width:25px;height:25px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;}
 .mx:hover{background:var(--card2);}
 .mf{margin-bottom:10px;}
 .mf label{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px;}
-.mi{width:100%;background:var(--card2);border:1px solid 	var(--border);border-radius:7px;padding:6px 10px;color:var(--text);font-size:12px;outline:none;}
+.mi{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:6px 10px;color:var(--text);font-size:12px;outline:none;}
 .mi:focus{border-color:var(--gl);}select.mi option{background:var(--card2);}
-.mini-info{background:var(--card2);border:1px solid 	var(--border);border-radius:7px;padding:9px 11px;font-size:12px;color:var(--muted);line-height:1.8;margin-bottom:10px;}
+.mini-info{background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:9px 11px;font-size:12px;color:var(--muted);line-height:1.8;margin-bottom:10px;}
 .mini-info strong{color:var(--text);}
 .mdgr{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);border-radius:7px;padding:9px 11px;font-size:12px;color:#FCA5A5;margin-bottom:11px;}
 .mbtm{display:flex;gap:6px;justify-content:flex-end;margin-top:3px;}
 .malrt{font-size:12px;color:#FCA5A5;padding:5px 0;display:none;}
-.toast{position:fixed;bottom:18px;right:18px;background:var(--card);border:1px solid 	var(--border);border-radius:9px;padding:9px 14px;font-size:12px;display:flex;align-items:center;gap:7px;box-shadow:0 8px 25px rgba(0,0,0,.5);z-index:999;transform:translateY(55px);opacity:0;transition:.22s;pointer-events:none;max-width:280px;}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:9px 14px;font-size:12px;display:flex;align-items:center;gap:7px;box-shadow:0 8px 25px rgba(0,0,0,.5);z-index:999;transform:translateY(55px);opacity:0;transition:.22s;pointer-events:none;max-width:280px;}
 .toast.on{transform:none;opacity:1;}
 @media(max-width:840px){.cols{flex-direction:column;}.sc-ol{width:100%;flex-direction:row;overflow-x:auto;padding-bottom:2px;}.sl{min-width:85px;flex-shrink:0;}.sl-tm{display:none;}.two{grid-template-columns:1fr;}}
 @media(max-width:560px){.w{padding:9px;}.sg{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));}}
-::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:	var(--border);border-radius:3px;}
+::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* ══ D-06 新增：管理員專用 class，只新增不改原有 ══ */
+.atabs{display:flex;gap:5px;flex-wrap:wrap;}
+.atab{padding:7px 15px;border-radius:7px;font-size:12px;cursor:pointer;color:var(--muted);background:var(--card2);border:1px solid var(--border);transition:.14s;font-weight:500;user-select:none;}
+.atab.on{background:var(--green);color:#fff;border-color:var(--green);}
+.atab:hover:not(.on){background:var(--card);color:var(--text);}
+.tch-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;border:1px solid var(--border);background:var(--card2);cursor:pointer;transition:.13s;user-select:none;}
+.tch-row:hover{border-color:rgba(36,160,90,.4);}
+.tch-row.cur{border-color:var(--gl);background:rgba(36,160,90,.08);}
+.tch-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;}
+.tch-n{font-size:13px;font-weight:600;}
+.tch-role{font-size:10px;color:var(--muted);margin-top:1px;}
+.tch-ck{font-size:14px;color:var(--gl);width:16px;text-align:center;flex-shrink:0;}
+.cap-ctrl{display:flex;align-items:center;gap:16px;justify-content:center;padding:16px 0;}
+.cap-btn{width:32px;height:32px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.12s;}
+.cap-btn:hover:not(:disabled){background:var(--card2);}
+.cap-btn:disabled{opacity:.3;cursor:not-allowed;}
+.cap-val{font-size:22px;font-weight:700;min-width:48px;text-align:center;}
+.beh-item{display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:7px;background:var(--card2);border:1px solid var(--border);}
+.beh-item+.beh-item{margin-top:4px;}
+.cls-item{display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:6px;background:var(--card2);border:1px solid var(--border);}
+.cls-item+.cls-item{margin-top:4px;}
 </style>
 </head>
 <body>
@@ -141,7 +158,8 @@ table.t{width:100%;border-collapse:collapse;}
   </div>
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
     <span class="dmo" id="dmoBadge" style="display:none">DEMO</span>
-    <span style="font-size:12px;color:var(--muted)">👤 李老師</span>
+    <!-- +++ id 加入方便切換操作者後更新顯示 +++ -->
+    <span id="tchHeaderDisp" style="font-size:12px;color:var(--muted)">👤 李老師</span>
     <button class="btn bg" onclick="doExport()">📥 匯出 Excel</button>
   </div>
 </div>
@@ -162,6 +180,8 @@ table.t{width:100%;border-collapse:collapse;}
   <div class="tab" id="tab-rep" onclick="switchTab('rep')">📊 報告總覽</div>
   <div class="tab" id="tab-stu" onclick="switchTab('stu')">👤 個人報告</div>
   <div class="tab" id="tab-aud" onclick="switchTab('aud')">📜 審計日誌</div>
+  <!-- +++ D-06 新增 tab +++ -->
+  <div class="tab" id="tab-adm" onclick="switchTab('adm')">⚙️ 管理員</div>
 </div>
 
 <!-- ── 加減分 ── -->
@@ -252,11 +272,79 @@ table.t{width:100%;border-collapse:collapse;}
   <div class="sec">
     <div class="shdr">
       <h3>📜 審計日誌</h3>
-      <span id="audBadge" style="font-size:11px;color:var(--muted);background:var(--card2);border:1px solid 	var(--border);padding:2px 8px;border-radius:20px;margin-left:7px">0 筆</span>
+      <span id="audBadge" style="font-size:11px;color:var(--muted);background:var(--card2);border:1px solid var(--border);padding:2px 8px;border-radius:20px;margin-left:7px">0 筆</span>
     </div>
     <div style="overflow-x:auto" id="audBody"></div>
   </div>
 </div>
+
+<!-- ══ D-06 新增：管理員 pane ══ -->
+<div id="pane-adm" style="display:none">
+
+  <!-- 管理員 sub-tabs -->
+  <div class="atabs">
+    <div class="atab on" id="atab-sim" onclick="switchATab('sim')">👤 老師操作模擬</div>
+    <div class="atab"    id="atab-set" onclick="switchATab('set')">⚙️ 管理員設定</div>
+  </div>
+
+  <!-- Sub-pane：老師操作模擬 -->
+  <div id="apane-sim">
+    <div class="sec">
+      <div class="shdr">
+        <h3>👤 老師操作模擬</h3>
+        <span style="margin-left:auto;font-size:11px;color:var(--muted)">
+          目前操作者：<strong id="curOpSpan" style="color:var(--text)">李老師</strong>
+        </span>
+      </div>
+      <div class="sbdy">
+        <p style="font-size:11px;color:var(--muted);margin-bottom:10px">
+          切換後，新增記錄及日誌將以所選老師名義寫入。
+        </p>
+        <div style="display:flex;flex-direction:column;gap:5px" id="tchGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sub-pane：管理員設定 -->
+  <div id="apane-set" style="display:none">
+    <div class="two">
+
+      <!-- 分數上限 -->
+      <div class="sec">
+        <div class="shdr"><h3>🎯 每節分數上限</h3></div>
+        <div class="sbdy">
+          <div class="cap-ctrl">
+            <button class="cap-btn" id="capMinus" onclick="adjCap(-1)">−</button>
+            <div style="text-align:center">
+              <div class="cap-val" id="capDisp">±10</div>
+              <div style="font-size:10px;color:var(--muted)">每節每生</div>
+            </div>
+            <button class="cap-btn" id="capPlus" onclick="adjCap(+1)">+</button>
+          </div>
+          <div class="alrt ag" style="font-size:11px;text-align:center;margin-top:0">調整後即時生效，不影響已有記錄</div>
+        </div>
+      </div>
+
+      <!-- 班別管理 -->
+      <div class="sec">
+        <div class="shdr"><h3>📋 班別管理</h3></div>
+        <div class="sbdy" id="clsAdm"></div>
+      </div>
+
+    </div>
+
+    <!-- 行為項目管理 -->
+    <div class="sec">
+      <div class="shdr">
+        <h3>📝 行為項目管理</h3>
+        <button class="btn bg" style="margin-left:auto;padding:4px 10px;font-size:11px" onclick="openAddBeh()">+ 新增</button>
+      </div>
+      <div class="sbdy" id="behAdm"></div>
+    </div>
+  </div>
+
+</div>
+<!-- ══ /管理員 pane ══ -->
 
 </div><!-- .w -->
 
@@ -284,6 +372,30 @@ table.t{width:100%;border-collapse:collapse;}
     <div class="mbtm">
       <button class="btn bo" onclick="cMod('delMod')">取消</button>
       <button class="btn br_" onclick="confirmDel()">確認刪除</button>
+    </div>
+  </div>
+</div>
+
+<!-- +++ D-06 新增：新增行為 Modal +++ -->
+<div class="mbg hide" id="addBehMod">
+  <div class="mbox">
+    <div class="mhd"><h3>➕ 新增行為項目</h3><button class="mx" onclick="cMod('addBehMod')">✕</button></div>
+    <div class="mf">
+      <label>類別</label>
+      <select class="mi" id="newBehCat">
+        <option value="pos">✅ 正面行為（加分）</option>
+        <option value="neg">❌ 負面行為（扣分）</option>
+      </select>
+    </div>
+    <div class="mf"><label>行為名稱</label><input type="text" class="mi" id="newBehLb" placeholder="如：主動發問"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+      <div class="mf"><label>Emoji 圖示</label><input type="text" class="mi" id="newBehIc" value="📌" maxlength="2"></div>
+      <div class="mf"><label>分值（絕對值）</label><input type="number" class="mi" id="newBehPt" value="2" min="1" max="20"></div>
+    </div>
+    <div class="malrt" id="addBehAlrt"></div>
+    <div class="mbtm">
+      <button class="btn bo" onclick="cMod('addBehMod')">取消</button>
+      <button class="btn bg" onclick="confirmAddBeh()">新增</button>
     </div>
   </div>
 </div>
@@ -318,7 +430,8 @@ const SLS=[
   {id:'T7',lb:'第 5 節',ic:'📖',tm:'11:20–12:05'},
   {id:'T8',lb:'午休',   ic:'🍱',tm:'12:05–13:00'},
 ];
-const BHS=[
+// +++ D-06: const → let 令上限/行為可動態調整 +++
+let BHS=[
   {id:'B1', c:'pos',lb:'積極參與課堂',   p:+2,ic:'👏'},
   {id:'B2', c:'pos',lb:'主動協助同學',   p:+3,ic:'🤝'},
   {id:'B3', c:'pos',lb:'表現優異',       p:+5,ic:'🏆'},
@@ -330,11 +443,21 @@ const BHS=[
   {id:'B9', c:'neg',lb:'沒有完成功課',   p:-2,ic:'📋'},
   {id:'B10',c:'neg',lb:'未許可使用手機', p:-3,ic:'📵'},
 ];
-const CAP=10,TCH='李老師';
+let CAP=10;        // +++ D-06: const→let 供管理員調整 +++
+let TCH='李老師';  // +++ D-06: const→let 供操作模擬切換 +++
+
+// +++ D-06: 老師列表 +++
+const TCHS=[
+  {id:'TCH1',n:'李老師',role:'admin',  bg:'rgba(34,197,94,.2)', fc:'#86EFAC'},
+  {id:'TCH2',n:'陳老師',role:'teacher',bg:'rgba(59,130,246,.2)',fc:'#93C5FD'},
+  {id:'TCH3',n:'黃老師',role:'teacher',bg:'rgba(245,197,24,.2)',fc:'#FDE68A'},
+  {id:'TCH4',n:'林老師',role:'teacher',bg:'rgba(168,85,247,.2)',fc:'#D8B4FE'},
+];
 
 let curSlot=null,selStu=new Set(),selBeh=null;
 let recs=[],logs=[],editId=null,delId=null,aTab='pts';
 let _id=0;
+let aAdmTab='sim'; // +++ D-06 +++
 
 function uid(){return'r'+(++_id);}
 function now(){const d=new Date();return[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');}
@@ -358,15 +481,17 @@ function gfr(f={}){
   });
 }
 
+// +++ D-06: 加入 'adm' +++
 function switchTab(t){
   aTab=t;
-  ['pts','rep','stu','aud'].forEach(x=>{
+  ['pts','rep','stu','aud','adm'].forEach(x=>{
     document.getElementById('pane-'+x).style.display=x===t?'':'none';
     document.getElementById('tab-'+x).classList.toggle('on',x===t);
   });
   if(t==='rep')renderRep();
   if(t==='stu')renderStuRep();
   if(t==='aud')renderAud();
+  if(t==='adm')renderAdm(); // +++ D-06 +++
 }
 
 function renderSlots(){
@@ -428,7 +553,6 @@ function rSG(){
     const isSel=selStu.has(s.id);
     const isBlk=selBeh!==null&&(aft>CAP||aft<-CAP);
     let ph;
-    // ★ 只有已選中的學生才顯示預覽箭頭
     if(selBeh!==null&&isSel){
       const cc=cur>0?'color:#4ADE80':cur<0?'color:#FCA5A5':'color:var(--muted)';
       const ac=isBlk?'color:#F59E0B':aft>0?'color:#4ADE80':aft<0?'color:#FCA5A5':'color:var(--muted)';
@@ -757,6 +881,187 @@ function toast(ico,msg){
   t._t=setTimeout(()=>t.classList.remove('on'),3000);
 }
 
+// ══════════════════════════════════════════
+// +++ D-06 管理員功能：全部新增，不改原有 +++
+// ══════════════════════════════════════════
+
+function switchATab(t){
+  aAdmTab=t;
+  ['sim','set'].forEach(x=>{
+    document.getElementById('apane-'+x).style.display=x===t?'':'none';
+    document.getElementById('atab-'+x).classList.toggle('on',x===t);
+  });
+  if(t==='sim') renderTchGrid();
+  if(t==='set') renderAdmSet();
+}
+
+function renderAdm(){
+  if(aAdmTab==='sim') renderTchGrid();
+  else renderAdmSet();
+}
+
+// 老師操作模擬
+function renderTchGrid(){
+  document.getElementById('curOpSpan').textContent=TCH;
+  document.getElementById('tchGrid').innerHTML=TCHS.map(t=>`
+    <div class="tch-row${t.n===TCH?' cur':''}" onclick="setOp('${t.id}')">
+      <div class="tch-av" style="background:${t.bg};color:${t.fc}">${t.n[0]}</div>
+      <div style="flex:1">
+        <div class="tch-n">${t.n}</div>
+        <div class="tch-role">${t.role==='admin'?'🔑 管理員':'👨‍🏫 老師'}</div>
+      </div>
+      <div class="tch-ck">${t.n===TCH?'✓':''}</div>
+    </div>
+  `).join('');
+}
+
+function setOp(id){
+  const t=TCHS.find(x=>x.id===id);if(!t)return;
+  TCH=t.n;
+  document.getElementById('tchHeaderDisp').textContent='👤 '+TCH;
+  renderTchGrid();
+  toast('👤','操作者已切換：'+TCH);
+}
+
+// 管理員設定
+function renderAdmSet(){
+  document.getElementById('capDisp').textContent='±'+CAP;
+  document.getElementById('capMinus').disabled=CAP<=1;
+  document.getElementById('capPlus').disabled=CAP>=20;
+  renderClsAdm();
+  renderBehAdm();
+}
+
+function adjCap(d){
+  const nv=CAP+d;
+  if(nv<1||nv>20)return;
+  CAP=nv;
+  document.getElementById('capDisp').textContent='±'+CAP;
+  document.getElementById('capMinus').disabled=CAP<=1;
+  document.getElementById('capPlus').disabled=CAP>=20;
+  if(curSlot){rSG();updPrev();}
+  toast('🎯','分數上限已更新：±'+CAP);
+}
+
+// 班別管理
+function renderClsAdm(){
+  const sel=document.getElementById('classIn');
+  const list=Array.from(sel.options).map(o=>o.value);
+  const cur=sel.value;
+  document.getElementById('clsAdm').innerHTML=`
+    <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:9px">
+      ${list.map(c=>`
+        <div class="cls-item">
+          <span style="font-size:12px;flex:1">${c}
+            ${c===cur?'<span style="font-size:10px;color:var(--gl);margin-left:5px">（目前）</span>':''}
+          </span>
+          <button class="ib dl" onclick="rmCls('${c}')">🗑</button>
+        </div>
+      `).join('')}
+    </div>
+    <div style="display:flex;gap:5px">
+      <input class="ni" id="newClsIn" placeholder="新增，如：中四 4A" style="min-width:0">
+      <button class="btn bg" style="white-space:nowrap" onclick="addCls()">新增</button>
+    </div>
+  `;
+}
+
+function addCls(){
+  const v=(document.getElementById('newClsIn').value||'').trim();
+  if(!v)return;
+  const sel=document.getElementById('classIn');
+  if(Array.from(sel.options).some(o=>o.value===v)){toast('⚠️','班別已存在');return;}
+  const o=document.createElement('option');o.value=v;o.textContent=v;sel.appendChild(o);
+  toast('✅','已新增班別：'+v);
+  renderClsAdm();
+}
+
+function rmCls(cls){
+  const sel=document.getElementById('classIn');
+  if(sel.options.length<=1){toast('⚠️','至少保留一個班別');return;}
+  Array.from(sel.options).forEach(o=>{if(o.value===cls)o.remove();});
+  if(!sel.value)sel.selectedIndex=0;
+  toast('🗑','已移除班別：'+cls);
+  renderClsAdm();
+}
+
+// 行為項目管理
+function renderBehAdm(){
+  document.getElementById('behAdm').innerHTML=`
+    <div class="bcat">✅ 正面行為</div>
+    <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px">
+      ${BHS.filter(b=>b.c==='pos').map(b=>`
+        <div class="beh-item">
+          <span style="font-size:15px">${b.ic}</span>
+          <span style="font-size:12px;flex:1">${b.lb}</span>
+          <span class="pp p">${ps(b.p)}</span>
+          ${b._custom
+            ?`<button class="ib dl" onclick="delBeh('${b.id}')">🗑</button>`
+            :`<span style="font-size:10px;color:var(--muted);width:25px;text-align:center">🔒</span>`}
+        </div>
+      `).join('')}
+    </div>
+    <div class="bcat">❌ 負面行為</div>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      ${BHS.filter(b=>b.c==='neg').map(b=>`
+        <div class="beh-item">
+          <span style="font-size:15px">${b.ic}</span>
+          <span style="font-size:12px;flex:1">${b.lb}</span>
+          <span class="pp n">${ps(b.p)}</span>
+          ${b._custom
+            ?`<button class="ib dl" onclick="delBeh('${b.id}')">🗑</button>`
+            :`<span style="font-size:10px;color:var(--muted);width:25px;text-align:center">🔒</span>`}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function delBeh(id){
+  const idx=BHS.findIndex(b=>b.id===id&&b._custom);
+  if(idx===-1)return;
+  const name=BHS[idx].lb;
+  BHS.splice(idx,1);
+  refreshBehF();
+  renderBehAdm();
+  if(curSlot)renderForm();
+  toast('🗑','已移除行為：'+name);
+}
+
+function openAddBeh(){
+  document.getElementById('newBehLb').value='';
+  document.getElementById('newBehIc').value='📌';
+  document.getElementById('newBehPt').value='2';
+  document.getElementById('newBehCat').value='pos';
+  document.getElementById('addBehAlrt').style.display='none';
+  document.getElementById('addBehMod').classList.remove('hide');
+}
+
+function confirmAddBeh(){
+  const lb=(document.getElementById('newBehLb').value||'').trim();
+  const ic=(document.getElementById('newBehIc').value||'📌').trim()||'📌';
+  const pt=Math.abs(parseInt(document.getElementById('newBehPt').value)||2);
+  const cat=document.getElementById('newBehCat').value;
+  const alrt=document.getElementById('addBehAlrt');
+  if(!lb){alrt.textContent='⚠️ 請輸入行為名稱';alrt.style.display='';return;}
+  if(pt<1||pt>CAP){alrt.textContent=`⚠️ 分值須介乎 1–${CAP}`;alrt.style.display='';return;}
+  BHS.push({id:'BC'+Date.now(),c:cat,lb,p:cat==='pos'?pt:-pt,ic,_custom:true});
+  cMod('addBehMod');
+  refreshBehF();
+  renderBehAdm();
+  if(curSlot)renderForm();
+  toast('✅','已新增行為：'+lb);
+}
+
+function refreshBehF(){
+  const rb=document.getElementById('repBehF');
+  const cv=rb.value;
+  rb.innerHTML='<option value="">全部行為</option>';
+  BHS.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=b.ic+' '+b.lb;rb.appendChild(o);});
+  if(BHS.find(b=>b.id===cv))rb.value=cv;
+}
+
+// ══ 原 initDemo 及 init 不變 ══
 function initDemo(){
   const dm=[
     ['T1','B5',['S01','S02','S03','S06','S10'],'班務清潔','07:55'],
