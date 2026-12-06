@@ -598,3 +598,9 @@ body{
   .section-grid{grid-template-columns:repeat(2,1fr)}
   .mod-grid{grid-template-columns:1fr}
 }
+
+/* ══ BG TOKEN ══ */
+:root{--bg:#ECECEC}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616}}
+[data-theme="dark"]{--bg:#161616}
+[data-theme="light"]{--bg:#ECECEC}
