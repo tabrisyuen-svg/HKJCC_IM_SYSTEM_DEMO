@@ -7,13 +7,18 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+/* ① html/body 下拉滾動 */
+html{overflow-y:auto;-webkit-overflow-scrolling:touch;}
 :root{
-  --green:#1B6E3C;--gl:#24A05A;--yellow:#F5C518;
-  --dark:#0D1B2A;--card:#162032;--card2:#1E2D42;
+  --green:#1B6E3C;
+  /* ③ --gl 改為 --cg（theme.css 變數），--dark 改為 --bg */
+  --cg:#24A05A;--yellow:#F5C518;
+  --bg:#0D1B2A;--card:#162032;--card2:#1E2D42;
   --border:#2A3D55;--text:#E8EDF3;--muted:#7A90A8;
   --pos:#22C55E;--neg:#EF4444;--late:#F59E0B;--exc:#3B82F6;
 }
-body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dark);color:var(--text);min-height:100vh;}
+/* ① body 加 overflow-y:auto 及 -webkit-overflow-scrolling:touch */
+body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
 .wrap{padding:16px;display:flex;flex-direction:column;gap:12px;max-width:1300px;margin:0 auto;}
 .hdr{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;}
 .hdr-l h1{font-size:20px;font-weight:700;}.hdr-l h1 span{color:var(--yellow);}
@@ -22,10 +27,13 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dar
 .demo-badge{background:var(--yellow);color:#000;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;}
 .rt-badge{font-size:10px;color:var(--muted);background:var(--card2);border:1px solid var(--border);padding:3px 9px;border-radius:20px;white-space:nowrap;}
 .ci{background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:7px 10px;color:var(--text);font-size:12px;outline:none;}
-.ci:focus{border-color:var(--gl);}select.ci option{background:var(--card2);}
+/* ③ --gl → --cg */
+.ci:focus{border-color:var(--cg);}select.ci option{background:var(--card2);}
 .btn{padding:7px 14px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid;transition:all .14s;display:inline-flex;align-items:center;gap:5px;}
 .btn:active{transform:scale(.97);}
-.btn-g{background:var(--green);color:#fff;border-color:var(--green);}.btn-g:hover{background:var(--gl);}
+.btn-g{background:var(--green);color:#fff;border-color:var(--green);}
+/* ③ --gl → --cg */
+.btn-g:hover{background:var(--cg);}
 .btn-o{background:transparent;color:var(--muted);border-color:var(--border);}.btn-o:hover{background:var(--card2);color:var(--text);}
 
 /* Alert */
@@ -115,7 +123,8 @@ table.mt{width:100%;border-collapse:collapse;}
     <p>出席率分析 · 未點名班別提示 · 缺席遲到超標追蹤</p>
   </div>
   <div class="hdr-r">
-    <span class="demo-badge">DEMO</span>
+    <!-- ④ 加 id="demoBadge" 供 JS 控制顯示 -->
+    <span class="demo-badge" id="demoBadge">DEMO</span>
     <span class="rt-badge" id="renderMs">計算中…</span>
     <select class="ci" id="classFilter" onchange="onFilter()">
       <option value="">全部班別</option>
@@ -156,6 +165,10 @@ table.mt{width:100%;border-collapse:collapse;}
 <div class="toast" id="toast"><span id="tIco"></span><span id="tMsg"></span></div>
 
 <script>
+// ── ④ db.js 連結檢查 ──────────────────────────────────────────────
+// ⚠️ 此頁面數據由 db.js 控制，未連結時自動切換 DEMO 模式（數據不寫入）
+const DEMO_MODE = (typeof window.DB === 'undefined' && typeof window.dbReady === 'undefined');
+
 // ── Constants ──────────────────────────────────────────────────────
 const TODAY       = '2026-11-09';
 const UNCALLED    = ['2B', '3A'];   // 今日未點名班別
@@ -546,7 +559,8 @@ function openStuModal(sid,cid){
       <td style="white-space:nowrap;font-family:monospace;font-size:12px;${isMon?'font-weight:600':''}">${r.date}</td>
       <td style="font-size:11px;color:var(--muted)">${fDate(r.date).match(/\(.+\)/)?.[0]||''}</td>
       <td class="c"><span class="sb sb-${r.st}">${STATUS_LABEL[r.st]}</span></td>
-      <td style="font-size:10px;color:${isMon?'var(--gl)':'transparent'}">${isMon?'● 本月':''}</td>
+      <!-- ③ --gl → --cg -->
+      <td style="font-size:10px;color:${isMon?'var(--cg)':'transparent'}">${isMon?'● 本月':''}</td>
     </tr>`;
   }).join('');
 
@@ -657,6 +671,9 @@ function toast(ico,msg){
 // ── Init ──────────────────────────────────────────────────────────
 (function init(){
   const t0=performance.now();
+  // ④ 控制 DEMO badge：有 db.js 則隱藏，否則顯示
+  const _badge=document.getElementById('demoBadge');
+  if(_badge) _badge.style.display=DEMO_MODE?'':'none';
   // Populate class dropdown
   const cf=document.getElementById('classFilter');
   CLASSES.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;cf.appendChild(o);});
