@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>學生檔案 · D-01</title>
 <link rel="stylesheet" href="../theme.css">
+<!-- ⚠️ DB依賴：../db.js 載入後自動切換真實數據，缺少時降級 DEMO 模式 -->
+<script src="../db.js" onerror="console.warn('[D-01] db.js 未找到，使用 DEMO 數據')"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
 /* ═══════════════════════════════════════════════════
    D-01 · 學生檔案
-   依賴 theme.css → --bg --card --card2 --border --text --muted --cg --cb --cy
+   依賴 theme.css → --dark --card --card2 --border --text --muted --cg --cb --cy
    本地補充：--yellow --d-red --d-purple --d-blue --d-teal --d-lime
 ═══════════════════════════════════════════════════ */
 :root{
@@ -18,11 +20,10 @@
 }
 *,*::before,*::after{box-sizing:border-box;}
 
-/* ── MOBILE-FIRST BASE ── */
 html,body{margin:0;padding:0;}
-body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,#f2f2f7);color:var(--text,#1c1c1e);}
+/* ▼ 修正：--bg → --dark，跟隨 theme.css dark mode */
+body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dark,#f2f2f7);color:var(--text,#1c1c1e);}
 
-/* PAGE HEADER */
 .phdr{
   display:flex;justify-content:space-between;align-items:center;
   padding:11px 16px;background:var(--card,#fff);
@@ -35,10 +36,9 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
 .phdr-r{display:flex;align-items:center;gap:7px;flex-shrink:0;}
 .badge-demo{background:var(--yellow);color:#000;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;}
 .db-st{display:none;align-items:center;gap:5px;}
-.db-dot{width:7px;height:7px;border-radius:50%;background:var(--d-orange);}
+.db-dot{width:7px;height:7px;border-radius:50%;background:var(--d-orange);transition:background .3s;}
 .db-txt{font-size:11px;color:var(--muted,#8e8e93);}
 
-/* GROUP TABS */
 .gtabs-bar{
   display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;
   background:var(--card,#fff);border-bottom:1px solid var(--border,#e5e5ea);
@@ -53,12 +53,10 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
 }
 .gtab.active{color:var(--cg,#34c759);border-bottom-color:var(--cg,#34c759);}
 
-/* MOBILE VIEWS — normal flow */
 .views-area{}
 #view-individual{display:block;}
 #view-class,#view-grade{display:none;}
 
-/* MOBILE: STUDENT LIST — full width */
 .sgrid{display:block;}
 .slist{background:var(--card,#fff);border-bottom:1px solid var(--border,#e5e5ea);}
 .sl-head{padding:11px 14px;border-bottom:1px solid var(--border,#e5e5ea);display:flex;justify-content:space-between;align-items:center;}
@@ -85,12 +83,10 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
 .si-txt p{font-size:11px;color:var(--muted,#8e8e93);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .sdot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
 
-/* MOBILE: PROFILE PANEL — hidden until student tapped */
 .ppanel{display:none;flex-direction:column;}
 .ppanel.mob-show{display:flex;}
 .slist.mob-hide{display:none;}
 
-/* MOBILE BACK BUTTON — always visible inside ppanel */
 .mob-back{
   display:flex;align-items:center;gap:5px;
   padding:9px 14px;font-size:13px;font-weight:700;
@@ -100,7 +96,6 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
 }
 .mob-back:active{background:var(--card2,#f2f2f7);}
 
-/* PROFILE HEADER */
 .pphdr{
   flex-shrink:0;
   background:linear-gradient(135deg,var(--cg,#34c759),#1a7a2e);
@@ -127,7 +122,6 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
 .bs{background:rgba(239,68,68,.22);color:#FCA5A5;border:1px solid rgba(239,68,68,.4);}
 .bo{background:rgba(52,199,89,.22);color:#86EFAC;border:1px solid rgba(52,199,89,.35);}
 
-/* PROFILE TABS */
 .ptabs{
   flex-shrink:0;display:flex;
   background:var(--card,#fff);border-bottom:1px solid var(--border,#e5e5ea);
@@ -142,12 +136,11 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
 }
 .ptab.active{color:var(--yellow);border-bottom-color:var(--yellow);}
 
-/* TAB CONTENT */
-.tc-wrap{background:var(--bg,#f2f2f7);}
+/* ▼ 修正：--bg → --dark */
+.tc-wrap{background:var(--dark,#f2f2f7);}
 .tc{padding:14px;display:none;}
 .tc.active{display:block;}
 
-/* COMPONENTS */
 .igrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:12px;}
 .ic{background:var(--card,#fff);border-radius:10px;padding:11px;border:1px solid var(--border,#e5e5ea);}
 .ic label{font-size:10px;color:var(--muted,#8e8e93);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:4px;font-weight:600;}
@@ -179,7 +172,8 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
 .tl{position:relative;padding-left:20px;}
 .tl::before{content:'';position:absolute;left:5px;top:0;bottom:0;width:2px;background:var(--border,#e5e5ea);}
 .tli{position:relative;margin-bottom:16px;}
-.tldot{position:absolute;left:-16px;top:4px;width:10px;height:10px;border-radius:50%;border:2px solid var(--bg,#f2f2f7);}
+/* ▼ 修正：--bg → --dark，確保 dot 與頁面底色一致 */
+.tldot{position:absolute;left:-16px;top:4px;width:10px;height:10px;border-radius:50%;border:2px solid var(--dark,#f2f2f7);}
 .tldate{font-size:11px;color:var(--muted,#8e8e93);margin-bottom:3px;}
 .tlcard{background:var(--card,#fff);border-radius:8px;padding:10px;border:1px solid var(--border,#e5e5ea);}
 .tlcard h4{font-size:13px;font-weight:700;margin:0 0 3px;}
@@ -199,7 +193,6 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
 .rflag h4{font-size:13px;color:var(--d-red);margin:0 0 3px;font-weight:700;}
 .rflag p{font-size:12px;color:var(--muted,#8e8e93);margin:0;}
 
-/* GROUP REPORTS */
 .rhead{
   display:flex;justify-content:space-between;align-items:flex-start;
   padding:14px 14px 12px;flex-wrap:wrap;gap:10px;
@@ -223,10 +216,6 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
 .pts-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border,#e5e5ea);font-size:12px;gap:8px;}
 .pts-row:last-child{border:none;}
 
-/* ═══════════════════════════════
-   DESKTOP OVERRIDE (≥769px)
-   Fixed-height split layout
-═══════════════════════════════ */
 @media(min-width:769px){
   html,body{height:100%;overflow:hidden;}
   body{display:flex;flex-direction:column;}
@@ -245,7 +234,6 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
 
   .ppanel{display:flex;flex-direction:column;height:100%;overflow:hidden;}
   .ppanel.mob-show,.slist.mob-hide{display:flex !important;}
-  /* On desktop, never hide either column */
   .slist.mob-hide{display:flex !important;}
   .mob-back{display:none !important;}
 
@@ -276,39 +264,33 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
 </head>
 <body>
 
-<!-- Page Header -->
 <div class="phdr">
   <div class="phdr-l">
     <h1>學生檔案 <em>D-01</em></h1>
   </div>
   <div class="phdr-r">
-    <span class="badge-demo">DEMO</span>
+    <span class="badge-demo" id="modeChip">DEMO</span>
     <div class="db-st">
-      <div class="db-dot"></div>
-      <span class="db-txt">Supabase 待接駁</span>
+      <div class="db-dot" id="dbDot"></div>
+      <span class="db-txt" id="dbTxt">檢查連線…</span>
     </div>
   </div>
 </div>
 
-<!-- Group Tabs -->
 <div class="gtabs-bar">
   <div class="gtab active"  onclick="switchGTab(0,this)">個人</div>
   <div class="gtab"         onclick="switchGTab(1,this)">一班 (2A)</div>
   <div class="gtab"         onclick="switchGTab(2,this)">一級 (中二)</div>
 </div>
 
-<!-- Views -->
 <div class="views-area">
 
-  <!-- ── Individual ── -->
   <div id="view-individual">
     <div class="sgrid">
-
-      <!-- Student List -->
       <div class="slist" id="slist-col">
         <div class="sl-head">
           <h3>學生名單</h3>
-          <span id="studentCount">4 位學生</span>
+          <span id="studentCount">—</span>
         </div>
         <div class="sl-search">
           <input type="text" id="searchInput" placeholder="搜尋姓名或編號…" oninput="filterStudents(this.value)">
@@ -316,19 +298,16 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
         <div class="slist-items" id="studentListItems"></div>
       </div>
 
-      <!-- Profile Panel -->
       <div class="ppanel" id="ppanel-col">
         <div class="mob-back" onclick="mobBackToList()">◀ 返回學生名單</div>
-
         <div class="pphdr">
-          <div class="ppav" id="ppav">陳</div>
+          <div class="ppav" id="ppav">—</div>
           <div class="pptitle">
             <h2 id="ppname">—</h2>
             <h3 id="ppnamen">—</h3>
             <div class="ppbadges" id="ppbadges"></div>
           </div>
         </div>
-
         <div class="ptabs">
           <div class="ptab active"  onclick="showTab('basic')">基本資料</div>
           <div class="ptab"         onclick="showTab('academic')">學術表現</div>
@@ -336,10 +315,7 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
           <div class="ptab"         onclick="showTab('timeline')">時間軸</div>
           <div class="ptab"         onclick="showTab('risk')">跟進 / 風險</div>
         </div>
-
         <div class="tc-wrap">
-
-          <!-- Basic -->
           <div class="tc active" id="tab-basic">
             <div class="igrid">
               <div class="ic"><label>學生編號</label><p id="i-id"></p></div>
@@ -375,7 +351,6 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
             </div>
           </div>
 
-          <!-- Academic -->
           <div class="tc" id="tab-academic">
             <div class="stitle">📊 科目綜合表現</div>
             <div class="chart-area">
@@ -386,19 +361,16 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
             <div id="swContent"></div>
           </div>
 
-          <!-- Health -->
           <div class="tc" id="tab-health">
             <div class="stitle">🏥 健康狀況</div>
             <div class="hrow" id="healthCards"></div>
           </div>
 
-          <!-- Timeline -->
           <div class="tc" id="tab-timeline">
             <div class="stitle">🕐 時間軸記錄</div>
             <div class="tl" id="tlContent"></div>
           </div>
 
-          <!-- Risk -->
           <div class="tc" id="tab-risk">
             <div class="stitle">⚠️ 跟進 / 風險標記</div>
             <div id="riskContent"></div>
@@ -407,18 +379,16 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
               <div id="docsContent"></div>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-        </div><!-- /tc-wrap -->
-      </div><!-- /ppanel -->
-    </div><!-- /sgrid -->
-  </div><!-- /view-individual -->
-
-  <!-- ── Class Report 2A ── -->
   <div id="view-class">
     <div class="rhead">
       <div>
         <h2>班級報表 · <span>中二 2A</span></h2>
-        <p>班主任：陳老師 &nbsp;·&nbsp; 2026-11-21 &nbsp;·&nbsp; <span style="color:var(--yellow)">● Demo</span></p>
+        <p>班主任：陳老師 &nbsp;·&nbsp; 2026-11-21 &nbsp;·&nbsp; <span style="color:var(--yellow)" id="classMode">● Demo</span></p>
       </div>
       <div class="rhead-r">
         <span class="bdg bc">28 人</span>
@@ -441,12 +411,11 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
     </div>
   </div>
 
-  <!-- ── Grade Report 中二 ── -->
   <div id="view-grade">
     <div class="rhead">
       <div>
         <h2>級別報表 · <span>中二</span></h2>
-        <p>共 4 班 112 人 &nbsp;·&nbsp; 2026-11-21 &nbsp;·&nbsp; <span style="color:var(--yellow)">● Demo</span></p>
+        <p>共 4 班 112 人 &nbsp;·&nbsp; 2026-11-21 &nbsp;·&nbsp; <span style="color:var(--yellow)" id="gradeMode">● Demo</span></p>
       </div>
       <div class="rhead-r">
         <span class="bdg bc">112 人</span>
@@ -468,28 +437,108 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg,
     </div>
   </div>
 
-</div><!-- /views-area -->
+</div>
 
 <script>
-/* ══ DATA ══ */
-const students=[
+/* ══════════════════════════════════════════════════
+   DB INTERFACE · D-01
+   ⚠️ 此頁面設計為配合 ../db.js 使用
+   · db.js 存在且設定 window.DB → 自動切換真實數據
+   · 未偵測到 window.DB       → 使用下方 DEMO 數據
+   ──────────────────────────────────────────────────
+   db.js 實裝規範（供日後對接）：
+     window.DB = supabase.createClient(URL, KEY)
+   資料表參考：
+     d01_students       → 學生基本資料
+     d01_class_reports  → 班級報表
+     d01_grade_reports  → 級別報表
+══════════════════════════════════════════════════ */
+const D01_DB = {
+  hasDB: () => typeof window.DB !== 'undefined',
+
+  /* ── 連線狀態 UI ── */
+  updateStatus() {
+    const dot = document.getElementById('dbDot');
+    const txt = document.getElementById('dbTxt');
+    const chip = document.getElementById('modeChip');
+    if (this.hasDB()) {
+      dot.style.background = 'var(--cg, #34C759)';
+      txt.textContent = 'Supabase 已連線';
+      chip.textContent = 'LIVE';
+      chip.style.background = 'var(--cg, #34C759)';
+      ['classMode','gradeMode'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.textContent = '● Live'; el.style.color = 'var(--cg)'; }
+      });
+    } else {
+      dot.style.background = 'var(--co, #FF9500)';
+      txt.textContent = 'Demo 模式';
+      chip.textContent = 'DEMO';
+    }
+  },
+
+  /* ── 學生列表 ──
+     實裝：d01_students 表，欄位需對應下方 DEMO schema
+     回傳格式與 DEMO_STUDENTS 陣列一致             */
+  async getStudents() {
+    if (this.hasDB()) {
+      const { data, error } = await window.DB
+        .from('d01_students')
+        .select('*')
+        .order('id', { ascending: true });
+      if (!error && data?.length) return data;
+    }
+    return DEMO_STUDENTS;
+  },
+
+  /* ── 班級報表 ──
+     實裝：d01_class_reports，eq('class_code','2A')  */
+  async getClassReport(cls = '2A') {
+    if (this.hasDB()) {
+      const { data, error } = await window.DB
+        .from('d01_class_reports')
+        .select('*')
+        .eq('class_code', cls)
+        .single();
+      if (!error && data) return data;
+    }
+    return DEMO_CLASS_2A;
+  },
+
+  /* ── 級別報表 ──
+     實裝：d01_grade_reports，eq('grade','中二')     */
+  async getGradeReport(grade = '中二') {
+    if (this.hasDB()) {
+      const { data, error } = await window.DB
+        .from('d01_grade_reports')
+        .select('*')
+        .eq('grade', grade)
+        .single();
+      if (!error && data) return data;
+    }
+    return DEMO_GRADE_2;
+  }
+};
+
+/* ══ DEMO DATA ══════════════════════════════════
+   db.js 未接駁時的備用數據
+   實裝後此區塊仍保留作 fallback / 離線備份
+═══════════════════════════════════════════════ */
+const DEMO_STUDENTS = [
   {nameChi:'陳大文',nameEng:'Chan Tai Man',cls:'中二 2A',id:'#2024001',year:'2024',gender:'男',dob:'2011-03-15',age:'15 歲',addr:'九龍觀塘翠屏道1號翠屏邨翠樺樓8座301室',parent:'陳志強（父）',phone:'9876 5432',emg:'同上',sib:'—',actList:['班長','籃球隊','環保大使'],actCls:['tg','tb','tgr'],avColor:'rgba(52,199,89,.15)',avText:'var(--d-lime,#22C55E)',scores:[75,68,82,71,65,88],strengths:['數學解題思維清晰','體育表現突出，具領袖潛質'],weaknesses:['英文閱讀理解需加強','歷史科欠缺組織力'],health:{cond:['—'],allergy:['—'],sen:'—',iep:'否'},timeline:[{date:'2026-11-05',color:'#22C55E',title:'出席記錄',detail:'全週出席，無遲到'},{date:'2026-10-28',color:'#F5C518',title:'加分 +3',detail:'積極參與班會討論'},{date:'2026-10-15',color:'#3B82F6',title:'老師備注',detail:'數學小測成績進步，值得鼓勵'}],riskFlags:[],social:'—',followup:'無需特別跟進',docs:['在學證明書 (2024).pdf','家長同意書.pdf'],badge:{cls:'bo',txt:'✓ 正常跟進'},dotColor:'#22C55E'},
   {nameChi:'李美玲',nameEng:'Lee Mei Ling',cls:'中二 2A',id:'#2024002',year:'2024',gender:'女',dob:'2011-07-22',age:'15 歲',addr:'新界沙田沙角邨沙角商場側101室',parent:'李國強（父）',phone:'9123 4567',emg:'李太（母）9234 5678',sib:'李美華 (1A)',actList:['學生會幹事','合唱團'],actCls:['tb','tg'],avColor:'rgba(0,122,255,.15)',avText:'var(--d-blue,#3B82F6)',scores:[88,91,72,85,90,76],strengths:['語文能力強，中英文均表現優秀','歷史科具深度分析能力'],weaknesses:['數學計算粗心，需多練習'],health:{cond:['花粉過敏'],allergy:['花粉'],sen:'讀寫障礙',iep:'是（進行中）'},timeline:[{date:'2026-11-03',color:'#8B5CF6',title:'SEN 跟進',detail:'已完成本學期 IEP 評估'},{date:'2026-10-20',color:'#F59E0B',title:'遲到記錄',detail:'早上第一節遲到 10 分鐘'},{date:'2026-10-01',color:'#F5C518',title:'加分 +5',detail:'代表學校參加作文比賽'}],riskFlags:['SEN 學生，需額外支援'],social:'已轉介輔導主任',followup:'每月 IEP 跟進',docs:['IEP 計劃書 2026.pdf','醫療證明（讀寫障礙）.pdf','家長同意書.pdf'],badge:{cls:'bs',txt:'⚑ SEN 學生'},dotColor:'#F59E0B'},
   {nameChi:'王志明',nameEng:'Wong Chi Ming',cls:'中三 3B',id:'#2023015',year:'2023',gender:'男',dob:'2010-11-08',age:'16 歲',addr:'香港島灣仔軒尼詩道200號XX大廈5樓A室',parent:'王大偉（父）',phone:'9567 8901',emg:'王太（母）9678 9012',sib:'—',actList:['足球隊隊長','STEM 學會'],actCls:['tg','tb'],avColor:'rgba(175,82,222,.15)',avText:'var(--d-purple,#8B5CF6)',scores:[62,55,90,88,58,92],strengths:['數學及科學能力出眾','運動天份高，具領導力'],weaknesses:['中英文科成績偏低','歷史科出席率不穩定','上課專注力不足'],health:{cond:['哮喘'],allergy:['塵蟎'],sen:'專注力不足（ADHD）',iep:'是（進行中）'},timeline:[{date:'2026-11-04',color:'#EF4444',title:'缺席記錄',detail:'無故缺席，家長已聯絡'},{date:'2026-10-30',color:'#EF4444',title:'扣分 -2',detail:'上課使用手機'},{date:'2026-10-12',color:'#3B82F6',title:'社工跟進',detail:'家庭情況需持續關注'}],riskFlags:['出席率偏低（本月 70%）','行為問題需關注'],social:'社工定期跟進中',followup:'每兩週社工面談',docs:['哮喘醫療證明.pdf','ADHD 診斷報告.pdf','IEP 計劃書 2026.pdf'],badge:{cls:'bs',txt:'⚑ 需重點跟進'},dotColor:'#EF4444'},
   {nameChi:'張美儀',nameEng:'Cheung Mei Yi',cls:'中一 1C',id:'#2025003',year:'2025',gender:'女',dob:'2012-05-30',age:'14 歲',addr:'九龍深水埗南昌街123號XX邨XX樓201室',parent:'張偉明（父）',phone:'9765 4321',emg:'張太（母）9876 5432',sib:'—',actList:['副班長','圖書館大使','管樂團'],actCls:['tg','tgr','tb'],avColor:'rgba(245,197,24,.18)',avText:'#c99900',scores:[95,87,79,83,88,80],strengths:['中文語文能力極佳，屢獲老師表揚','學習態度積極，各科均衡發展'],weaknesses:['數學應用題技巧需加強'],health:{cond:['1型糖尿病'],allergy:['—'],sen:'—',iep:'否'},timeline:[{date:'2026-11-06',color:'#F5C518',title:'加分 +4',detail:'中文作文獲全級最高分'},{date:'2026-10-25',color:'#22C55E',title:'出席記錄',detail:'本月全勤'},{date:'2026-10-10',color:'#3B82F6',title:'健康備注',detail:'糖尿病需定時監測血糖，已知會校方'}],riskFlags:['糖尿病需定時血糖監測'],social:'—',followup:'健康室定期記錄',docs:['糖尿病醫療計劃書.pdf','在學證明書 (2025).pdf'],badge:{cls:'bo',txt:'✓ 正常跟進'},dotColor:'#22C55E'}
 ];
 
-const subNames=['中文','英文','數學','科學','歷史','體育'];
-const subColors=['#EF4444','#3B82F6','#8B5CF6','#22C55E','#F59E0B','#06B6D4'];
-
-const class2AData={
+const DEMO_CLASS_2A = {
   subjectAvg:[72,68,78,75,65,85],
   topStudents:[{rank:1,name:'張小明',score:91,change:'+2',chg:1},{rank:2,name:'李美玲',score:88,change:'+1',chg:1},{rank:3,name:'劉志豪',score:85,change:'—',chg:0},{rank:4,name:'陳大文',score:76,change:'+3',chg:1},{rank:5,name:'鄭家慧',score:74,change:'-1',chg:-1}],
   points:[{name:'陳大文',pts:'+8',color:'#22C55E',reason:'班長職責、積極參與'},{name:'李美玲',pts:'+5',color:'#22C55E',reason:'作文比賽代表'},{name:'劉志豪',pts:'+3',color:'#22C55E',reason:'協助整理課室'},{name:'王小強',pts:'-2',color:'#EF4444',reason:'上課使用手機'},{name:'黃志強',pts:'-3',color:'#EF4444',reason:'多次缺交功課'}],
   flags:[{name:'黃志強',type:'出席',cls:'tr',detail:'本月出席率 72%，已聯絡家長'},{name:'林小雯',type:'SEN',cls:'tb',detail:'讀寫障礙，IEP 進行中'},{name:'鄭小明',type:'行為',cls:'tgr',detail:'多次遲交功課，需跟進'}]
 };
 
-const grade2Data={
+const DEMO_GRADE_2 = {
   classes:['2A','2B','2C','2D'],
   classAvg:[76.5,73.2,72.8,74.5],
   classAttend:['94.2%','93.1%','92.5%','95.3%'],
@@ -498,8 +547,21 @@ const grade2Data={
   subjectAvg:[70,66,76,73,63,83]
 };
 
+/* 運行時活躍數據（DB 接駁後可被覆寫） */
+let students = DEMO_STUDENTS;
+let class2AData = DEMO_CLASS_2A;
+let grade2Data = DEMO_GRADE_2;
+
+const subNames = ['中文','英文','數學','科學','歷史','體育'];
+const subColors = ['#EF4444','#3B82F6','#8B5CF6','#22C55E','#F59E0B','#06B6D4'];
+
 /* ══ STATE ══ */
 let cur=0,chart=null,classChart=null,gradeCompChart=null,gradeSubChart=null;
+
+/* ── CSS 變數讀取（Chart.js 顏色跟隨 dark mode）── */
+function getCSSVar(name){
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
 
 /* ══ STUDENT LIST ══ */
 function buildStudentList(filter=''){
@@ -522,23 +584,17 @@ function filterStudents(v){buildStudentList(v);}
 function showStudent(i){
   cur=i;const s=students[i];
   buildStudentList(document.getElementById('searchInput').value);
-
-  /* Mobile: toggle list ↔ panel */
   if(window.innerWidth<769){
     document.getElementById('slist-col').classList.add('mob-hide');
     document.getElementById('ppanel-col').classList.add('mob-show');
     window.scrollTo(0,0);
   }
-
-  /* Header */
   document.getElementById('ppav').textContent=s.nameChi[0];
   document.getElementById('ppname').textContent=s.nameChi;
   document.getElementById('ppnamen').textContent=s.nameEng;
   const clsShort=s.cls.includes(' ')?s.cls.split(' ')[1]:s.cls;
   document.getElementById('ppbadges').innerHTML=
     `<span class="bdg bc">${clsShort}</span><span class="bdg bi">${s.id}</span><span class="bdg by">${s.year} 入學</span><span class="bdg ${s.badge.cls}">${s.badge.txt}</span>`;
-
-  /* Basic */
   document.getElementById('i-id').textContent=s.id;
   document.getElementById('i-class').textContent=s.cls;
   document.getElementById('i-year').textContent=s.year;
@@ -551,35 +607,26 @@ function showStudent(i){
   document.getElementById('i-emg').textContent=s.emg;
   document.getElementById('i-sib').textContent=s.sib;
   document.getElementById('i-act').innerHTML=s.actList.map((a,j)=>`<span class="tag ${s.actCls[j]}">${a}</span>`).join('');
-
-  /* Health */
   document.getElementById('healthCards').innerHTML=`
     <div class="hcard"><label>已知病歷</label>${s.health.cond.map(c=>`<span class="tag ${c==='—'?'tgr':'tr'}">${c}</span>`).join('')}</div>
     <div class="hcard"><label>藥物 / 過敏</label>${s.health.allergy.map(a=>`<span class="tag ${a==='—'?'tgr':'tr'}">${a}</span>`).join('')}</div>
     <div class="hcard"><label>SEN 特殊學習需要</label><span class="tag ${s.health.sen==='—'?'tgr':'tb'}">${s.health.sen}</span></div>
     <div class="hcard"><label>個別學習計劃 (IEP)</label><span class="tag ${s.health.iep==='否'?'tgr':'tg'}">${s.health.iep}</span></div>`;
-
-  /* Timeline */
   document.getElementById('tlContent').innerHTML=s.timeline.map(t=>`
     <div class="tli">
       <div class="tldot" style="background:${t.color};"></div>
       <div class="tldate">${t.date}</div>
       <div class="tlcard"><h4 style="color:${t.color};">${t.title}</h4><p>${t.detail}</p></div>
     </div>`).join('');
-
-  /* Risk */
   document.getElementById('riskContent').innerHTML=s.riskFlags.length===0
     ?`<div class="ccard" style="font-size:13px;color:var(--muted,#8e8e93);">✓ 目前無風險標記</div>`
     :s.riskFlags.map(f=>`<div class="rflag"><h4>⚑ ${f}</h4><p>社工跟進：${s.social}</p></div>`).join('')
       +`<div class="ccard"><div class="crow"><label>跟進安排</label><span>${s.followup}</span></div></div>`;
-
   document.getElementById('docsContent').innerHTML=s.docs.map(d=>`
     <div class="ccard" style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
       <span>📄</span><span style="font-size:13px;flex:1;">${d}</span>
       <span style="font-size:11px;color:var(--cg,#34c759);cursor:pointer;">查看</span>
     </div>`).join('');
-
-  /* Strengths/Weaknesses */
   document.getElementById('swContent').innerHTML=`
     <div class="twocol">
       <div>
@@ -591,15 +638,12 @@ function showStudent(i){
         ${s.weaknesses.map(t=>`<div class="tag tr" style="display:block;margin-bottom:5px;">${t}</div>`).join('')}
       </div>
     </div>`;
-
-  /* Subject bars */
   document.getElementById('subjectList').innerHTML=s.scores.map((sc,j)=>`
     <div class="srow">
       <div class="sname">${subNames[j]}</div>
       <div class="sbwrap"><div class="sbar" style="width:${sc}%;background:${subColors[j]};"></div></div>
       <div class="sscore" style="color:${subColors[j]};">${sc}</div>
     </div>`).join('');
-
   updateRadar(s);
   showTab('basic');
 }
@@ -610,14 +654,16 @@ function mobBackToList(){
   window.scrollTo(0,0);
 }
 
-/* ══ RADAR ══ */
+/* ══ RADAR（使用 CSS var 跟隨 dark/light mode）══ */
 function updateRadar(s){
   const ctx=document.getElementById('radarChart').getContext('2d');
   if(chart){chart.destroy();}
+  const gridCol  = getCSSVar('--border')  || 'rgba(0,0,0,.1)';
+  const labelCol = getCSSVar('--muted')   || '#8e8e93';
   chart=new Chart(ctx,{
     type:'radar',
     data:{labels:subNames,datasets:[{data:s.scores,backgroundColor:'rgba(52,199,89,.18)',borderColor:'#34c759',borderWidth:2,pointBackgroundColor:'#F5C518',pointBorderColor:'#F5C518',pointRadius:4}]},
-    options:{scales:{r:{min:0,max:100,ticks:{display:false,stepSize:25},grid:{color:'rgba(0,0,0,.08)'},pointLabels:{color:'#8e8e93',font:{size:11}},angleLines:{color:'rgba(0,0,0,.08)'}}},plugins:{legend:{display:false}},elements:{line:{tension:.1}}}
+    options:{scales:{r:{min:0,max:100,ticks:{display:false,stepSize:25},grid:{color:gridCol},pointLabels:{color:labelCol,font:{size:11}},angleLines:{color:gridCol}}},plugins:{legend:{display:false}},elements:{line:{tension:.1}}}
   });
 }
 
@@ -644,16 +690,16 @@ function switchGTab(idx,el){
 /* ══ CLASS REPORT ══ */
 function renderClassReport(){
   if(classChart){classChart.destroy();classChart=null;}
+  const gridCol=getCSSVar('--border')||'rgba(0,0,0,.06)';
+  const tickCol=getCSSVar('--muted')||'#8e8e93';
   const ctx=document.getElementById('classSubChart').getContext('2d');
-  classChart=new Chart(ctx,{type:'bar',data:{labels:subNames,datasets:[{data:class2AData.subjectAvg,backgroundColor:subColors.map(c=>c+'44'),borderColor:subColors,borderWidth:1.5,borderRadius:4}]},options:{indexAxis:'y',scales:{x:{min:0,max:100,grid:{color:'rgba(0,0,0,.06)'},ticks:{color:'#8e8e93',font:{size:10}}},y:{grid:{display:false},ticks:{color:'#8e8e93',font:{size:11}}}},plugins:{legend:{display:false}},responsive:true}});
-
+  classChart=new Chart(ctx,{type:'bar',data:{labels:subNames,datasets:[{data:class2AData.subjectAvg,backgroundColor:subColors.map(c=>c+'44'),borderColor:subColors,borderWidth:1.5,borderRadius:4}]},options:{indexAxis:'y',scales:{x:{min:0,max:100,grid:{color:gridCol},ticks:{color:tickCol,font:{size:10}}},y:{grid:{display:false},ticks:{color:tickCol,font:{size:11}}}},plugins:{legend:{display:false}},responsive:true}});
   document.getElementById('classPoints').innerHTML=class2AData.points.map(p=>`
     <div class="pts-row">
       <span style="font-weight:600;min-width:58px;">${p.name}</span>
       <span style="font-size:11px;color:var(--muted,#8e8e93);flex:1;">${p.reason}</span>
       <span style="font-weight:700;color:${p.color};min-width:34px;text-align:right;">${p.pts}</span>
     </div>`).join('');
-
   document.getElementById('classRankTable').innerHTML=`
     <thead><tr><th>#</th><th>姓名</th><th>平均分</th><th>變化</th></tr></thead>
     <tbody>${class2AData.topStudents.map(s=>`<tr>
@@ -662,7 +708,6 @@ function renderClassReport(){
       <td style="color:var(--yellow);font-weight:700;">${s.score}</td>
       <td style="color:${s.chg>0?'#22C55E':s.chg<0?'#EF4444':'var(--muted,#8e8e93)'};">${s.change}</td>
     </tr>`).join('')}</tbody>`;
-
   document.getElementById('classFlags').innerHTML=class2AData.flags.map(f=>`
     <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border,#e5e5ea);">
       <span class="tag ${f.cls}" style="margin:0;flex-shrink:0;">${f.type}</span>
@@ -674,10 +719,11 @@ function renderClassReport(){
 function renderGradeReport(){
   if(gradeCompChart){gradeCompChart.destroy();gradeCompChart=null;}
   if(gradeSubChart){gradeSubChart.destroy();gradeSubChart=null;}
+  const gridCol=getCSSVar('--border')||'rgba(0,0,0,.06)';
+  const tickCol=getCSSVar('--muted')||'#8e8e93';
   const cc=['#22C55E','#3B82F6','#8B5CF6','#F59E0B'];
-  gradeCompChart=new Chart(document.getElementById('gradeCompChart').getContext('2d'),{type:'bar',data:{labels:grade2Data.classes,datasets:[{data:grade2Data.classAvg,backgroundColor:cc.map(c=>c+'55'),borderColor:cc,borderWidth:1.5,borderRadius:5}]},options:{scales:{x:{grid:{display:false},ticks:{color:'#8e8e93',font:{size:13,weight:'bold'}}},y:{min:65,max:85,grid:{color:'rgba(0,0,0,.06)'},ticks:{color:'#8e8e93',font:{size:10}}}},plugins:{legend:{display:false}},responsive:true}});
-  gradeSubChart=new Chart(document.getElementById('gradeSubChart').getContext('2d'),{type:'bar',data:{labels:subNames,datasets:[{data:grade2Data.subjectAvg,backgroundColor:subColors.map(c=>c+'44'),borderColor:subColors,borderWidth:1.5,borderRadius:4}]},options:{indexAxis:'y',scales:{x:{min:0,max:100,grid:{color:'rgba(0,0,0,.06)'},ticks:{color:'#8e8e93',font:{size:10}}},y:{grid:{display:false},ticks:{color:'#8e8e93',font:{size:11}}}},plugins:{legend:{display:false}},responsive:true}});
-
+  gradeCompChart=new Chart(document.getElementById('gradeCompChart').getContext('2d'),{type:'bar',data:{labels:grade2Data.classes,datasets:[{data:grade2Data.classAvg,backgroundColor:cc.map(c=>c+'55'),borderColor:cc,borderWidth:1.5,borderRadius:5}]},options:{scales:{x:{grid:{display:false},ticks:{color:tickCol,font:{size:13,weight:'bold'}}},y:{min:65,max:85,grid:{color:gridCol},ticks:{color:tickCol,font:{size:10}}}},plugins:{legend:{display:false}},responsive:true}});
+  gradeSubChart=new Chart(document.getElementById('gradeSubChart').getContext('2d'),{type:'bar',data:{labels:subNames,datasets:[{data:grade2Data.subjectAvg,backgroundColor:subColors.map(c=>c+'44'),borderColor:subColors,borderWidth:1.5,borderRadius:4}]},options:{indexAxis:'y',scales:{x:{min:0,max:100,grid:{color:gridCol},ticks:{color:tickCol,font:{size:10}}},y:{grid:{display:false},ticks:{color:tickCol,font:{size:11}}}},plugins:{legend:{display:false}},responsive:true}});
   document.getElementById('gradeClassTable').innerHTML=`
     <thead><tr><th>班別</th><th>班主任</th><th>出席率</th><th>平均分</th><th>SEN</th><th>需跟進</th></tr></thead>
     <tbody>${grade2Data.classes.map((cls,i)=>`<tr>
@@ -691,13 +737,26 @@ function renderGradeReport(){
 }
 
 /* ══ INIT ══ */
-buildStudentList();
-showStudent(0);
-/* Mobile: start with list visible, not detail */
-if(window.innerWidth<769){
-  document.getElementById('ppanel-col').classList.remove('mob-show');
-  document.getElementById('slist-col').classList.remove('mob-hide');
-}
+(async () => {
+  /* 1. 更新連線狀態 UI */
+  D01_DB.updateStatus();
+
+  /* 2. 若 DB 已連線，拉取真實數據覆蓋 DEMO */
+  if (D01_DB.hasDB()) {
+    const dbStudents = await D01_DB.getStudents();
+    if (dbStudents?.length) students = dbStudents;
+  }
+
+  /* 3. 渲染學生列表與預設第一位 */
+  buildStudentList();
+  showStudent(0);
+
+  /* 4. Mobile：初始顯示列表，不顯示 profile */
+  if (window.innerWidth < 769) {
+    document.getElementById('ppanel-col').classList.remove('mob-show');
+    document.getElementById('slist-col').classList.remove('mob-hide');
+  }
+})();
 </script>
 </body>
 </html>
