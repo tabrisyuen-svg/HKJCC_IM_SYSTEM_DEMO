@@ -10,12 +10,14 @@
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 html{overflow-y:auto;-webkit-overflow-scrolling:touch;}
-body{-webkit-overflow-scrolling:touch;}
-.wrap{padding:20px;display:flex;flex-direction:column;gap:14px;}
+:root{
+  --pos:#22C55E;--neg:#EF4444;--late:#F59E0B;--exc:#3B82F6;
+}
+body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.wrap{padding:20px;display:flex;flex-direction:column;gap:14px;max-width:1300px;margin:0 auto;}
 
 .hdr{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;}
-.hdr-l h1{font-size:22px;font-weight:700;}
-.hdr-l h1 span{color:var(--yellow);}
+.hdr-l h1{font-size:22px;font-weight:700;}.hdr-l h1 span{color:var(--yellow);}
 .hdr-l p{font-size:13px;color:var(--muted);margin-top:3px;}
 .hdr-r{display:flex;gap:7px;align-items:center;flex-wrap:wrap;}
 .demo-badge{background:var(--yellow);color:#000;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;}
@@ -62,7 +64,7 @@ table.mt{width:100%;border-collapse:collapse;}
 .mt td.c{text-align:center;}.mt td.r{text-align:right;}
 .mt tr:last-child td{border-bottom:none;}
 .mt tr:hover td{background:var(--card2);}
-.mt tr.clk{cursor:pointer;}.mt tr.clk:hover td{background:rgba(27,110,60,.06);}
+.mt tr.clk{cursor:pointer;}.mt tr.clk:hover td{background:rgba(36,160,90,.07);}
 .pct{font-weight:700;}.pct.hi{color:var(--pos);}.pct.md{color:var(--yellow);}.pct.lo{color:var(--neg);}
 .rate-bar{width:76px;height:6px;background:var(--card2);border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:8px;}
 .rate-fill{height:100%;border-radius:3px;}
@@ -77,11 +79,11 @@ table.mt{width:100%;border-collapse:collapse;}
 .empty{text-align:center;padding:40px;color:var(--muted);font-size:14px;}
 .foot-note{padding:11px 18px;font-size:12px;color:var(--muted);border-top:1px solid var(--border);}
 
-/* Modal */
-.mb-bg{position:fixed;inset:0;background:#000;z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;}
+.mb-bg{position:fixed;inset:0;background:#f0f2f5;z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;}
 .mb-bg.hide{display:none;}
-.mb-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;width:100%;max-width:660px;max-height:90vh;overflow-y:auto;box-shadow:var(--sh3);}
-.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+#stuModal{z-index:502;}
+.mb-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;width:100%;max-width:760px;max-height:92vh;overflow-y:auto;box-shadow:var(--sh3);}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;}
 .mh h3{font-size:16px;font-weight:700;}
 .mh-r{display:flex;gap:7px;align-items:center;}
 .mx{width:30px;height:30px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;}
@@ -143,25 +145,40 @@ table.mt{width:100%;border-collapse:collapse;}
 
 </div>
 
-<!-- Modal -->
-<div class="mb-bg hide" id="modal" onclick="if(event.target===this)closeMod()">
-  <div class="mb-box">
+<!-- Class Modal -->
+<div class="mb-bg hide" id="clsModal" onclick="if(event.target===this)closeClsMod()">
+  <div class="mb-box" style="max-width:760px">
     <div class="mh">
-      <h3 id="modTitle">出席記錄</h3>
+      <h3 id="clsModTitle">出席記錄</h3>
       <div class="mh-r">
-        <button class="mx" onclick="closeMod()">✕</button>
+        <button class="mx" onclick="closeClsMod()">✕</button>
       </div>
     </div>
-    <div id="modBody"></div>
+    <div id="clsModBody"></div>
+  </div>
+</div>
+
+<!-- Student Modal -->
+<div class="mb-bg hide" id="stuModal" onclick="if(event.target===this)closeStuMod()">
+  <div class="mb-box" style="max-width:660px">
+    <div class="mh">
+      <h3 id="stuModTitle">出席記錄</h3>
+      <div class="mh-r">
+        <button class="mx" onclick="closeStuMod()">✕</button>
+      </div>
+    </div>
+    <div id="stuModBody"></div>
   </div>
 </div>
 
 <div class="toast" id="toast"><span id="tIco"></span><span id="tMsg"></span></div>
 
 <script>
+// ── db.js 連結檢查 ────────────────────────────────────────────────
 // ⚠️ 此頁面數據由 db.js 控制，未連結時自動切換 DEMO 模式（數據不寫入）
 const DEMO_MODE = (typeof window.DB === 'undefined' && typeof window.dbReady === 'undefined');
 
+// ── Constants ─────────────────────────────────────────────────────
 const TODAY       = '2026-11-09';
 const UNCALLED    = ['2B', '3A'];
 const ABS_THRESH  = 2;
@@ -169,9 +186,11 @@ const LAT_THRESH  = 3;
 const MONTHS      = ['2026-10','2026-11'];
 const STATUS_LABEL= {P:'出席',A:'缺席',L:'遲到',E:'有事假'};
 
+// ── Seeded RNG ────────────────────────────────────────────────────
 let _s = 0xDEADBEEF;
 function rnd(){_s^=_s<<13;_s^=_s>>17;_s^=_s<<5;return(_s>>>0)/0xFFFFFFFF;}
 
+// ── Classes & Students ────────────────────────────────────────────
 const CLASSES=[
   {id:'1A',name:'中一 1A'},{id:'1B',name:'中一 1B'},
   {id:'2A',name:'中二 2A'},{id:'2B',name:'中二 2B'},
@@ -186,6 +205,7 @@ CLASSES.forEach(cls=>{
   }));
 });
 
+// ── School days ───────────────────────────────────────────────────
 function genSchoolDays(s,e){
   const d=new Date(s+'T00:00:00'),end=new Date(e+'T00:00:00'),r=[];
   while(d<=end){const w=d.getDay();if(w>0&&w<6)r.push(d.toISOString().slice(0,10));d.setDate(d.getDate()+1);}
@@ -193,6 +213,7 @@ function genSchoolDays(s,e){
 }
 const ALL_DAYS=genSchoolDays('2026-10-05','2026-11-09');
 
+// ── Attendance data ───────────────────────────────────────────────
 const ATT={};
 ALL_DAYS.forEach(date=>{
   ATT[date]={};
@@ -218,6 +239,7 @@ ALL_DAYS.forEach(date=>{
   });
 });
 
+// ── Stats functions ───────────────────────────────────────────────
 function dayStats(cid,date){
   const d=ATT[date]?.[cid];if(!d)return null;
   let P=0,A=0,L=0,E=0;
@@ -244,19 +266,17 @@ function stuMonthStats(sid,cid,month){
 function stuAllStats(sid,cid){
   const recs=stuRecs(sid,cid,ALL_DAYS);
   let P=0,A=0,L=0,E=0;
-  recs.forEach(r=>{if(r.st==='P')tP++;else if(r.st==='A')tA++;else if(r.st==='L')tL++;else tE++;});
+  recs.forEach(r=>{if(r.st==='P')P++;else if(r.st==='A')A++;else if(r.st==='L')L++;else E++;});
   return{P,A,L,E,recs};
 }
 function overLimitList(month){
   const list=[];
   CLASSES.forEach(cls=>STUDENTS[cls.id].forEach(stu=>{
     const ms=stuMonthStats(stu.id,cls.id,month);
-    const allRecs=stuRecs(stu.id,cls.id,ALL_DAYS);
-    let tA=0,tL=0;
-    allRecs.forEach(r=>{if(r.st==='A')tA++;else if(r.st==='L')tL++;});
+    const as=stuAllStats(stu.id,cls.id);
     if(ms.A>=ABS_THRESH||ms.L>=LAT_THRESH)
       list.push({sid:stu.id,cid:cls.id,name:stu.name,no:stu.no,
-        mA:ms.A,mL:ms.L,mP:ms.P,mE:ms.E,tA,tL,
+        mA:ms.A,mL:ms.L,mP:ms.P,mE:ms.E,tA:as.A,tL:as.L,
         absOvr:ms.A>=ABS_THRESH,latOvr:ms.L>=LAT_THRESH});
   }));
   return list.sort((a,b)=>(b.mA+b.mL)-(a.mA+a.mL));
@@ -272,6 +292,7 @@ function todayKPI(){
   return{P,A,L,E,tot,rate:tot?Math.round((P+L+E)/tot*100):0};
 }
 
+// ── Helpers ───────────────────────────────────────────────────────
 function fDate(d){
   const dt=new Date(d+'T00:00:00');
   return`${dt.getMonth()+1}/${dt.getDate()} (${'日一二三四五六'[dt.getDay()]})`;
@@ -282,10 +303,12 @@ function gCls(id){return CLASSES.find(c=>c.id===id);}
 function gStu(sid,cid){return STUDENTS[cid]?.find(s=>s.id===sid);}
 function fillBar(r){return`<div class="rate-bar"><div class="rate-fill" style="width:${r}%;background:${r>=90?'var(--pos)':r>=75?'var(--yellow)':'var(--neg)'}"></div></div>`;}
 
+// ── State ─────────────────────────────────────────────────────────
 let activeTab='cls';
 let filterMonth=document.getElementById('monthFilter').value;
 let filterClass='';
 
+// ── Render: Alert ─────────────────────────────────────────────────
 function renderAlert(){
   const el=document.getElementById('alertBan');
   if(!UNCALLED.length){
@@ -305,6 +328,7 @@ function renderAlert(){
   </div>`;
 }
 
+// ── Render: KPI ───────────────────────────────────────────────────
 function renderKPI(){
   const k=todayKPI();
   const ovl=overLimitList(filterMonth);
@@ -325,6 +349,7 @@ function renderKPI(){
   `;
 }
 
+// ── Render: 班別總覽 ───────────────────────────────────────────────
 function renderCls(){
   const days=ALL_DAYS.filter(d=>d.startsWith(filterMonth));
   const cls=filterClass?CLASSES.filter(c=>c.id===filterClass):CLASSES;
@@ -357,7 +382,7 @@ function renderCls(){
         <th class="c" style="color:#93C5FD">有事假</th>
         <th class="c">點名日數</th><th>出席率</th></tr></thead>
       <tbody>${rows}
-        <tr style="border-top:2px solid var(--border);font-weight:600;background:var(--card2)">
+        <tr style="border-top:2px solid var(--border);font-weight:600;background:rgba(30,45,66,.3)">
           <td>全部合計</td>
           <td class="c">${CLASSES.reduce((s,c)=>s+STUDENTS[c.id].length,0)}</td>
           <td class="c" style="color:var(--pos)">${tP}</td>
@@ -373,6 +398,7 @@ function renderCls(){
   </div>`;
 }
 
+// ── Render: 日出席率 ───────────────────────────────────────────────
 function renderDay(){
   const days=ALL_DAYS.filter(d=>d.startsWith(filterMonth));
   const cls=filterClass?CLASSES.filter(c=>c.id===filterClass):CLASSES;
@@ -409,6 +435,7 @@ function renderDay(){
   </div>`;
 }
 
+// ── Render: 月出席率 ───────────────────────────────────────────────
 function renderMon(){
   const cls=filterClass?CLASSES.filter(c=>c.id===filterClass):CLASSES;
   const mHds=MONTHS.map(m=>`<th class="c">${fMonth(m)}</th>`).join('');
@@ -442,6 +469,7 @@ function renderMon(){
   </div>`;
 }
 
+// ── Render: 超標名單 ───────────────────────────────────────────────
 function renderOvl(){
   const list=overLimitList(filterMonth);
   const filtered=filterClass?list.filter(s=>s.cid===filterClass):list;
@@ -481,7 +509,7 @@ function renderOvl(){
         <th>狀態</th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>
-    <div class="foot-note">💡 點擊學生行 → 查看逐日記錄</div>
+    <div class="foot-note">💡 點擊學生行 → 查看逐日記錄 — 數字與記錄完全對應，可逐筆核實</div>
   </div>`;
 }
 
@@ -489,14 +517,13 @@ function renderOvl(){
 function openClsModal(cid){
   const cls=gCls(cid);
   const days=ALL_DAYS.filter(d=>d.startsWith(filterMonth));
-  const rows=STUDENTS[cid].map((stu,i)=>{
+  const rows=STUDENTS[cid].map(stu=>{
     const recs=stuRecs(stu.id,cid,days);
     let P=0,A=0,L=0,E=0;
     recs.forEach(r=>{if(r.st==='P')P++;else if(r.st==='A')A++;else if(r.st==='L')L++;else E++;});
     const tot=P+A+L+E,rate=tot?Math.round((P+L+E)/tot*100):0;
     const ao=A>=ABS_THRESH,lo=L>=LAT_THRESH;
-    const rowBg=i%2===0?'var(--card)':'var(--card2)';
-    return`<tr style="background:${rowBg};cursor:pointer" onclick="openStuModal('${stu.id}','${cid}')">
+    return`<tr class="clk" onclick="closeClsMod();openStuModal('${stu.id}','${cid}')">
       <td style="color:var(--muted);font-size:12px">${stu.no}</td>
       <td style="font-weight:600">${stu.name}${ao?'<span class="ol ol-a" style="margin-left:4px">缺超</span>':''}${lo?'<span class="ol ol-l" style="margin-left:2px">遲超</span>':''}</td>
       <td class="c" style="color:var(--pos)">${P}</td>
@@ -506,8 +533,8 @@ function openClsModal(cid){
       <td class="c"><span class="pct ${rc(rate)}">${rate}%</span></td>
     </tr>`;
   }).join('');
-  document.getElementById('modTitle').textContent=`${cls.name} · ${fMonth(filterMonth)} 學生出席`;
-  document.getElementById('modBody').innerHTML=`
+  document.getElementById('clsModTitle').textContent=`${cls.name} · ${fMonth(filterMonth)} 學生出席`;
+  document.getElementById('clsModBody').innerHTML=`
     <div class="m-info">班別：<strong>${cls.name}</strong> &nbsp; 月份：<strong>${fMonth(filterMonth)}</strong> &nbsp; 學習日：<strong>${days.length} 天</strong></div>
     <div class="tbl-wrap"><table class="mt">
       <thead><tr><th>號</th><th>姓名</th>
@@ -519,7 +546,7 @@ function openClsModal(cid){
       <tbody>${rows}</tbody>
     </table></div>
     <div style="margin-top:10px;font-size:12px;color:var(--muted)">點擊學生查看逐日明細</div>`;
-  document.getElementById('modal').classList.remove('hide');
+  document.getElementById('clsModal').classList.remove('hide');
 }
 
 // ── Modal: Student detail ─────────────────────────────────────────
@@ -533,18 +560,17 @@ function openStuModal(sid,cid){
   let tP=0,tA=0,tL=0,tE=0;
   allRecs.forEach(r=>{if(r.st==='P')tP++;else if(r.st==='A')tA++;else if(r.st==='L')tL++;else tE++;});
   const mTot=mP+mA+mL+mE,mRate=mTot?Math.round((mP+mL+mE)/mTot*100):0;
-  const recRows=allRecs.slice().reverse().map((r,i)=>{
+  const recRows=allRecs.slice().reverse().map(r=>{
     const isMon=r.date.startsWith(filterMonth);
-    const rowBg=isMon?'rgba(36,160,90,.06)':(i%2===0?'var(--card)':'var(--card2)');
-    return`<tr style="background:${rowBg}">
+    return`<tr${isMon?' style="background:rgba(36,160,90,.04)"':''}>
       <td style="white-space:nowrap;font-family:monospace;font-size:13px;${isMon?'font-weight:600':''}">${r.date}</td>
       <td style="font-size:12px;color:var(--muted)">${fDate(r.date).match(/\(.+\)/)?.[0]||''}</td>
       <td class="c"><span class="sb sb-${r.st}">${STATUS_LABEL[r.st]}</span></td>
-      <td style="font-size:11px;color:${isMon?'var(--pos)':'transparent'}">${isMon?'● 本月':''}</td>
+      <td style="font-size:11px;color:${isMon?'var(--cg)':'transparent'}">${isMon?'● 本月':''}</td>
     </tr>`;
   }).join('');
-  document.getElementById('modTitle').textContent=`${stu.name} · 出席記錄核實`;
-  document.getElementById('modBody').innerHTML=`
+  document.getElementById('stuModTitle').textContent=`${stu.name} · 出席記錄核實`;
+  document.getElementById('stuModBody').innerHTML=`
     <div class="m-info">
       姓名：<strong>${stu.name}</strong> &nbsp; 班別：<strong>${cls.name}</strong> &nbsp; 學號：<strong>${stu.no}</strong>
     </div>
@@ -565,11 +591,13 @@ function openStuModal(sid,cid){
       <thead><tr><th>日期</th><th>星期</th><th class="c">狀態</th><th></th></tr></thead>
       <tbody>${recRows}</tbody>
     </table></div>`;
-  document.getElementById('modal').classList.remove('hide');
+  document.getElementById('stuModal').classList.remove('hide');
 }
 
-function closeMod(){document.getElementById('modal').classList.add('hide');}
+function closeClsMod(){document.getElementById('clsModal').classList.add('hide');}
+function closeStuMod(){document.getElementById('stuModal').classList.add('hide');}
 
+// ── Export Excel ──────────────────────────────────────────────────
 function doExport(){
   if(typeof XLSX==='undefined'){doCSV();return;}
   const wb=XLSX.utils.book_new();
@@ -607,6 +635,7 @@ function doCSV(){
   toast('📥','CSV 已匯出（XLSX 未載入，改以 CSV 格式）');
 }
 
+// ── Tab switch ────────────────────────────────────────────────────
 function switchTab(t){
   activeTab=t;
   ['cls','day','mon','ovl'].forEach(x=>{
@@ -627,6 +656,7 @@ function onFilter(){
   renderKPI();renderPane(activeTab);
 }
 
+// ── Toast ─────────────────────────────────────────────────────────
 function toast(ico,msg){
   const el=document.getElementById('toast');
   document.getElementById('tIco').textContent=ico;
@@ -635,6 +665,7 @@ function toast(ico,msg){
   el._t=setTimeout(()=>el.classList.remove('on'),3800);
 }
 
+// ── Init ──────────────────────────────────────────────────────────
 (function init(){
   const t0=performance.now();
   document.getElementById('demoBadge').style.display=DEMO_MODE?'inline-block':'none';
