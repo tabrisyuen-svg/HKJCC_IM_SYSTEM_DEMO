@@ -1,9 +1,10 @@
 /* ═══════════════════════════════════════
-   CNCS · theme.css · v4.1
+   CNCS · theme.css · v4.2
    Dual Mode — macOS Light Auto + Mojave Classic Dark
    Light default + data-theme="dark/light" + prefers-color-scheme
    ⚠ Breaking: --cy is now Yellow (#FFCC00); Orange is --co (#FF9500)
    v4.1: Dark mode — deeper layers + Teal accent (#2CC4B0)
+   v4.2: Semantic tokens — attendance status / alert / chip / kpi
    ═══════════════════════════════════════ */
 
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
@@ -74,6 +75,33 @@
 
   /* ── Layout ── */
   --bh:58px;--sw:220px;
+
+  /* ── v4.2: Semantic — Attendance Status — Light ── */
+  --st-p-bg:rgba(52,199,89,.12);   --st-p-c:#15803D;
+  --st-a-bg:rgba(255,59,48,.12);   --st-a-c:#B91C1C;
+  --st-l-bg:rgba(245,158,11,.12);  --st-l-c:#92400E;
+  --st-e-bg:rgba(0,122,255,.12);   --st-e-c:#1D4ED8;
+
+  /* ── v4.2: Semantic — Alert Banner — Light ── */
+  --warn-bg:rgba(239,68,68,.07);   --warn-bd:rgba(239,68,68,.25);   --warn-c:#B91C1C;
+  --ok-bg:rgba(34,197,94,.07);     --ok-bd:rgba(34,197,94,.20);     --ok-c:#15803D;
+
+  /* ── v4.2: Semantic — Chip — Light ── */
+  --chip-r-bg:rgba(255,59,48,.10); --chip-r-bd:rgba(255,59,48,.25); --chip-r-c:#B91C1C;
+  --chip-g-bg:rgba(52,199,89,.10); --chip-g-bd:rgba(52,199,89,.25); --chip-g-c:#15803D;
+
+  /* ── v4.2: Semantic — Override Label — Light ── */
+  --ol-a-bg:rgba(255,59,48,.12);   --ol-a-c:#B91C1C;
+  --ol-l-bg:rgba(245,158,11,.12);  --ol-l-c:#92400E;
+
+  /* ── v4.2: Semantic — KPI / Rate — Light ── */
+  --pos:#16A34A;
+  --neg:#DC2626;
+  --late:#D97706;
+  --kpi-b:#1D4ED8;
+
+  /* ── v4.2: Semantic — Verify Note — Light ── */
+  --verify-bg:rgba(27,110,60,.06); --verify-bd:rgba(27,110,60,.18); --verify-c:#15803D;
 }
 
 /* ═══════════════════════════════════════
@@ -83,9 +111,7 @@
 @media(prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
-    /* ── Teal accent ── */
     --green:#2CC4B0;--gl:#3DD4C0;
-    /* ── Deeper layer stack ── */
     --dark:#161616;
     --bar:rgba(24,24,24,.85);
     --card:#242424;
@@ -94,16 +120,13 @@
     --border:rgba(255,255,255,.12);
     --text:#EAEAEA;
     --muted:rgba(255,255,255,.52);
-    /* ── System Colours — Dark ── */
     --cg:#30D158;--cb:#0A84FF;--cy:#FFD60A;
     --cr:#FF453A;--co:#FF9F0A;--cp:#BF5AF2;
     --ct:#64D2FF;--ci:#5E5CE6;--cgray:#98989D;
-    /* ── Shadows — Dark ── */
     --sh1:0 1px 4px rgba(0,0,0,.40),inset 0 .5px 0 rgba(255,255,255,.06);
     --sh2:0 4px 14px rgba(0,0,0,.50),0 1px 4px rgba(0,0,0,.30);
     --sh3:0 12px 32px rgba(0,0,0,.60),0 4px 10px rgba(0,0,0,.35);
     --vibrancy:blur(18px) saturate(160%);
-    /* ── Icon Tints — Dark (teal replaces green) ── */
     --mi-g:rgba(44,196,176,.15);
     --mi-b:rgba(10,132,255,.15);
     --mi-y:rgba(255,214,10,.12);
@@ -114,7 +137,6 @@
     --mi-em:rgba(44,196,176,.13);
     --mi-am:rgba(255,159,10,.12);
     --mi-rp:rgba(110,108,243,.13);
-    /* ── Accent & State Tokens — Teal ── */
     --accent-tint:rgba(44,196,176,.14);
     --accent-tint-b:rgba(44,196,176,.28);
     --accent-chip:rgba(44,196,176,.14);
@@ -124,6 +146,33 @@
     --surface-hover:rgba(255,255,255,.07);
     --border-hover:rgba(44,196,176,.30);
     --scroll-t:rgba(255,255,255,.18);
+
+    /* ── v4.2: Semantic — Attendance Status — Dark ── */
+    --st-p-bg:rgba(74,222,128,.12);  --st-p-c:#4ADE80;
+    --st-a-bg:rgba(252,165,165,.12); --st-a-c:#FCA5A5;
+    --st-l-bg:rgba(253,230,138,.12); --st-l-c:#FDE68A;
+    --st-e-bg:rgba(147,197,253,.12); --st-e-c:#93C5FD;
+
+    /* ── v4.2: Semantic — Alert Banner — Dark ── */
+    --warn-bg:rgba(239,68,68,.07);   --warn-bd:rgba(239,68,68,.25);   --warn-c:#FCA5A5;
+    --ok-bg:rgba(34,197,94,.07);     --ok-bd:rgba(34,197,94,.20);     --ok-c:#86EFAC;
+
+    /* ── v4.2: Semantic — Chip — Dark ── */
+    --chip-r-bg:rgba(239,68,68,.15); --chip-r-bd:rgba(239,68,68,.30); --chip-r-c:#FCA5A5;
+    --chip-g-bg:rgba(34,197,94,.12); --chip-g-bd:rgba(34,197,94,.25); --chip-g-c:#86EFAC;
+
+    /* ── v4.2: Semantic — Override Label — Dark ── */
+    --ol-a-bg:rgba(239,68,68,.15);   --ol-a-c:#FCA5A5;
+    --ol-l-bg:rgba(245,158,11,.15);  --ol-l-c:#FDE68A;
+
+    /* ── v4.2: Semantic — KPI / Rate — Dark ── */
+    --pos:#22C55E;
+    --neg:#EF4444;
+    --late:#F59E0B;
+    --kpi-b:#93C5FD;
+
+    /* ── v4.2: Semantic — Verify Note — Dark ── */
+    --verify-bg:rgba(44,196,176,.05); --verify-bd:rgba(44,196,176,.15); --verify-c:#86EFAC;
   }
 }
 
@@ -165,6 +214,33 @@
   --surface-hover:rgba(255,255,255,.07);
   --border-hover:rgba(44,196,176,.30);
   --scroll-t:rgba(255,255,255,.18);
+
+  /* ── v4.2: Semantic — Attendance Status — Dark ── */
+  --st-p-bg:rgba(74,222,128,.12);  --st-p-c:#4ADE80;
+  --st-a-bg:rgba(252,165,165,.12); --st-a-c:#FCA5A5;
+  --st-l-bg:rgba(253,230,138,.12); --st-l-c:#FDE68A;
+  --st-e-bg:rgba(147,197,253,.12); --st-e-c:#93C5FD;
+
+  /* ── v4.2: Semantic — Alert Banner — Dark ── */
+  --warn-bg:rgba(239,68,68,.07);   --warn-bd:rgba(239,68,68,.25);   --warn-c:#FCA5A5;
+  --ok-bg:rgba(34,197,94,.07);     --ok-bd:rgba(34,197,94,.20);     --ok-c:#86EFAC;
+
+  /* ── v4.2: Semantic — Chip — Dark ── */
+  --chip-r-bg:rgba(239,68,68,.15); --chip-r-bd:rgba(239,68,68,.30); --chip-r-c:#FCA5A5;
+  --chip-g-bg:rgba(34,197,94,.12); --chip-g-bd:rgba(34,197,94,.25); --chip-g-c:#86EFAC;
+
+  /* ── v4.2: Semantic — Override Label — Dark ── */
+  --ol-a-bg:rgba(239,68,68,.15);   --ol-a-c:#FCA5A5;
+  --ol-l-bg:rgba(245,158,11,.15);  --ol-l-c:#FDE68A;
+
+  /* ── v4.2: Semantic — KPI / Rate — Dark ── */
+  --pos:#22C55E;
+  --neg:#EF4444;
+  --late:#F59E0B;
+  --kpi-b:#93C5FD;
+
+  /* ── v4.2: Semantic — Verify Note — Dark ── */
+  --verify-bg:rgba(44,196,176,.05); --verify-bd:rgba(44,196,176,.15); --verify-c:#86EFAC;
 }
 
 /* ── Manual: Force Light ── */
@@ -205,6 +281,33 @@
   --surface-hover:rgba(0,0,0,.05);
   --border-hover:rgba(27,110,60,.30);
   --scroll-t:rgba(0,0,0,.15);
+
+  /* ── v4.2: Semantic — Attendance Status — Light ── */
+  --st-p-bg:rgba(52,199,89,.12);   --st-p-c:#15803D;
+  --st-a-bg:rgba(255,59,48,.12);   --st-a-c:#B91C1C;
+  --st-l-bg:rgba(245,158,11,.12);  --st-l-c:#92400E;
+  --st-e-bg:rgba(0,122,255,.12);   --st-e-c:#1D4ED8;
+
+  /* ── v4.2: Semantic — Alert Banner — Light ── */
+  --warn-bg:rgba(239,68,68,.07);   --warn-bd:rgba(239,68,68,.25);   --warn-c:#B91C1C;
+  --ok-bg:rgba(34,197,94,.07);     --ok-bd:rgba(34,197,94,.20);     --ok-c:#15803D;
+
+  /* ── v4.2: Semantic — Chip — Light ── */
+  --chip-r-bg:rgba(255,59,48,.10); --chip-r-bd:rgba(255,59,48,.25); --chip-r-c:#B91C1C;
+  --chip-g-bg:rgba(52,199,89,.10); --chip-g-bd:rgba(52,199,89,.25); --chip-g-c:#15803D;
+
+  /* ── v4.2: Semantic — Override Label — Light ── */
+  --ol-a-bg:rgba(255,59,48,.12);   --ol-a-c:#B91C1C;
+  --ol-l-bg:rgba(245,158,11,.12);  --ol-l-c:#92400E;
+
+  /* ── v4.2: Semantic — KPI / Rate — Light ── */
+  --pos:#16A34A;
+  --neg:#DC2626;
+  --late:#D97706;
+  --kpi-b:#1D4ED8;
+
+  /* ── v4.2: Semantic — Verify Note — Light ── */
+  --verify-bg:rgba(27,110,60,.06); --verify-bd:rgba(27,110,60,.18); --verify-c:#15803D;
 }
 
 /* ── Base ── */
@@ -604,3 +707,52 @@ body{
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616}}
 [data-theme="dark"]{--bg:#161616}
 [data-theme="light"]{--bg:#ECECEC}
+
+/* ══════════════════════════════════════
+   v4.2 — Shared Semantic Classes
+   用於 D-03 及所有需要出席狀態 / 提示欄的頁面
+   ══════════════════════════════════════ */
+
+/* ── Attendance Status Badge ── */
+.sb{display:inline-flex;padding:3px 8px;border-radius:var(--rp);font-size:12px;font-weight:700;}
+.sb-P{background:var(--st-p-bg);color:var(--st-p-c);}
+.sb-A{background:var(--st-a-bg);color:var(--st-a-c);}
+.sb-L{background:var(--st-l-bg);color:var(--st-l-c);}
+.sb-E{background:var(--st-e-bg);color:var(--st-e-c);}
+
+/* ── Alert Banner ── */
+.alrt-ban{border-radius:10px;padding:12px 16px;display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;}
+.alrt-ban.warn{background:var(--warn-bg);border:1px solid var(--warn-bd);}
+.alrt-ban.ok  {background:var(--ok-bg);  border:1px solid var(--ok-bd);}
+.alrt-ico{font-size:17px;flex-shrink:0;margin-top:1px;}
+.alrt-body{flex:1;}
+.alrt-title{font-size:14px;font-weight:700;margin-bottom:6px;}
+.alrt-ban.warn .alrt-title{color:var(--warn-c);}
+.alrt-ban.ok   .alrt-title{color:var(--ok-c);}
+.alrt-chips{display:flex;gap:5px;flex-wrap:wrap;}
+
+/* ── Chips ── */
+.chip{padding:4px 11px;border-radius:var(--rp);font-size:12px;font-weight:600;}
+.chip-r{background:var(--chip-r-bg);border:1px solid var(--chip-r-bd);color:var(--chip-r-c);}
+.chip-g{background:var(--chip-g-bg);border:1px solid var(--chip-g-bd);color:var(--chip-g-c);}
+
+/* ── Override Label ── */
+.ol{display:inline-flex;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:700;margin-left:4px;}
+.ol-a{background:var(--ol-a-bg);color:var(--ol-a-c);}
+.ol-l{background:var(--ol-l-bg);color:var(--ol-l-c);}
+
+/* ── KPI Rate Colour ── */
+.pct.hi{color:var(--pos);}
+.pct.md{color:var(--late);}
+.pct.lo{color:var(--neg);}
+.kpi-val.g{color:var(--pos);}
+.kpi-val.r{color:var(--neg);}
+.kpi-val.y{color:var(--late);}
+.kpi-val.b{color:var(--kpi-b);}
+
+/* ── Verify Note ── */
+.verify-note{
+  background:var(--verify-bg);border:1px solid var(--verify-bd);
+  border-radius:7px;padding:10px 14px;font-size:12px;color:var(--verify-c);
+  margin-bottom:12px;
+}
