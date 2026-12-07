@@ -259,6 +259,32 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dar
   .sbtn:active{transform:scale(.97);}
 }
 
+/* ══════════════════════════════════════════════
+   手機捲動修正
+   · theme.css 可能有全域 overflow:hidden / height:100%
+   · 桌面版 @media(min-width:769px) 亦有 overflow:hidden
+   · 此區塊於手機強制解鎖捲動
+══════════════════════════════════════════════ */
+@media(max-width:768px){
+  html,body{
+    height:auto !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+    -webkit-overflow-scrolling:touch;
+  }
+  .views-area,
+  #view-individual,
+  #view-class,
+  #view-grade,
+  .sgrid,
+  .ppanel.mob-show,
+  .tc-wrap{
+    height:auto !important;
+    overflow:visible !important;
+    min-height:0;
+  }
+}
+
 ::-webkit-scrollbar{width:4px;height:4px;}
 ::-webkit-scrollbar-thumb{background:var(--border,#e5e5ea);border-radius:2px;}
 </style>
