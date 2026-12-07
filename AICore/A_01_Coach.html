@@ -38,19 +38,21 @@ body{
   overflow-x:hidden;
 }
 
-/* ── HEADER ── */
+/* ══ HEADER ══ */
 #stickyHdr{
   position:sticky;top:0;z-index:200;
   background:var(--bg2);
   border-bottom:1px solid var(--border);
+}
+
+.hdr-top{
+  display:flex;align-items:center;justify-content:space-between;
   padding:10px 20px;
 }
-.hdr-inner{display:flex;align-items:center;justify-content:space-between}
 .hdr-logo{display:flex;align-items:center;gap:10px}
 .hdr-logo-icon{
   width:36px;height:36px;
-  background:var(--accent);
-  border-radius:8px;
+  background:var(--accent);border-radius:8px;
   display:flex;align-items:center;justify-content:center;
   font-size:18px;
 }
@@ -63,13 +65,48 @@ body{
 }
 .hdr-demo::before{content:'●';font-size:8px}
 
-/* ── LAYOUT ── */
+/* ══ CATEGORY TAB BAR ══ */
+#catBar{
+  display:flex;align-items:center;
+  padding:0 16px 10px;
+  gap:6px;
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+#catBar::-webkit-scrollbar{display:none}
+
+.cat-btn{
+  display:flex;align-items:center;gap:6px;
+  padding:7px 14px;
+  background:transparent;
+  color:var(--text-dim);
+  border:1px solid transparent;
+  border-radius:20px;
+  font-size:13px;
+  font-family:inherit;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:all .15s;
+}
+.cat-btn:hover{
+  background:var(--card-hover);
+  color:var(--text);
+  border-color:var(--border);
+}
+.cat-btn.active{
+  background:var(--accent);
+  color:#fff;
+  border-color:var(--accent);
+}
+.cat-btn .cat-icon{font-size:14px}
+
+/* ══ LAYOUT ══ */
 #layout{display:flex;min-height:calc(100vh - var(--hdr-h))}
 
-/* ── SIDEBAR ── */
+/* ══ SIDEBAR ══ */
 #sidebar{
-  width:var(--sidebar-w);
-  min-width:var(--sidebar-w);
+  width:var(--sidebar-w);min-width:var(--sidebar-w);
   background:var(--bg2);
   border-right:1px solid var(--border);
   overflow-y:auto;
@@ -79,8 +116,7 @@ body{
   padding:8px 0;
 }
 .tpl-card{
-  padding:12px 14px;
-  cursor:pointer;
+  padding:12px 14px;cursor:pointer;
   border-bottom:1px solid var(--border);
   transition:background .15s;
   border-left:3px solid transparent;
@@ -90,11 +126,7 @@ body{
 .tpl-card-top{display:flex;align-items:flex-start;gap:8px;margin-bottom:5px}
 .tpl-icon{font-size:18px;line-height:1.2;min-width:22px}
 .tpl-name{font-size:13px;font-weight:600;line-height:1.3}
-.tpl-desc{
-  font-size:11px;color:var(--text-dim);
-  line-height:1.4;margin-bottom:7px;
-  padding-left:30px;
-}
+.tpl-desc{font-size:11px;color:var(--text-dim);line-height:1.4;margin-bottom:7px;padding-left:30px}
 .tpl-tags{display:flex;gap:5px;padding-left:30px;flex-wrap:wrap}
 .tag{
   font-size:10px;padding:2px 7px;
@@ -102,7 +134,7 @@ body{
   border-radius:4px;border:1px solid var(--accent);
 }
 
-/* ── MAIN ── */
+/* ══ MAIN ══ */
 #mainWrap{flex:1;padding:20px;overflow-y:auto}
 #mainArea,#welcome,#obox{
   scroll-margin-top:calc(var(--hdr-h) + 8px);
@@ -142,10 +174,7 @@ body{
   padding:22px 24px;
   display:flex;flex-direction:column;gap:18px;
 }
-.field-label{
-  font-size:13px;font-weight:600;
-  margin-bottom:7px;
-}
+.field-label{font-size:13px;font-weight:600;margin-bottom:7px}
 .field-label .req{color:#f06;margin-left:3px}
 
 input[type=text],textarea,select{
@@ -153,10 +182,8 @@ input[type=text],textarea,select{
   background:var(--input-bg);
   border:1px solid var(--border);
   border-radius:7px;
-  color:var(--text);
-  font-size:13px;
-  padding:10px 14px;
-  outline:none;
+  color:var(--text);font-size:13px;
+  padding:10px 14px;outline:none;
   transition:border-color .15s;
   font-family:inherit;
 }
@@ -165,9 +192,7 @@ textarea{resize:vertical;min-height:95px;line-height:1.6}
 select{
   appearance:none;cursor:pointer;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238888aa' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;
-  background-position:right 13px center;
-  padding-right:36px;
+  background-repeat:no-repeat;background-position:right 13px center;padding-right:36px;
 }
 select option{background:var(--bg2)}
 ::placeholder{color:var(--text-dim);opacity:.65}
@@ -176,11 +201,12 @@ select option{background:var(--bg2)}
 .btn-row{display:flex;gap:10px;margin-top:4px}
 #btnGen{
   flex:1;padding:13px;
-  background:var(--accent);
-  color:#fff;font-size:14px;font-weight:700;
+  background:var(--accent);color:#fff;
+  font-size:14px;font-weight:700;
   border:none;border-radius:8px;cursor:pointer;
   display:flex;align-items:center;justify-content:center;gap:7px;
   transition:background .15s,transform .1s;
+  font-family:inherit;
 }
 #btnGen:hover{background:var(--accent2)}
 #btnGen:active{transform:scale(.98)}
@@ -200,27 +226,23 @@ select option{background:var(--bg2)}
   background:var(--card-bg);
   border:1px solid var(--border);
   border-radius:var(--radius);
-  padding:20px 22px;
-  display:none;
+  padding:20px 22px;display:none;
 }
 #obox h3{
   font-size:13px;font-weight:700;
-  color:var(--accent2);
-  margin-bottom:12px;
+  color:var(--accent2);margin-bottom:12px;
   display:flex;align-items:center;gap:6px;
 }
 #oContent{
   font-size:13px;line-height:1.8;
-  white-space:pre-wrap;word-break:break-word;
-  color:var(--text);
+  white-space:pre-wrap;word-break:break-word;color:var(--text);
 }
 .o-actions{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
 .o-btn{
   padding:7px 14px;font-size:12px;
   background:var(--bg3);color:var(--text);
   border:1px solid var(--border);border-radius:6px;
-  cursor:pointer;transition:background .15s;
-  font-family:inherit;
+  cursor:pointer;transition:background .15s;font-family:inherit;
 }
 .o-btn:hover{background:var(--card-hover)}
 
@@ -228,7 +250,7 @@ select option{background:var(--bg2)}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .err-shake{animation:shake .25s ease}
 
-/* ── MOBILE ── */
+/* ══ MOBILE ══ */
 @media(max-width:768px){
   #layout{flex-direction:column}
   #sidebar{
@@ -236,8 +258,7 @@ select option{background:var(--bg2)}
     width:100%;height:auto;
     overflow-x:auto;overflow-y:hidden;
     display:flex;flex-direction:row;
-    padding:0;border-right:none;
-    border-bottom:1px solid var(--border);
+    padding:0;border-right:none;border-bottom:1px solid var(--border);
   }
   .tpl-card{
     min-width:130px;max-width:160px;
@@ -251,6 +272,8 @@ select option{background:var(--bg2)}
   #formBox{padding:14px 16px}
   .btn-row{flex-direction:column}
   #btnClear{text-align:center}
+  .cat-btn span.cat-label{display:none} /* 手機只顯示 icon */
+  .cat-btn{padding:7px 10px}
 }
 </style>
 </head>
@@ -258,7 +281,8 @@ select option{background:var(--bg2)}
 
 <!-- ══ HEADER ══ -->
 <header id="stickyHdr">
-  <div class="hdr-inner">
+  <!-- 頂行：Logo + Demo -->
+  <div class="hdr-top">
     <div class="hdr-logo">
       <div class="hdr-logo-icon">🏫</div>
       <div class="hdr-titles">
@@ -267,6 +291,28 @@ select option{background:var(--bg2)}
       </div>
     </div>
     <div class="hdr-demo">DEMO 模式</div>
+  </div>
+
+  <!-- 分類 Tab Bar -->
+  <div id="catBar">
+    <button class="cat-btn active" data-cat="home-school" onclick="selCat(this)">
+      <span class="cat-icon">📋</span><span class="cat-label">家校通訊</span>
+    </button>
+    <button class="cat-btn" data-cat="meeting" onclick="selCat(this)">
+      <span class="cat-icon">📁</span><span class="cat-label">會議記錄</span>
+    </button>
+    <button class="cat-btn" data-cat="student-report" onclick="selCat(this)">
+      <span class="cat-icon">📊</span><span class="cat-label">學生報告</span>
+    </button>
+    <button class="cat-btn" data-cat="notice" onclick="selCat(this)">
+      <span class="cat-icon">📢</span><span class="cat-label">學校通告</span>
+    </button>
+    <button class="cat-btn" data-cat="analysis" onclick="selCat(this)">
+      <span class="cat-icon">🔍</span><span class="cat-label">教學分析</span>
+    </button>
+    <button class="cat-btn" data-cat="other" onclick="selCat(this)">
+      <span class="cat-icon">🔥</span><span class="cat-label">其他文書</span>
+    </button>
   </div>
 </header>
 
@@ -279,14 +325,12 @@ select option{background:var(--bg2)}
   <!-- MAIN -->
   <main id="mainWrap">
 
-    <!-- Welcome -->
     <div id="welcome">
       <div class="w-icon">✨</div>
       <h2>選擇左方範本開始</h2>
       <p>選擇一個範本，填寫相關資料，即可生成專業的 AI 提示詞</p>
     </div>
 
-    <!-- Template area -->
     <div id="mainArea" style="display:none">
       <div id="tplHdr">
         <div id="tplHdrIcon"></div>
@@ -298,7 +342,6 @@ select option{background:var(--bg2)}
       </div>
       <div id="formBox"></div>
 
-      <!-- Output -->
       <div id="obox">
         <h3>✦ 生成的提示詞</h3>
         <div id="oContent"></div>
@@ -314,23 +357,21 @@ select option{background:var(--bg2)}
 
 <script>
 /* ══════════════════════════════════════════
-   DATA
+   DATA  (cat 對應 catBar data-cat)
 ══════════════════════════════════════════ */
 const TEMPLATES = [
+  /* ── 家校通訊 ── */
   {
-    id:'general', icon:'📋',
+    id:'general', icon:'📋', cat:'home-school',
     name:'家長一般聯絡信',
     desc:'通知學生在校學習、生活或行為情況',
     tags:['家校'],
     fields:[
-      {id:'student', label:'學生姓名及班別', type:'text',
-       placeholder:'例：張志明・2D班', required:true},
-      {id:'content', label:'通知內容', type:'textarea',
-       placeholder:'描述需要通知家長的事項…', required:true},
-      {id:'tone',    label:'語氣', type:'select',
-       options:['正式嚴肅','親切友好','溫和關心'], required:true}
+      {id:'student',label:'學生姓名及班別',type:'text',placeholder:'例：張志明・2D班',required:true},
+      {id:'content',label:'通知內容',type:'textarea',placeholder:'描述需要通知家長的事項…',required:true},
+      {id:'tone',label:'語氣',type:'select',options:['正式嚴肅','親切友好','溫和關心'],required:true}
     ],
-    prompt: v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封給家長的一般聯絡信。
+    prompt:v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封給家長的一般聯絡信。
 學生：${v.student}
 通知內容：${v.content}
 
@@ -341,19 +382,16 @@ const TEMPLATES = [
 - 繁體中文，約 200 字`
   },
   {
-    id:'homework', icon:'📝',
+    id:'homework', icon:'📝', cat:'home-school',
     name:'功課未完成通知',
     desc:'提醒家長學生欠交或未能按時完成功課',
     tags:['家校'],
     fields:[
-      {id:'student', label:'學生姓名及班別', type:'text',
-       placeholder:'例：張志明・2D班', required:true},
-      {id:'detail',  label:'欠交功課詳情', type:'textarea',
-       placeholder:'描述欠交的科目、次數、日期…', required:true},
-      {id:'tone',    label:'語氣', type:'select',
-       options:['正式嚴肅','親切友好','溫和關心'], required:true}
+      {id:'student',label:'學生姓名及班別',type:'text',placeholder:'例：張志明・2D班',required:true},
+      {id:'detail',label:'欠交功課詳情',type:'textarea',placeholder:'描述欠交的科目、次數、日期…',required:true},
+      {id:'tone',label:'語氣',type:'select',options:['正式嚴肅','親切友好','溫和關心'],required:true}
     ],
-    prompt: v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封功課未完成通知信給家長。
+    prompt:v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封功課未完成通知信給家長。
 學生：${v.student}
 欠交功課詳情：${v.detail}
 
@@ -364,19 +402,16 @@ const TEMPLATES = [
 - 繁體中文，約 200 字`
   },
   {
-    id:'attendance', icon:'📅',
+    id:'attendance', icon:'📅', cat:'home-school',
     name:'出席率關注信',
     desc:'通知家長學生出席率偏低需要正視',
     tags:['家校'],
     fields:[
-      {id:'student', label:'學生姓名及班別', type:'text',
-       placeholder:'例：張志明・2D班', required:true},
-      {id:'detail',  label:'出席率詳情', type:'textarea',
-       placeholder:'描述缺席次數、日期、影響…', required:true},
-      {id:'tone',    label:'語氣', type:'select',
-       options:['正式嚴肅','親切友好','溫和關心'], required:true}
+      {id:'student',label:'學生姓名及班別',type:'text',placeholder:'例：張志明・2D班',required:true},
+      {id:'detail',label:'出席率詳情',type:'textarea',placeholder:'描述缺席次數、日期、影響…',required:true},
+      {id:'tone',label:'語氣',type:'select',options:['正式嚴肅','親切友好','溫和關心'],required:true}
     ],
-    prompt: v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封出席率關注信給家長。
+    prompt:v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封出席率關注信給家長。
 學生：${v.student}
 出席率詳情：${v.detail}
 
@@ -387,23 +422,18 @@ const TEMPLATES = [
 - 繁體中文，約 200 字`
   },
   {
-    id:'behaviour', icon:'💛',
+    id:'behaviour', icon:'💛', cat:'home-school',
     name:'學生行為跟進信',
     desc:'就學生在校行為問題聯絡家長協力解決',
     tags:['家校'],
     fields:[
-      {id:'student',  label:'學生姓名及班別', type:'text',
-       placeholder:'例：張志明・2D班', required:true},
-      {id:'incident', label:'事件描述', type:'textarea',
-       placeholder:'描述事件的情況、時間及涉及人員…', required:true},
-      {id:'action',   label:'學校已採取的措施', type:'text',
-       placeholder:'例：已與學生進行輔導面談、給予口頭警告', required:true},
-      {id:'request',  label:'希望家長配合事項', type:'text',
-       placeholder:'例：在家與孩子討論行為後果、安排約見', required:true},
-      {id:'tone',     label:'語氣', type:'select',
-       options:['正式嚴肅','親切友好','溫和關心'], required:true}
+      {id:'student',label:'學生姓名及班別',type:'text',placeholder:'例：張志明・2D班',required:true},
+      {id:'incident',label:'事件描述',type:'textarea',placeholder:'描述事件的情況、時間及涉及人員…',required:true},
+      {id:'action',label:'學校已採取的措施',type:'text',placeholder:'例：已與學生進行輔導面談、給予口頭警告',required:true},
+      {id:'request',label:'希望家長配合事項',type:'text',placeholder:'例：在家與孩子討論行為後果、安排約見',required:true},
+      {id:'tone',label:'語氣',type:'select',options:['正式嚴肅','親切友好','溫和關心'],required:true}
     ],
-    prompt: v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封學生行為跟進信給家長。
+    prompt:v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封學生行為跟進信給家長。
 學生：${v.student}
 事件描述：${v.incident}
 學校已採取的措施：${v.action}
@@ -417,21 +447,17 @@ const TEMPLATES = [
 - 繁體中文，約 250 字`
   },
   {
-    id:'meeting', icon:'👥',
+    id:'meeting', icon:'👥', cat:'home-school',
     name:'家長會邀請信',
     desc:'邀請家長出席家長教師聯歡會或個別面談',
     tags:['家校'],
     fields:[
-      {id:'student',  label:'學生姓名及班別', type:'text',
-       placeholder:'例：張志明・2D班', required:true},
-      {id:'datetime', label:'會議日期及時間', type:'text',
-       placeholder:'例：2026年12月15日（一）下午2時', required:true},
-      {id:'purpose',  label:'會議目的', type:'textarea',
-       placeholder:'描述會議的主要目的或議題…', required:true},
-      {id:'tone',     label:'語氣', type:'select',
-       options:['正式嚴肅','親切友好','溫和關心'], required:true}
+      {id:'student',label:'學生姓名及班別',type:'text',placeholder:'例：張志明・2D班',required:true},
+      {id:'datetime',label:'會議日期及時間',type:'text',placeholder:'例：2026年12月15日（一）下午2時',required:true},
+      {id:'purpose',label:'會議目的',type:'textarea',placeholder:'描述會議的主要目的或議題…',required:true},
+      {id:'tone',label:'語氣',type:'select',options:['正式嚴肅','親切友好','溫和關心'],required:true}
     ],
-    prompt: v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封家長會邀請信。
+    prompt:v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封家長會邀請信。
 學生：${v.student}
 會議日期及時間：${v.datetime}
 會議目的：${v.purpose}
@@ -443,19 +469,16 @@ const TEMPLATES = [
 - 繁體中文，約 200 字`
   },
   {
-    id:'praise', icon:'⭐',
+    id:'praise', icon:'⭐', cat:'home-school',
     name:'學生表現嘉許信',
     desc:'向家長表揚學生的優秀表現或顯著進步',
     tags:['家校'],
     fields:[
-      {id:'student',     label:'學生姓名及班別', type:'text',
-       placeholder:'例：張志明・2D班', required:true},
-      {id:'achievement', label:'表現詳情', type:'textarea',
-       placeholder:'描述學生的優秀表現或進步…', required:true},
-      {id:'tone',        label:'語氣', type:'select',
-       options:['正式嚴肅','親切友好','溫和關心'], required:true}
+      {id:'student',label:'學生姓名及班別',type:'text',placeholder:'例：張志明・2D班',required:true},
+      {id:'achievement',label:'表現詳情',type:'textarea',placeholder:'描述學生的優秀表現或進步…',required:true},
+      {id:'tone',label:'語氣',type:'select',options:['正式嚴肅','親切友好','溫和關心'],required:true}
     ],
-    prompt: v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封給家長的學生表現嘉許信。
+    prompt:v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封給家長的學生表現嘉許信。
 學生：${v.student}
 表現詳情：${v.achievement}
 
@@ -465,6 +488,126 @@ const TEMPLATES = [
 - 請家長一同鼓勵孩子繼續努力
 - 溫暖正面的語氣
 - 繁體中文，約 200 字`
+  },
+
+  /* ── 會議記錄 ── */
+  {
+    id:'meeting-minutes', icon:'📁', cat:'meeting',
+    name:'會議記錄草稿',
+    desc:'根據會議要點生成正式會議記錄',
+    tags:['會議'],
+    fields:[
+      {id:'title',label:'會議名稱',type:'text',placeholder:'例：2026年度第一次教務會議',required:true},
+      {id:'datetime',label:'日期及時間',type:'text',placeholder:'例：2026年12月10日 下午3時',required:true},
+      {id:'attendees',label:'出席人員',type:'text',placeholder:'例：校長、教務主任、各科組長',required:true},
+      {id:'points',label:'討論要點',type:'textarea',placeholder:'列出主要討論事項及決議…',required:true}
+    ],
+    prompt:v=>`請根據以下資料，撰寫一份正式的學校會議記錄。
+會議名稱：${v.title}
+日期及時間：${v.datetime}
+出席人員：${v.attendees}
+討論要點：${v.points}
+
+要求：
+- 格式規範，包含：會議名稱、日期時間、出席人員、討論事項、決議事項
+- 語氣正式客觀
+- 繁體中文，條列清晰`
+  },
+
+  /* ── 學生報告 ── */
+  {
+    id:'student-comment', icon:'📊', cat:'student-report',
+    name:'學生評語生成',
+    desc:'根據學生表現生成學期評語',
+    tags:['報告'],
+    fields:[
+      {id:'student',label:'學生姓名',type:'text',placeholder:'例：張志明',required:true},
+      {id:'strengths',label:'優點及強項',type:'textarea',placeholder:'描述學生的學業或品德優點…',required:true},
+      {id:'improve',label:'需要改善的地方',type:'textarea',placeholder:'描述需要加強的範疇…',required:true},
+      {id:'tone',label:'語氣',type:'select',options:['正面鼓勵','客觀中立','嚴格要求'],required:true}
+    ],
+    prompt:v=>`請以班主任身份，用「${v.tone}」語氣，為以下學生撰寫學期評語。
+學生：${v.student}
+優點及強項：${v.strengths}
+需要改善的地方：${v.improve}
+
+要求：
+- 先肯定優點，再提出改善建議
+- 語氣${v.tone}，不批評個人
+- 結尾給予正面期望
+- 繁體中文，約 150 字`
+  },
+
+  /* ── 學校通告 ── */
+  {
+    id:'school-notice', icon:'📢', cat:'notice',
+    name:'學校活動通告',
+    desc:'發出學校活動或安排的正式通告',
+    tags:['通告'],
+    fields:[
+      {id:'title',label:'通告標題',type:'text',placeholder:'例：陸運會通告',required:true},
+      {id:'datetime',label:'活動日期及時間',type:'text',placeholder:'例：2026年12月20日 上午8時',required:true},
+      {id:'detail',label:'活動詳情',type:'textarea',placeholder:'描述活動內容、地點、注意事項…',required:true},
+      {id:'action',label:'家長/學生須知',type:'text',placeholder:'例：請學生穿著運動服、自備水樽',required:true}
+    ],
+    prompt:v=>`請以學校行政人員身份，撰寫一份正式的學校通告。
+標題：${v.title}
+日期及時間：${v.datetime}
+活動詳情：${v.detail}
+家長/學生須知：${v.action}
+
+要求：
+- 格式正式，包含：通告標題、日期、活動詳情、注意事項
+- 語氣清晰，重點突出
+- 繁體中文`
+  },
+
+  /* ── 教學分析 ── */
+  {
+    id:'lesson-reflect', icon:'🔍', cat:'analysis',
+    name:'課堂反思報告',
+    desc:'根據課堂情況生成教學反思',
+    tags:['分析'],
+    fields:[
+      {id:'subject',label:'科目及年級',type:'text',placeholder:'例：中文科・小四',required:true},
+      {id:'topic',label:'教學主題',type:'text',placeholder:'例：記敘文寫作技巧',required:true},
+      {id:'good',label:'成效良好的地方',type:'textarea',placeholder:'描述課堂上效果好的環節…',required:true},
+      {id:'improve',label:'需要改善的地方',type:'textarea',placeholder:'描述需要改進的環節…',required:true}
+    ],
+    prompt:v=>`請以老師身份，根據以下資料撰寫一份課堂教學反思報告。
+科目及年級：${v.subject}
+教學主題：${v.topic}
+成效良好的地方：${v.good}
+需要改善的地方：${v.improve}
+
+要求：
+- 客觀分析教學成效
+- 提出具體改善建議
+- 結構清晰（成效分析 → 改善方向 → 跟進計劃）
+- 繁體中文，約 250 字`
+  },
+
+  /* ── 其他文書 ── */
+  {
+    id:'other-letter', icon:'🔥', cat:'other',
+    name:'一般公函草稿',
+    desc:'生成學校對外的一般公函',
+    tags:['文書'],
+    fields:[
+      {id:'recipient',label:'收件人/機構',type:'text',placeholder:'例：香港教育局',required:true},
+      {id:'subject',label:'事由',type:'text',placeholder:'例：申請教學資助',required:true},
+      {id:'content',label:'信件內容要點',type:'textarea',placeholder:'描述信件的主要內容及訴求…',required:true},
+      {id:'tone',label:'語氣',type:'select',options:['正式嚴肅','親切友好'],required:true}
+    ],
+    prompt:v=>`請以學校校長身份，用「${v.tone}」語氣，撰寫一封公函。
+收件人/機構：${v.recipient}
+事由：${v.subject}
+內容要點：${v.content}
+
+要求：
+- 格式正式，包含：稱謂、事由、內容、結語
+- 語氣得體，表達清晰
+- 繁體中文，約 250 字`
   }
 ];
 
@@ -472,14 +615,14 @@ const TEMPLATES = [
    STATE
 ══════════════════════════════════════════ */
 let curTpl = null;
+let curCat = 'home-school';
 
 /* ══════════════════════════════════════════
-   HEADER HEIGHT (fix: sticky coverage)
+   HEADER HEIGHT FIX
 ══════════════════════════════════════════ */
 function updateHdrHeight(){
   const h = document.getElementById('stickyHdr')?.offsetHeight || 95;
   document.documentElement.style.setProperty('--hdr-h', h + 'px');
-  // keep sidebar sticky top in sync
   const sb = document.getElementById('sidebar');
   if(sb && window.innerWidth > 768){
     sb.style.top    = h + 'px';
@@ -488,12 +631,12 @@ function updateHdrHeight(){
 }
 
 /* ══════════════════════════════════════════
-   SCROLL HELPER (fix: offset by header)
+   SCROLL HELPER
 ══════════════════════════════════════════ */
-function scrollTo(elId, delay=60){
+function smoothScrollTo(elId, delay=60){
   setTimeout(()=>{
-    const el  = document.getElementById(elId);
-    const hh  = (document.getElementById('stickyHdr').offsetHeight || 95) + 10;
+    const el = document.getElementById(elId);
+    const hh = (document.getElementById('stickyHdr').offsetHeight || 95) + 10;
     if(el) window.scrollTo({
       top: el.getBoundingClientRect().top + window.pageYOffset - hh,
       behavior:'smooth'
@@ -502,79 +645,78 @@ function scrollTo(elId, delay=60){
 }
 
 /* ══════════════════════════════════════════
-   INIT
+   CATEGORY SELECT
 ══════════════════════════════════════════ */
-function init(){
+function selCat(btn){
+  curCat = btn.dataset.cat;
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
   renderSidebar();
-  updateHdrHeight();                         // immediate
-  requestAnimationFrame(updateHdrHeight);    // after first paint
-  window.addEventListener('resize', updateHdrHeight);
+  // reset main area
+  curTpl = null;
+  document.getElementById('welcome').style.display  = 'flex';
+  document.getElementById('mainArea').style.display = 'none';
 }
 
 /* ══════════════════════════════════════════
    SIDEBAR
 ══════════════════════════════════════════ */
 function renderSidebar(){
-  document.getElementById('sidebar').innerHTML = TEMPLATES.map((t,i)=>`
-    <div class="tpl-card" id="tc_${t.id}" onclick="selTpl(${i})">
-      <div class="tpl-card-top">
-        <div class="tpl-icon">${t.icon}</div>
-        <div class="tpl-name">${t.name}</div>
-      </div>
-      <div class="tpl-desc">${t.desc}</div>
-      <div class="tpl-tags">${t.tags.map(tg=>`<span class="tag">${tg}</span>`).join('')}</div>
-    </div>
-  `).join('');
+  const list = TEMPLATES.filter(t => t.cat === curCat);
+  document.getElementById('sidebar').innerHTML = list.length
+    ? list.map(t=>`
+        <div class="tpl-card" id="tc_${t.id}" onclick="selTpl('${t.id}')">
+          <div class="tpl-card-top">
+            <div class="tpl-icon">${t.icon}</div>
+            <div class="tpl-name">${t.name}</div>
+          </div>
+          <div class="tpl-desc">${t.desc}</div>
+          <div class="tpl-tags">${t.tags.map(tg=>`<span class="tag">${tg}</span>`).join('')}</div>
+        </div>`).join('')
+    : `<div style="padding:20px;color:var(--text-dim);font-size:13px;text-align:center">（即將推出）</div>`;
 }
 
 /* ══════════════════════════════════════════
    SELECT TEMPLATE
 ══════════════════════════════════════════ */
-function selTpl(idx){
-  curTpl = TEMPLATES[idx];
+function selTpl(id){
+  curTpl = TEMPLATES.find(t=>t.id===id);
+  if(!curTpl) return;
 
-  // sidebar highlight
   document.querySelectorAll('.tpl-card').forEach(c=>c.classList.remove('active'));
   document.getElementById(`tc_${curTpl.id}`)?.classList.add('active');
 
-  // header info
   document.getElementById('tplHdrIcon').textContent  = curTpl.icon;
   document.getElementById('tplHdrTitle').textContent = curTpl.name;
   document.getElementById('tplHdrDesc').textContent  = curTpl.desc;
   document.getElementById('tplHdrTags').innerHTML    =
     curTpl.tags.map(t=>`<span class="tag">${t}</span>`).join('');
 
-  // build form fields
   document.getElementById('formBox').innerHTML =
     curTpl.fields.map(f=>`
       <div>
         <div class="field-label">${f.label}${f.required?'<span class="req">*</span>':''}</div>
         ${renderField(f)}
-      </div>
-    `).join('') + `
+      </div>`).join('') + `
     <div class="btn-row">
       <button id="btnGen"   onclick="generate()">✦ 產生提示詞</button>
       <button id="btnClear" onclick="clearForm()">清除</button>
     </div>`;
 
-  // show / hide
   document.getElementById('welcome').style.display  = 'none';
   document.getElementById('mainArea').style.display = 'block';
   document.getElementById('obox').style.display     = 'none';
 
-  // scroll fix ── offset below sticky header
-  scrollTo('mainArea');
+  smoothScrollTo('mainArea');
 }
 
 function renderField(f){
-  if(f.type === 'text')
+  if(f.type==='text')
     return `<input type="text" id="f_${f.id}" placeholder="${f.placeholder||''}">`;
-  if(f.type === 'textarea')
+  if(f.type==='textarea')
     return `<textarea id="f_${f.id}" placeholder="${f.placeholder||''}"></textarea>`;
-  if(f.type === 'select')
-    return `<select id="f_${f.id}">${
-      f.options.map(o=>`<option>${o}</option>`).join('')
-    }</select>`;
+  if(f.type==='select')
+    return `<select id="f_${f.id}">${f.options.map(o=>`<option>${o}</option>`).join('')}</select>`;
   return '';
 }
 
@@ -583,33 +725,23 @@ function renderField(f){
 ══════════════════════════════════════════ */
 function generate(){
   if(!curTpl) return;
-
-  const vals  = {};
-  let   valid = true;
-
+  const vals = {};
+  let valid  = true;
   curTpl.fields.forEach(f=>{
-    const el = document.getElementById('f_' + f.id);
+    const el = document.getElementById('f_'+f.id);
     if(!el) return;
     const v = el.value.trim();
     if(f.required && !v){
-      el.style.borderColor = '#f06';
+      el.style.borderColor='#f06';
       el.classList.remove('err-shake');
-      void el.offsetWidth; // reflow
+      void el.offsetWidth;
       el.classList.add('err-shake');
       valid = false;
-    } else {
-      el.style.borderColor = '';
-    }
+    } else { el.style.borderColor=''; }
     vals[f.id] = v || el.value;
   });
-
-  if(!valid){
-    alert('請填寫所有必填欄位（標有 * 號）');
-    return;
-  }
-
-  const prompt = curTpl.prompt(vals);
-  showOutput(prompt);
+  if(!valid){ alert('請填寫所有必填欄位（標有 * 號）'); return; }
+  showOutput(curTpl.prompt(vals));
 }
 
 /* ══════════════════════════════════════════
@@ -619,32 +751,22 @@ function showOutput(text){
   const obox = document.getElementById('obox');
   document.getElementById('oContent').textContent = text;
   obox.style.display = 'block';
-  scrollTo('obox');
+  smoothScrollTo('obox');
 }
-
-function closeOut(){
-  document.getElementById('obox').style.display = 'none';
-}
-
+function closeOut(){ document.getElementById('obox').style.display='none'; }
 function copyOut(){
   const text = document.getElementById('oContent').textContent;
   if(navigator.clipboard){
     navigator.clipboard.writeText(text)
       .then(()=>alert('✅ 已複製到剪貼簿！'))
       .catch(()=>fallbackCopy(text));
-  } else {
-    fallbackCopy(text);
-  }
+  } else { fallbackCopy(text); }
 }
-
 function fallbackCopy(text){
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.style.cssText = 'position:fixed;opacity:0';
-  document.body.appendChild(ta);
-  ta.select();
-  document.execCommand('copy');
-  document.body.removeChild(ta);
+  const ta=document.createElement('textarea');
+  ta.value=text;ta.style.cssText='position:fixed;opacity:0';
+  document.body.appendChild(ta);ta.select();
+  document.execCommand('copy');document.body.removeChild(ta);
   alert('✅ 已複製到剪貼簿！');
 }
 
@@ -654,17 +776,23 @@ function fallbackCopy(text){
 function clearForm(){
   if(!curTpl) return;
   curTpl.fields.forEach(f=>{
-    const el = document.getElementById('f_' + f.id);
+    const el=document.getElementById('f_'+f.id);
     if(!el) return;
-    el.value = el.tagName === 'SELECT' ? (el.options[0]?.value || '') : '';
-    el.style.borderColor = '';
+    el.value=el.tagName==='SELECT'?(el.options[0]?.value||''):'';
+    el.style.borderColor='';
   });
-  document.getElementById('obox').style.display = 'none';
+  document.getElementById('obox').style.display='none';
 }
 
 /* ══════════════════════════════════════════
-   START
+   INIT
 ══════════════════════════════════════════ */
+function init(){
+  renderSidebar();
+  updateHdrHeight();
+  requestAnimationFrame(updateHdrHeight);
+  window.addEventListener('resize', updateHdrHeight);
+}
 init();
 </script>
 </body>
