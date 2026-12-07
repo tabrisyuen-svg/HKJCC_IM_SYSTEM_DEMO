@@ -8,193 +8,196 @@
   <script src="../Theme/theme.js"></script>
   <script src="../db.js"></script>
   <style>
-  /* T-02 專屬樣式 — 顏色由 theme.css 控制 */
+  /* T-02 專屬結構 — 顏色由 theme.css 控制 */
   *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
   html,body{overflow-x:hidden;}
   body{font-family:'Segoe UI','PingFang HK','Microsoft JhengHei',sans-serif;
        background:var(--dark);color:var(--text);min-height:100vh;}
   :root{--ind:#818cf8;--ind-d:#6366f1;}
 
-  /* ── DB warning ── */
-  #dbWarn{display:none;padding:8px 14px;font-size:12px;
-          background:rgba(239,68,68,.07);
+  /* ══ Sticky header stack ══ */
+  .sticky-hdr{position:sticky;top:0;z-index:30;}
+
+  /* ── DB Warning ── */
+  #dbWarn{display:none;padding:6px 14px;font-size:11px;
+          background:rgba(239,68,68,.08);
           border-bottom:1px solid rgba(239,68,68,.2);color:#FCA5A5;}
 
   /* ── Topbar ── */
   .topbar{background:var(--card);border-bottom:1px solid var(--border);
-          padding:11px 16px;display:flex;align-items:center;
-          justify-content:space-between;position:sticky;top:0;z-index:20;gap:8px;}
+          padding:9px 14px;display:flex;align-items:center;
+          justify-content:space-between;gap:8px;}
   .tb-l{display:flex;align-items:center;gap:9px;}
-  .tb-title{font-size:15px;font-weight:700;}
+  .tb-title{font-size:14px;font-weight:700;}
   .tb-path{font-size:10px;color:var(--muted);margin-bottom:1px;}
-  .tb-r{display:flex;align-items:center;gap:7px;flex-shrink:0;}
+  .tb-r{display:flex;align-items:center;gap:6px;flex-shrink:0;}
   #dmoBadge{display:none;background:var(--yellow);color:#000;
-            font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;}
-  .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+            font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;}
+  .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
   #connTxt{font-size:11px;color:var(--muted);}
-  .t01-link{font-size:11px;color:var(--ind);
-            background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.2);
-            padding:4px 10px;border-radius:20px;text-decoration:none;white-space:nowrap;}
-  .t01-link:hover{background:rgba(129,140,248,.18);}
+  .t01-link{font-size:11px;color:var(--muted);
+            background:var(--card2);border:1px solid var(--border);
+            padding:4px 10px;border-radius:6px;text-decoration:none;
+            white-space:nowrap;transition:all .15s;}
+  .t01-link:hover{color:var(--text);border-color:var(--ind);}
 
-  /* ── Tabs ── */
-  .tab-row{display:flex;background:var(--card);
-           border-bottom:1px solid var(--border);overflow-x:auto;}
-  .tbtn{padding:11px 20px;font-size:13px;cursor:pointer;color:var(--muted);
-        border:none;border-bottom:2px solid transparent;background:none;
-        font-family:inherit;white-space:nowrap;transition:all .2s;}
-  .tbtn.on{color:var(--ind);border-bottom-color:var(--ind);font-weight:700;}
-  .tbtn:hover:not(.on){color:var(--text);}
+  /* ── Toolbar (Dark Native: segmented control + action) ── */
+  .toolbar{background:var(--card);border-bottom:1px solid var(--border);
+           padding:7px 14px;display:flex;align-items:center;gap:8px;overflow-x:auto;}
+  /* Segmented control */
+  .seg{display:flex;background:var(--card2);border:1px solid var(--border);
+       border-radius:7px;padding:3px;gap:2px;flex-shrink:0;}
+  .sbtn{padding:5px 14px;border-radius:5px;font-size:12px;font-weight:500;
+        cursor:pointer;border:none;background:none;color:var(--muted);
+        font-family:inherit;white-space:nowrap;transition:all .15s;}
+  .sbtn.on{background:var(--ind-d);color:#fff;font-weight:700;}
+  .sbtn:hover:not(.on){background:rgba(255,255,255,.04);color:var(--text);}
+  .tb-gap{flex:1;}
+  /* Action button — solid fill, no ghost */
+  .act-btn{background:var(--ind-d);color:#fff;border:none;border-radius:6px;
+           padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;
+           white-space:nowrap;flex-shrink:0;transition:opacity .2s;}
+  .act-btn:hover{opacity:.85;}
 
-  /* ── Page view: flex column, gap between sections ── */
-  .pv{display:flex;flex-direction:column;gap:12px;padding:14px;}
+  /* ══ Content ══ */
+  .pv{display:flex;flex-direction:column;gap:11px;padding:14px;}
 
-  /* ── Card ── */
-  .card{background:var(--card);border:1px solid var(--border);
-        border-radius:11px;padding:14px;}
+  /* ── Sec (dark bg panel) ── */
+  .sec{background:var(--dark);padding:12px 14px;}
 
-  /* ── Stat grids ── */
-  .s3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
-  .s4{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;}
-  .stat{background:var(--card);border:1px solid var(--border);
-        border-radius:10px;padding:12px 8px;text-align:center;}
-  .stat-n{font-size:20px;font-weight:700;line-height:1.2;}
-  .stat-l{font-size:11px;color:var(--muted);margin-top:3px;}
+  /* ── Panel (card) ── */
+  .panel{background:var(--card);padding:14px;}
+
+  /* ── Panel header — uppercase label style ── */
+  .ph{display:flex;align-items:center;justify-content:space-between;
+      margin-bottom:11px;gap:8px;flex-wrap:wrap;}
+  .ph-title{font-size:11px;font-weight:700;color:var(--muted);
+            text-transform:uppercase;letter-spacing:.5px;}
+
+  /* ── Stats ── */
+  .s3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .s4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .stat{background:var(--card2);border:1px solid var(--border);
+        border-radius:7px;padding:11px 8px;text-align:center;}
+  .stat-n{font-size:19px;font-weight:700;line-height:1.2;}
+  .stat-l{font-size:10px;color:var(--muted);margin-top:3px;
+          text-transform:uppercase;letter-spacing:.3px;}
   .ci{color:var(--ind);}
   .cg{color:#22C55E;}
   .cy{color:#F59E0B;}
   .cr{color:#EF4444;}
 
-  /* ── Row header ── */
-  .rh{display:flex;align-items:center;justify-content:space-between;
-      margin-bottom:12px;gap:8px;flex-wrap:wrap;}
-  .sh{font-size:13px;font-weight:600;}
-
-  /* ── Buttons ── */
-  .add-btn{background:var(--ind-d);color:#fff;border:none;border-radius:9px;
-           padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;
-           white-space:nowrap;transition:opacity .2s;}
-  .add-btn:hover{opacity:.87;}
-
   /* ── Progress blocks ── */
-  .hw-blk{margin-bottom:14px;}
-  .hw-blk:last-child{margin-bottom:0;}
+  .hw-blk{padding:11px 0;border-bottom:1px solid var(--border);}
+  .hw-blk:first-child{padding-top:0;}
+  .hw-blk:last-child{border-bottom:none;padding-bottom:0;}
   .hw-top{display:flex;justify-content:space-between;
-          align-items:baseline;margin-bottom:3px;gap:5px;flex-wrap:wrap;}
+          align-items:baseline;margin-bottom:4px;gap:5px;flex-wrap:wrap;}
   .hw-nm{font-size:13px;font-weight:600;}
   .hw-si{font-size:11px;color:var(--muted);}
   .hw-ct{font-size:11px;color:var(--muted);white-space:nowrap;}
-  .bar-bg{background:var(--card2);border-radius:99px;height:7px;margin:4px 0;}
-  .bar-fg{background:var(--ind-d);border-radius:99px;height:7px;transition:width .4s;}
+  .bar-bg{background:var(--card2);border-radius:99px;height:5px;margin:5px 0 3px;}
+  .bar-fg{background:var(--ind-d);border-radius:99px;height:5px;transition:width .4s;}
   .hw-dt{font-size:11px;color:var(--muted);}
   .hw-dt.ov{color:#EF4444;}
 
-  /* ── Filter buttons ── */
-  .flt-row{display:flex;gap:5px;}
-  .flt{padding:4px 10px;border-radius:20px;font-size:11px;cursor:pointer;
-       border:1px solid var(--border);background:var(--card2);color:var(--muted);
-       font-family:inherit;transition:all .15s;}
-  .flt.on{background:rgba(129,140,248,.12);border-color:rgba(129,140,248,.35);
-          color:var(--ind);font-weight:600;}
+  /* ── Filter pills (solid dark native — inactive has real bg) ── */
+  .flt-row{display:flex;gap:4px;overflow-x:auto;flex-shrink:0;flex-wrap:nowrap;}
+  .flt{padding:4px 10px;border-radius:5px;font-size:11px;font-weight:500;
+       cursor:pointer;background:var(--card2);border:1px solid var(--border);
+       color:var(--muted);font-family:inherit;transition:all .15s;white-space:nowrap;}
+  .flt.on{background:var(--ind-d);color:#fff;border-color:var(--ind-d);font-weight:700;}
+  .flt:hover:not(.on){color:var(--text);}
 
   /* ── Table ── */
   .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
-  table{width:100%;border-collapse:collapse;min-width:380px;}
-  thead th{font-size:11px;color:var(--muted);padding:8px 10px;
+  table{width:100%;border-collapse:collapse;min-width:360px;}
+  thead th{font-size:10px;color:var(--muted);padding:7px 10px;
            text-align:left;border-bottom:1px solid var(--border);
-           white-space:nowrap;font-weight:500;}
+           white-space:nowrap;font-weight:700;
+           text-transform:uppercase;letter-spacing:.4px;
+           background:var(--card2);}
   .tc{text-align:center !important;}
-  tbody tr{border-bottom:1px solid rgba(42,61,85,.3);
-           transition:background .15s;cursor:pointer;}
+  tbody tr{border-bottom:1px solid var(--border);
+           transition:background .12s;cursor:pointer;}
   tbody tr:last-child{border-bottom:none;}
   tbody tr:hover{background:var(--card2);}
   tbody tr.late-row{background:rgba(239,68,68,.04);}
-  td{padding:10px;vertical-align:middle;font-size:13px;}
+  td{padding:9px 10px;vertical-align:middle;font-size:13px;}
   .nm{color:var(--ind);font-weight:600;}
   .dash{color:var(--muted);}
 
   /* ── Badges ── */
-  .bdg{display:inline-block;padding:3px 8px;border-radius:20px;
+  .bdg{display:inline-block;padding:2px 7px;border-radius:4px;
        font-size:11px;font-weight:600;}
-  .b-d{background:rgba(34,197,94,.12);color:#86EFAC;border:1px solid rgba(34,197,94,.25);}
-  .b-p{background:rgba(245,197,24,.12);color:#FDE68A;border:1px solid rgba(245,197,24,.25);}
-  .b-l{background:rgba(239,68,68,.12);color:#FCA5A5;border:1px solid rgba(239,68,68,.25);}
+  .b-d{background:rgba(34,197,94,.12);color:#86EFAC;border:1px solid rgba(34,197,94,.2);}
+  .b-p{background:rgba(245,197,24,.12);color:#FDE68A;border:1px solid rgba(245,197,24,.2);}
+  .b-l{background:rgba(239,68,68,.12);color:#FCA5A5;border:1px solid rgba(239,68,68,.2);}
 
-  /* ── Student detail ── */
+  /* ── Back button ── */
   .back-btn{display:inline-flex;align-items:center;gap:5px;
-            background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.2);
-            color:var(--ind);border-radius:8px;padding:6px 12px;font-size:12px;
-            cursor:pointer;font-family:inherit;transition:all .2s;}
-  .back-btn:hover{background:rgba(129,140,248,.18);}
-  .sd-nm{font-size:16px;font-weight:700;}
+            background:var(--card2);border:1px solid var(--border);
+            color:var(--muted);border-radius:6px;padding:5px 11px;font-size:12px;
+            cursor:pointer;font-family:inherit;transition:all .15s;}
+  .back-btn:hover{color:var(--text);border-color:var(--ind);}
+  .sd-nm{font-size:15px;font-weight:700;}
   .sd-sb{font-size:11px;color:var(--muted);}
 
   /* ── Modal ── */
-  .mbg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;
+  .mbg{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;
        align-items:center;justify-content:center;z-index:100;padding:12px;}
   .mbg.show{display:flex;}
-  .mbox{background:var(--card);border:1px solid var(--border);border-radius:14px;
-        padding:20px;width:100%;max-width:420px;max-height:92vh;overflow-y:auto;}
-  .mhd{font-size:15px;font-weight:700;margin-bottom:14px;
+  .mbox{background:var(--card);border:1px solid var(--border);border-radius:10px;
+        padding:18px;width:100%;max-width:400px;max-height:92vh;overflow-y:auto;}
+  .mhd{font-size:14px;font-weight:700;margin-bottom:14px;
        display:flex;justify-content:space-between;align-items:center;}
-  .mx{cursor:pointer;color:var(--muted);font-size:18px;line-height:1;}
+  .mx{cursor:pointer;color:var(--muted);font-size:13px;
+      background:var(--card2);border:1px solid var(--border);
+      width:24px;height:24px;border-radius:4px;flex-shrink:0;
+      display:flex;align-items:center;justify-content:center;transition:all .15s;}
   .mx:hover{color:var(--text);}
-  .mf{margin-bottom:11px;}
-  .mf label{font-size:11px;color:var(--muted);display:block;
-            margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px;}
+  .mf{margin-bottom:10px;}
+  .mf label{font-size:10px;color:var(--muted);display:block;
+            margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px;font-weight:700;}
   .mf input,.mf select,.mf textarea{width:100%;background:var(--card2);
-    border:1px solid var(--border);border-radius:8px;padding:8px 11px;
+    border:1px solid var(--border);border-radius:6px;padding:7px 10px;
     color:var(--text);font-size:12px;outline:none;font-family:inherit;}
   .mf input:focus,.mf select:focus,.mf textarea:focus{border-color:var(--ind);}
   .mf select option{background:var(--card2);}
-  .mf textarea{height:60px;resize:none;}
-  .m2{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
-  .mftr{display:flex;gap:8px;margin-top:14px;}
-  .mbtn{flex:1;padding:9px;border-radius:9px;font-size:13px;
-        font-weight:600;cursor:pointer;border:none;font-family:inherit;}
+  .mf textarea{height:56px;resize:none;}
+  .m2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .mftr{display:flex;gap:7px;margin-top:14px;}
+  .mbtn{flex:1;padding:8px;border-radius:6px;font-size:12px;
+        font-weight:600;cursor:pointer;border:1px solid var(--border);font-family:inherit;}
   .mb-c{background:var(--card2);color:var(--muted);}
-  .mb-o{background:var(--ind-d);color:#fff;}
-  .mb-o:hover{opacity:.9;}
+  .mb-o{background:var(--ind-d);color:#fff;border-color:var(--ind-d);}
+  .mb-o:hover{opacity:.88;}
 
   /* ── Toast ── */
   .toast{position:fixed;bottom:16px;right:16px;background:var(--card);
-         border:1px solid var(--border);border-radius:9px;padding:9px 14px;
+         border:1px solid var(--border);border-radius:7px;padding:8px 13px;
          font-size:12px;z-index:300;display:none;align-items:center;
-         gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:260px;}
+         gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.6);max-width:250px;}
   .toast.show{display:flex;}
 
-  /* ── Desktop: 居中容器 ── */
+  /* ── Desktop — card radius + center ── */
   @media(min-width:769px){
-    .pv{max-width:820px;margin:0 auto;}
+    .pv{max-width:800px;margin:0 auto;}
+    .sec{border-radius:9px;border:1px solid var(--border);}
+    .panel{border-radius:9px;border:1px solid var(--border);}
   }
 
-  /* ── Mobile 完全貼邊 ── */
+  /* ── Mobile — 完全貼邊 ── */
   @media(max-width:768px){
-    .topbar{padding:9px 12px;}
-    .tbtn{padding:9px 15px;font-size:12px;}
-
-    /* 完全貼邊：pv 無左右 padding
-       gap:1px + background:var(--border) → iOS 分隔線效果 */
+    .topbar{padding:8px 12px;}
+    .toolbar{padding:6px 12px;}
     .pv{padding:0;gap:1px;background:var(--border);}
-
-    /* 非-card 段落：恢復深色背景及自有 padding */
-    .pv-sec{background:var(--dark);padding:10px 12px;}
-
-    /* Card 貼邊：無側邊框、無圓角 */
-    .card{border-radius:0;border-left:none;border-right:none;padding:12px;}
-
-    /* Stats 內縮不貼邊（維持視覺呼吸感） */
-    .s3,.s4{gap:7px;}
+    .sec{padding:10px 12px;}
+    .panel{padding:11px 12px;}
     .s4{grid-template-columns:repeat(2,1fr);}
-
-    /* Table：負 margin 抵消 card padding → 表格貼邊 */
+    /* table 負 margin 貼邊 */
     .tbl-wrap{margin:0 -12px;}
-
-    /* Modal 兩欄→單欄 */
     .m2{grid-template-columns:1fr;}
-
-    /* Filter 橫排不折行 */
-    .flt-row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;}
   }
 
   ::-webkit-scrollbar{width:4px;height:4px;}
@@ -203,93 +206,86 @@
 </head>
 <body>
 
-<!-- ⚠️ DB Warning -->
-<div id="dbWarn">⚠️ 此頁面必須搭配 db.js 使用，缺少該檔案將無法讀取或寫入任何資料。目前以 DEMO 模式運行。</div>
-
-<!-- Topbar -->
-<div class="topbar">
-  <div class="tb-l">
-    <span style="font-size:19px;">📋</span>
-    <div>
-      <p class="tb-path">TeachingResources / T-02</p>
-      <h1 class="tb-title">功課管理</h1>
+<!-- ══ Sticky Header Stack ══ -->
+<div class="sticky-hdr">
+  <div id="dbWarn">⚠️ 此頁面必須搭配 db.js 使用，缺少該檔案將無法讀取或寫入任何資料。目前以 DEMO 模式運行。</div>
+  <div class="topbar">
+    <div class="tb-l">
+      <span style="font-size:17px;">📋</span>
+      <div>
+        <p class="tb-path">TeachingResources / T-02</p>
+        <h1 class="tb-title">功課管理</h1>
+      </div>
+    </div>
+    <div class="tb-r">
+      <span id="dmoBadge">DEMO</span>
+      <span class="dot" id="connDot" style="background:#F59E0B;"></span>
+      <span id="connTxt">連接中…</span>
+      <a href="T_01_Resource.html" class="t01-link">📁 T-01</a>
     </div>
   </div>
-  <div class="tb-r">
-    <span id="dmoBadge">DEMO</span>
-    <span class="dot" id="connDot" style="background:#F59E0B;"></span>
-    <span id="connTxt">db.js 未接駁</span>
-    <a href="T_01_Resource.html" class="t01-link">📁 T-01</a>
+  <!-- Toolbar: segmented view switch + action -->
+  <div class="toolbar">
+    <div class="seg">
+      <button class="sbtn on" id="tab-class"   onclick="switchView('class')">🏫 一班</button>
+      <button class="sbtn"    id="tab-student" onclick="switchView('student')">👤 個人</button>
+    </div>
+    <div class="tb-gap"></div>
+    <button class="act-btn" onclick="openModal()">＋ 派發功課</button>
   </div>
-</div>
-
-<!-- Tabs -->
-<div class="tab-row">
-  <button class="tbtn on" id="tab-class"   onclick="switchView('class')">🏫 一班 View</button>
-  <button class="tbtn"    id="tab-student" onclick="switchView('student')">👤 個人 View</button>
 </div>
 
 <!-- ══════════ CLASS VIEW ══════════ -->
 <div id="view-class">
   <div class="pv">
 
-    <!-- Action + Stats -->
-    <div class="pv-sec">
-      <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
-        <button class="add-btn" onclick="openModal()">＋ 派發新功課</button>
-      </div>
+    <div class="sec">
       <div class="s3">
         <div class="stat"><p class="stat-n ci">32</p><p class="stat-l">全班人數</p></div>
-        <div class="stat"><p class="stat-n">4</p><p class="stat-l">派發中功課</p></div>
-        <div class="stat"><p class="stat-n cr">7</p><p class="stat-l">逾期未交人次</p></div>
+        <div class="stat"><p class="stat-n">4</p><p class="stat-l">派發中</p></div>
+        <div class="stat"><p class="stat-n cr">7</p><p class="stat-l">逾期人次</p></div>
       </div>
     </div>
 
-    <!-- Progress overview -->
-    <div class="card">
-      <div class="rh"><span class="sh">📊 功課完成概況</span></div>
-
+    <div class="panel">
+      <div class="ph"><span class="ph-title">📊 完成概況</span></div>
       <div class="hw-blk">
         <div class="hw-top">
           <span class="hw-nm">第三章練習題 <span class="hw-si">· 數學科</span></span>
-          <span class="hw-ct">25 / 32 已交</span>
+          <span class="hw-ct">25 / 32</span>
         </div>
         <div class="bar-bg"><div class="bar-fg" style="width:78%"></div></div>
         <p class="hw-dt">發放：11月05日 · 截止：11月15日</p>
       </div>
-
       <div class="hw-blk">
         <div class="hw-top">
           <span class="hw-nm">閱讀報告：第二冊 <span class="hw-si">· 中文科</span></span>
-          <span class="hw-ct">16 / 32 已交</span>
+          <span class="hw-ct">16 / 32</span>
         </div>
         <div class="bar-bg"><div class="bar-fg" style="width:50%"></div></div>
         <p class="hw-dt">發放：11月06日 · 截止：11月18日</p>
       </div>
-
       <div class="hw-blk">
         <div class="hw-top">
           <span class="hw-nm">英文作文 Unit 4 <span class="hw-si">· 英文科</span></span>
-          <span class="hw-ct">28 / 32 已交</span>
+          <span class="hw-ct">28 / 32</span>
         </div>
         <div class="bar-bg"><div class="bar-fg" style="width:88%"></div></div>
-        <p class="hw-dt ov">發放：10月28日 · 截止：11月08日 · 已逾期</p>
+        <p class="hw-dt ov">截止：11月08日 · 已逾期</p>
       </div>
-
       <div class="hw-blk">
         <div class="hw-top">
           <span class="hw-nm">科學實驗報告 <span class="hw-si">· 科學科</span></span>
-          <span class="hw-ct">29 / 32 已交</span>
+          <span class="hw-ct">29 / 32</span>
         </div>
         <div class="bar-bg"><div class="bar-fg" style="width:91%"></div></div>
-        <p class="hw-dt ov">發放：10月25日 · 截止：11月05日 · 已逾期</p>
+        <p class="hw-dt ov">截止：11月05日 · 已逾期</p>
       </div>
     </div>
 
-    <!-- Student table -->
-    <div class="card">
-      <div class="rh">
-        <span class="sh">👥 學生名單</span>
+    <div class="panel">
+      <div class="ph">
+        <span class="ph-title">👥 學生名單</span>
         <div class="flt-row">
           <button class="flt on" onclick="filterStu('all',this)">全部</button>
           <button class="flt"    onclick="filterStu('overdue',this)">有逾期</button>
@@ -299,7 +295,7 @@
       <div class="tbl-wrap">
         <table>
           <thead><tr>
-            <th>學生姓名</th>
+            <th>學生</th>
             <th class="tc">已交</th>
             <th class="tc">未交</th>
             <th class="tc">逾期</th>
@@ -317,17 +313,15 @@
 <div id="view-student" style="display:none;">
   <div class="pv">
 
-    <!-- Back + Name -->
-    <div class="pv-sec" style="display:flex;align-items:center;gap:11px;flex-wrap:wrap;">
-      <button class="back-btn" onclick="backToClass()">← 返回一班</button>
+    <div class="sec" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <button class="back-btn" onclick="backToClass()">← 返回</button>
       <div>
         <p class="sd-nm" id="sd-name">—</p>
         <p class="sd-sb">個人功課詳情</p>
       </div>
     </div>
 
-    <!-- Summary stats -->
-    <div class="pv-sec">
+    <div class="sec">
       <div class="s4">
         <div class="stat"><p class="stat-n ci" id="sd-tot">—</p><p class="stat-l">總功課</p></div>
         <div class="stat"><p class="stat-n cg" id="sd-dn">—</p><p class="stat-l">已交</p></div>
@@ -336,9 +330,8 @@
       </div>
     </div>
 
-    <!-- Detail table -->
-    <div class="card">
-      <div class="rh" style="margin-bottom:10px;"><span class="sh">📄 功課紀錄</span></div>
+    <div class="panel">
+      <div class="ph"><span class="ph-title">📄 功課紀錄</span></div>
       <div class="tbl-wrap">
         <table>
           <thead><tr>
@@ -357,10 +350,10 @@
   </div>
 </div>
 
-<!-- ══════════ ADD HW MODAL ══════════ -->
+<!-- ══════════ MODAL ══════════ -->
 <div class="mbg" id="addModal">
   <div class="mbox">
-    <div class="mhd">＋ 派發新功課<span class="mx" onclick="closeModal()">✕</span></div>
+    <div class="mhd">派發新功課 <span class="mx" onclick="closeModal()">✕</span></div>
     <div class="mf">
       <label>功課標題</label>
       <input type="text" id="hw-title" placeholder="例：第五章練習題"/>
@@ -447,12 +440,8 @@ const students = [
 ];
 
 const today = new Date('2026-11-12');
-function daysOverdue(dueStr){
-  return Math.max(0, Math.floor((today - new Date(dueStr)) / 86400000));
-}
-function fmtDate(str){
-  const d=new Date(str); return `${d.getMonth()+1}月${d.getDate()}日`;
-}
+function daysOverdue(s){ return Math.max(0,Math.floor((today-new Date(s))/86400000)); }
+function fmtDate(s){ const d=new Date(s); return `${d.getMonth()+1}月${d.getDate()}日`; }
 
 /* ═══════════════════════════════════════
    BUILD STUDENT TABLE
@@ -467,17 +456,17 @@ function buildStuTable(filter='all'){
     const late   =vals.filter(v=>v==='late').length;
     if(filter==='overdue' && late===0) return;
     if(filter==='perfect' && (pending>0||late>0)) return;
-    const badge = late>0
-      ? `<span class="bdg b-l">⚠ 有逾期</span>`
-      : pending>0
-        ? `<span class="bdg b-p">⏳ 待交</span>`
-        : `<span class="bdg b-d">✓ 全部已交</span>`;
+    const badge=late>0
+      ?`<span class="bdg b-l">⚠ 有逾期</span>`
+      :pending>0
+        ?`<span class="bdg b-p">⏳ 待交</span>`
+        :`<span class="bdg b-d">✓ 全部已交</span>`;
     const tr=document.createElement('tr');
     tr.innerHTML=`
       <td><span class="nm">${s.name}</span></td>
       <td class="tc" style="color:#22C55E;font-weight:600;">${done}</td>
-      <td class="tc" style="color:#F59E0B;font-weight:600;">${pending||`<span class="dash">—</span>`}</td>
-      <td class="tc" style="color:#EF4444;font-weight:600;">${late||`<span class="dash">—</span>`}</td>
+      <td class="tc" style="color:#F59E0B;font-weight:600;">${pending||'<span class="dash">—</span>'}</td>
+      <td class="tc" style="color:#EF4444;font-weight:600;">${late||'<span class="dash">—</span>'}</td>
       <td>${badge}</td>`;
     tr.addEventListener('click',()=>openStudentDetail(s));
     tbody.appendChild(tr);
@@ -500,19 +489,19 @@ function openStudentDetail(s){
   const tbody=document.getElementById('sd-tbody');
   tbody.innerHTML='';
   homeworks.forEach(hw=>{
-    const status =s.hw[hw.id];
+    const status=s.hw[hw.id];
     const overdue=daysOverdue(hw.due);
-    const isLate =status==='late';
-    const badge  =status==='done'    ? `<span class="bdg b-d">✓ 已交</span>`
-                 :status==='pending' ? `<span class="bdg b-p">⏳ 待交</span>`
-                 :                    `<span class="bdg b-l">⚠ 逾期</span>`;
+    const isLate=status==='late';
+    const badge=status==='done'   ?`<span class="bdg b-d">✓ 已交</span>`
+               :status==='pending'?`<span class="bdg b-p">⏳ 待交</span>`
+               :                   `<span class="bdg b-l">⚠ 逾期</span>`;
     const tr=document.createElement('tr');
     if(isLate) tr.className='late-row';
     tr.innerHTML=`
       <td style="font-weight:600;">${hw.name}</td>
       <td style="font-size:11px;color:var(--muted);white-space:nowrap;">${hw.subject}</td>
-      <td class="tc" style="font-size:11px;color:var(--muted);white-space:nowrap;">${fmtDate(hw.assigned)}</td>
-      <td class="tc" style="font-size:11px;color:var(--muted);white-space:nowrap;">${fmtDate(hw.due)}</td>
+      <td class="tc" style="font-size:11px;color:var(--muted);">${fmtDate(hw.assigned)}</td>
+      <td class="tc" style="font-size:11px;color:var(--muted);">${fmtDate(hw.due)}</td>
       <td class="tc">${isLate?`<span style="color:#EF4444;font-weight:600;">+${overdue}日</span>`:'<span class="dash">—</span>'}</td>
       <td class="tc">${badge}</td>`;
     tbody.appendChild(tr);
@@ -572,7 +561,7 @@ function showToast(msg){
   const t=document.getElementById('toast');
   document.getElementById('toastMsg').textContent=msg;
   t.classList.add('show');
-  if(toastTimer)clearTimeout(toastTimer);
+  if(toastTimer) clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
 }
 
