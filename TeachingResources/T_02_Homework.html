@@ -2,195 +2,310 @@
 <html lang="zh-HK">
 <head>
   <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
   <title>功課管理 · T-02</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../Theme/theme.css">
+  <script src="../Theme/theme.js"></script>
+  <script src="../db.js"></script>
   <style>
-    body { font-family: 'Segoe UI', 'PingFang HK', sans-serif; background: #f1f5f9; }
-    .badge-done    { background:#dcfce7; color:#16a34a; }
-    .badge-pending { background:#fef9c3; color:#b45309; }
-    .badge-late    { background:#fee2e2; color:#dc2626; }
-    .tab-active   { border-bottom:3px solid #6366f1; color:#6366f1; font-weight:700; }
-    .tab-inactive { color:#94a3b8; border-bottom:3px solid transparent; }
-    .card { background:#fff; border-radius:12px; box-shadow:0 1px 4px rgba(0,0,0,0.08); }
-    .progress-bar-bg   { background:#e2e8f0; border-radius:99px; height:8px; }
-    .progress-bar-fill { background:#6366f1; border-radius:99px; height:8px; transition:width 0.4s; }
-    input[type="file"] { display:none; }
-    .upload-btn { cursor:pointer; display:inline-block; padding:5px 12px; background:#ede9fe; color:#6366f1; border-radius:8px; font-size:12px; }
-    .upload-btn:hover { background:#ddd6fe; }
-    .student-row { cursor:pointer; transition:background 0.15s; }
-    .student-row:hover { background:#f8f7ff !important; }
+  /* T-02 專屬樣式 — 顏色由 theme.css 控制 */
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{overflow-x:hidden;}
+  body{font-family:'Segoe UI','PingFang HK','Microsoft JhengHei',sans-serif;
+       background:var(--dark);color:var(--text);min-height:100vh;}
+  :root{--ind:#818cf8;--ind-d:#6366f1;}
+
+  /* ── DB warning ── */
+  #dbWarn{display:none;padding:8px 14px;font-size:12px;
+          background:rgba(239,68,68,.07);
+          border-bottom:1px solid rgba(239,68,68,.2);color:#FCA5A5;}
+
+  /* ── Topbar ── */
+  .topbar{background:var(--card);border-bottom:1px solid var(--border);
+          padding:11px 16px;display:flex;align-items:center;
+          justify-content:space-between;position:sticky;top:0;z-index:20;gap:8px;}
+  .tb-l{display:flex;align-items:center;gap:9px;}
+  .tb-title{font-size:15px;font-weight:700;}
+  .tb-path{font-size:10px;color:var(--muted);margin-bottom:1px;}
+  .tb-r{display:flex;align-items:center;gap:7px;flex-shrink:0;}
+  #dmoBadge{display:none;background:var(--yellow);color:#000;
+            font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;}
+  .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+  #connTxt{font-size:11px;color:var(--muted);}
+  .t01-link{font-size:11px;color:var(--ind);
+            background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.2);
+            padding:4px 10px;border-radius:20px;text-decoration:none;white-space:nowrap;}
+  .t01-link:hover{background:rgba(129,140,248,.18);}
+
+  /* ── Tabs ── */
+  .tab-row{display:flex;background:var(--card);
+           border-bottom:1px solid var(--border);overflow-x:auto;}
+  .tbtn{padding:11px 20px;font-size:13px;cursor:pointer;color:var(--muted);
+        border:none;border-bottom:2px solid transparent;background:none;
+        font-family:inherit;white-space:nowrap;transition:all .2s;}
+  .tbtn.on{color:var(--ind);border-bottom-color:var(--ind);font-weight:700;}
+  .tbtn:hover:not(.on){color:var(--text);}
+
+  /* ── Page view: flex column, gap between sections ── */
+  .pv{display:flex;flex-direction:column;gap:12px;padding:14px;}
+
+  /* ── Card ── */
+  .card{background:var(--card);border:1px solid var(--border);
+        border-radius:11px;padding:14px;}
+
+  /* ── Stat grids ── */
+  .s3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
+  .s4{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;}
+  .stat{background:var(--card);border:1px solid var(--border);
+        border-radius:10px;padding:12px 8px;text-align:center;}
+  .stat-n{font-size:20px;font-weight:700;line-height:1.2;}
+  .stat-l{font-size:11px;color:var(--muted);margin-top:3px;}
+  .ci{color:var(--ind);}
+  .cg{color:#22C55E;}
+  .cy{color:#F59E0B;}
+  .cr{color:#EF4444;}
+
+  /* ── Row header ── */
+  .rh{display:flex;align-items:center;justify-content:space-between;
+      margin-bottom:12px;gap:8px;flex-wrap:wrap;}
+  .sh{font-size:13px;font-weight:600;}
+
+  /* ── Buttons ── */
+  .add-btn{background:var(--ind-d);color:#fff;border:none;border-radius:9px;
+           padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;
+           white-space:nowrap;transition:opacity .2s;}
+  .add-btn:hover{opacity:.87;}
+
+  /* ── Progress blocks ── */
+  .hw-blk{margin-bottom:14px;}
+  .hw-blk:last-child{margin-bottom:0;}
+  .hw-top{display:flex;justify-content:space-between;
+          align-items:baseline;margin-bottom:3px;gap:5px;flex-wrap:wrap;}
+  .hw-nm{font-size:13px;font-weight:600;}
+  .hw-si{font-size:11px;color:var(--muted);}
+  .hw-ct{font-size:11px;color:var(--muted);white-space:nowrap;}
+  .bar-bg{background:var(--card2);border-radius:99px;height:7px;margin:4px 0;}
+  .bar-fg{background:var(--ind-d);border-radius:99px;height:7px;transition:width .4s;}
+  .hw-dt{font-size:11px;color:var(--muted);}
+  .hw-dt.ov{color:#EF4444;}
+
+  /* ── Filter buttons ── */
+  .flt-row{display:flex;gap:5px;}
+  .flt{padding:4px 10px;border-radius:20px;font-size:11px;cursor:pointer;
+       border:1px solid var(--border);background:var(--card2);color:var(--muted);
+       font-family:inherit;transition:all .15s;}
+  .flt.on{background:rgba(129,140,248,.12);border-color:rgba(129,140,248,.35);
+          color:var(--ind);font-weight:600;}
+
+  /* ── Table ── */
+  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  table{width:100%;border-collapse:collapse;min-width:380px;}
+  thead th{font-size:11px;color:var(--muted);padding:8px 10px;
+           text-align:left;border-bottom:1px solid var(--border);
+           white-space:nowrap;font-weight:500;}
+  .tc{text-align:center !important;}
+  tbody tr{border-bottom:1px solid rgba(42,61,85,.3);
+           transition:background .15s;cursor:pointer;}
+  tbody tr:last-child{border-bottom:none;}
+  tbody tr:hover{background:var(--card2);}
+  tbody tr.late-row{background:rgba(239,68,68,.04);}
+  td{padding:10px;vertical-align:middle;font-size:13px;}
+  .nm{color:var(--ind);font-weight:600;}
+  .dash{color:var(--muted);}
+
+  /* ── Badges ── */
+  .bdg{display:inline-block;padding:3px 8px;border-radius:20px;
+       font-size:11px;font-weight:600;}
+  .b-d{background:rgba(34,197,94,.12);color:#86EFAC;border:1px solid rgba(34,197,94,.25);}
+  .b-p{background:rgba(245,197,24,.12);color:#FDE68A;border:1px solid rgba(245,197,24,.25);}
+  .b-l{background:rgba(239,68,68,.12);color:#FCA5A5;border:1px solid rgba(239,68,68,.25);}
+
+  /* ── Student detail ── */
+  .back-btn{display:inline-flex;align-items:center;gap:5px;
+            background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.2);
+            color:var(--ind);border-radius:8px;padding:6px 12px;font-size:12px;
+            cursor:pointer;font-family:inherit;transition:all .2s;}
+  .back-btn:hover{background:rgba(129,140,248,.18);}
+  .sd-nm{font-size:16px;font-weight:700;}
+  .sd-sb{font-size:11px;color:var(--muted);}
+
+  /* ── Modal ── */
+  .mbg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;
+       align-items:center;justify-content:center;z-index:100;padding:12px;}
+  .mbg.show{display:flex;}
+  .mbox{background:var(--card);border:1px solid var(--border);border-radius:14px;
+        padding:20px;width:100%;max-width:420px;max-height:92vh;overflow-y:auto;}
+  .mhd{font-size:15px;font-weight:700;margin-bottom:14px;
+       display:flex;justify-content:space-between;align-items:center;}
+  .mx{cursor:pointer;color:var(--muted);font-size:18px;line-height:1;}
+  .mx:hover{color:var(--text);}
+  .mf{margin-bottom:11px;}
+  .mf label{font-size:11px;color:var(--muted);display:block;
+            margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px;}
+  .mf input,.mf select,.mf textarea{width:100%;background:var(--card2);
+    border:1px solid var(--border);border-radius:8px;padding:8px 11px;
+    color:var(--text);font-size:12px;outline:none;font-family:inherit;}
+  .mf input:focus,.mf select:focus,.mf textarea:focus{border-color:var(--ind);}
+  .mf select option{background:var(--card2);}
+  .mf textarea{height:60px;resize:none;}
+  .m2{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+  .mftr{display:flex;gap:8px;margin-top:14px;}
+  .mbtn{flex:1;padding:9px;border-radius:9px;font-size:13px;
+        font-weight:600;cursor:pointer;border:none;font-family:inherit;}
+  .mb-c{background:var(--card2);color:var(--muted);}
+  .mb-o{background:var(--ind-d);color:#fff;}
+  .mb-o:hover{opacity:.9;}
+
+  /* ── Toast ── */
+  .toast{position:fixed;bottom:16px;right:16px;background:var(--card);
+         border:1px solid var(--border);border-radius:9px;padding:9px 14px;
+         font-size:12px;z-index:300;display:none;align-items:center;
+         gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:260px;}
+  .toast.show{display:flex;}
+
+  /* ── Desktop: 居中容器 ── */
+  @media(min-width:769px){
+    .pv{max-width:820px;margin:0 auto;}
+  }
+
+  /* ── Mobile 完全貼邊 ── */
+  @media(max-width:768px){
+    .topbar{padding:9px 12px;}
+    .tbtn{padding:9px 15px;font-size:12px;}
+
+    /* 完全貼邊：pv 無左右 padding
+       gap:1px + background:var(--border) → iOS 分隔線效果 */
+    .pv{padding:0;gap:1px;background:var(--border);}
+
+    /* 非-card 段落：恢復深色背景及自有 padding */
+    .pv-sec{background:var(--dark);padding:10px 12px;}
+
+    /* Card 貼邊：無側邊框、無圓角 */
+    .card{border-radius:0;border-left:none;border-right:none;padding:12px;}
+
+    /* Stats 內縮不貼邊（維持視覺呼吸感） */
+    .s3,.s4{gap:7px;}
+    .s4{grid-template-columns:repeat(2,1fr);}
+
+    /* Table：負 margin 抵消 card padding → 表格貼邊 */
+    .tbl-wrap{margin:0 -12px;}
+
+    /* Modal 兩欄→單欄 */
+    .m2{grid-template-columns:1fr;}
+
+    /* Filter 橫排不折行 */
+    .flt-row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;}
+  }
+
+  ::-webkit-scrollbar{width:4px;height:4px;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
   </style>
 </head>
-<body class="min-h-screen">
+<body>
 
-<!-- Top Bar -->
-<div class="bg-white shadow-sm px-6 py-4 flex items-center justify-between sticky top-0 z-10">
-  <div class="flex items-center gap-3">
-    <span class="text-2xl">📋</span>
+<!-- ⚠️ DB Warning -->
+<div id="dbWarn">⚠️ 此頁面必須搭配 db.js 使用，缺少該檔案將無法讀取或寫入任何資料。目前以 DEMO 模式運行。</div>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="tb-l">
+    <span style="font-size:19px;">📋</span>
     <div>
-      <p class="text-xs text-slate-400">TeachingResources / T_02_Homework</p>
-      <h1 class="text-lg font-bold text-slate-800">功課管理</h1>
+      <p class="tb-path">TeachingResources / T-02</p>
+      <h1 class="tb-title">功課管理</h1>
     </div>
   </div>
-  <a href="T_01_Resource.html" class="text-xs text-indigo-500 bg-indigo-50 px-3 py-1 rounded-full hover:bg-indigo-100 transition">📁 教學資源 T-01</a>
+  <div class="tb-r">
+    <span id="dmoBadge">DEMO</span>
+    <span class="dot" id="connDot" style="background:#F59E0B;"></span>
+    <span id="connTxt">db.js 未接駁</span>
+    <a href="T_01_Resource.html" class="t01-link">📁 T-01</a>
+  </div>
 </div>
 
-<!-- View Toggle Tabs -->
-<div class="max-w-5xl mx-auto px-4 mt-6">
-  <div class="flex gap-0 border-b border-slate-200 mb-6">
-    <button onclick="switchView('class')"   id="tab-class"   class="tab-active   px-6 py-3 text-sm transition">🏫 一班 View</button>
-    <button onclick="switchView('student')" id="tab-student" class="tab-inactive px-6 py-3 text-sm transition">👤 個人 View</button>
-  </div>
+<!-- Tabs -->
+<div class="tab-row">
+  <button class="tbtn on" id="tab-class"   onclick="switchView('class')">🏫 一班 View</button>
+  <button class="tbtn"    id="tab-student" onclick="switchView('student')">👤 個人 View</button>
+</div>
 
-  <!-- ===================== CLASS VIEW ===================== -->
-  <div id="view-class">
+<!-- ══════════ CLASS VIEW ══════════ -->
+<div id="view-class">
+  <div class="pv">
 
-    <!-- Summary + Action -->
-    <div class="flex items-center justify-between mb-5">
-      <div class="flex gap-4">
-        <div class="card px-5 py-3 text-center">
-          <p class="text-xl font-bold text-indigo-600">32</p>
-          <p class="text-xs text-slate-500 mt-0.5">全班人數</p>
-        </div>
-        <div class="card px-5 py-3 text-center">
-          <p class="text-xl font-bold text-slate-700">4</p>
-          <p class="text-xs text-slate-500 mt-0.5">派發中功課</p>
-        </div>
-        <div class="card px-5 py-3 text-center">
-          <p class="text-xl font-bold text-red-500">7</p>
-          <p class="text-xs text-slate-500 mt-0.5">逾期未交人次</p>
-        </div>
+    <!-- Action + Stats -->
+    <div class="pv-sec">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+        <button class="add-btn" onclick="openModal()">＋ 派發新功課</button>
       </div>
-      <button onclick="openAddModal()" class="bg-indigo-600 text-white text-sm px-4 py-2 rounded-xl hover:bg-indigo-700 transition shadow">＋ 派發新功課</button>
-    </div>
-
-    <!-- Homework Completion Overview -->
-    <div class="card p-5 mb-6">
-      <h2 class="font-semibold text-slate-700 mb-4 text-sm">📊 功課完成概況</h2>
-      <div class="space-y-4">
-
-        <div>
-          <div class="flex justify-between text-xs mb-1">
-            <span class="text-slate-700 font-medium">第三章練習題 <span class="text-slate-400">· 數學科</span></span>
-            <span class="text-slate-500">25 / 32 已交</span>
-          </div>
-          <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:78%"></div></div>
-          <p class="text-xs text-slate-400 mt-1">發放：11月05日 · 截止：11月15日</p>
-        </div>
-
-        <div>
-          <div class="flex justify-between text-xs mb-1">
-            <span class="text-slate-700 font-medium">閱讀報告：第二冊 <span class="text-slate-400">· 中文科</span></span>
-            <span class="text-slate-500">16 / 32 已交</span>
-          </div>
-          <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:50%"></div></div>
-          <p class="text-xs text-slate-400 mt-1">發放：11月06日 · 截止：11月18日</p>
-        </div>
-
-        <div>
-          <div class="flex justify-between text-xs mb-1">
-            <span class="text-slate-700 font-medium">英文作文 Unit 4 <span class="text-slate-400">· 英文科</span></span>
-            <span class="text-slate-500">28 / 32 已交</span>
-          </div>
-          <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:88%"></div></div>
-          <p class="text-xs text-red-400 mt-1">發放：10月28日 · 截止：11月08日 · 已逾期</p>
-        </div>
-
-        <div>
-          <div class="flex justify-between text-xs mb-1">
-            <span class="text-slate-700 font-medium">科學實驗報告 <span class="text-slate-400">· 科學科</span></span>
-            <span class="text-slate-500">29 / 32 已交</span>
-          </div>
-          <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:91%"></div></div>
-          <p class="text-xs text-red-400 mt-1">發放：10月25日 · 截止：11月05日 · 已逾期</p>
-        </div>
-
+      <div class="s3">
+        <div class="stat"><p class="stat-n ci">32</p><p class="stat-l">全班人數</p></div>
+        <div class="stat"><p class="stat-n">4</p><p class="stat-l">派發中功課</p></div>
+        <div class="stat"><p class="stat-n cr">7</p><p class="stat-l">逾期未交人次</p></div>
       </div>
     </div>
 
-    <!-- Student List Table -->
-    <div class="card p-5 mb-8">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="font-semibold text-slate-700 text-sm">👥 學生名單 — 點擊查看個人情況</h2>
-        <div class="flex gap-2">
-          <button onclick="filterStudents('all')"     class="stu-filter text-xs px-3 py-1 rounded-full bg-indigo-100 text-indigo-600 font-semibold">全部</button>
-          <button onclick="filterStudents('overdue')" class="stu-filter text-xs px-3 py-1 rounded-full bg-slate-100 text-slate-500">有逾期</button>
-          <button onclick="filterStudents('perfect')" class="stu-filter text-xs px-3 py-1 rounded-full bg-slate-100 text-slate-500">全部已交</button>
+    <!-- Progress overview -->
+    <div class="card">
+      <div class="rh"><span class="sh">📊 功課完成概況</span></div>
+
+      <div class="hw-blk">
+        <div class="hw-top">
+          <span class="hw-nm">第三章練習題 <span class="hw-si">· 數學科</span></span>
+          <span class="hw-ct">25 / 32 已交</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fg" style="width:78%"></div></div>
+        <p class="hw-dt">發放：11月05日 · 截止：11月15日</p>
+      </div>
+
+      <div class="hw-blk">
+        <div class="hw-top">
+          <span class="hw-nm">閱讀報告：第二冊 <span class="hw-si">· 中文科</span></span>
+          <span class="hw-ct">16 / 32 已交</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fg" style="width:50%"></div></div>
+        <p class="hw-dt">發放：11月06日 · 截止：11月18日</p>
+      </div>
+
+      <div class="hw-blk">
+        <div class="hw-top">
+          <span class="hw-nm">英文作文 Unit 4 <span class="hw-si">· 英文科</span></span>
+          <span class="hw-ct">28 / 32 已交</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fg" style="width:88%"></div></div>
+        <p class="hw-dt ov">發放：10月28日 · 截止：11月08日 · 已逾期</p>
+      </div>
+
+      <div class="hw-blk">
+        <div class="hw-top">
+          <span class="hw-nm">科學實驗報告 <span class="hw-si">· 科學科</span></span>
+          <span class="hw-ct">29 / 32 已交</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fg" style="width:91%"></div></div>
+        <p class="hw-dt ov">發放：10月25日 · 截止：11月05日 · 已逾期</p>
+      </div>
+    </div>
+
+    <!-- Student table -->
+    <div class="card">
+      <div class="rh">
+        <span class="sh">👥 學生名單</span>
+        <div class="flt-row">
+          <button class="flt on" onclick="filterStu('all',this)">全部</button>
+          <button class="flt"    onclick="filterStu('overdue',this)">有逾期</button>
+          <button class="flt"    onclick="filterStu('perfect',this)">全部已交</button>
         </div>
       </div>
-
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="text-xs text-slate-400 border-b border-slate-100">
-              <th class="text-left py-2 pr-4">學生姓名</th>
-              <th class="text-center py-2 px-2">已交</th>
-              <th class="text-center py-2 px-2">未交</th>
-              <th class="text-center py-2 px-2">逾期</th>
-              <th class="text-left py-2 pl-4">狀態</th>
-            </tr>
-          </thead>
-          <tbody id="student-table-body">
-            <!-- js rendered -->
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- ===================== STUDENT INDIVIDUAL VIEW ===================== -->
-  <div id="view-student" class="hidden">
-
-    <!-- Back + Student Info -->
-    <div class="flex items-center gap-3 mb-5">
-      <button onclick="backToClass()" class="text-sm text-indigo-500 bg-indigo-50 px-3 py-2 rounded-xl hover:bg-indigo-100 flex items-center gap-1">
-        ← 返回一班
-      </button>
-      <div>
-        <h2 class="font-bold text-slate-800 text-base" id="student-detail-name">—</h2>
-        <p class="text-xs text-slate-400">個人功課詳情</p>
-      </div>
-    </div>
-
-    <!-- Summary Row -->
-    <div class="grid grid-cols-4 gap-3 mb-6">
-      <div class="card p-3 text-center">
-        <p class="text-xl font-bold text-indigo-600" id="sd-total">—</p>
-        <p class="text-xs text-slate-500 mt-0.5">總功課</p>
-      </div>
-      <div class="card p-3 text-center">
-        <p class="text-xl font-bold text-green-600" id="sd-done">—</p>
-        <p class="text-xs text-slate-500 mt-0.5">已交</p>
-      </div>
-      <div class="card p-3 text-center">
-        <p class="text-xl font-bold text-yellow-500" id="sd-pending">—</p>
-        <p class="text-xs text-slate-500 mt-0.5">待交</p>
-      </div>
-      <div class="card p-3 text-center">
-        <p class="text-xl font-bold text-red-500" id="sd-late">—</p>
-        <p class="text-xs text-slate-500 mt-0.5">逾期</p>
-      </div>
-    </div>
-
-    <!-- Homework Detail Table -->
-    <div class="card p-5 mb-8">
-      <h2 class="font-semibold text-slate-700 text-sm mb-4">📄 功課紀錄</h2>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="text-xs text-slate-400 border-b border-slate-100">
-              <th class="text-left py-2 pr-3">功課名稱</th>
-              <th class="text-left py-2 px-2">科目</th>
-              <th class="text-center py-2 px-2">發放日期</th>
-              <th class="text-center py-2 px-2">截止日期</th>
-              <th class="text-center py-2 px-2">逾期日數</th>
-              <th class="text-center py-2 pl-2">狀態</th>
-            </tr>
-          </thead>
-          <tbody id="student-hw-detail-body">
-          </tbody>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>學生姓名</th>
+            <th class="tc">已交</th>
+            <th class="tc">未交</th>
+            <th class="tc">逾期</th>
+            <th>狀態</th>
+          </tr></thead>
+          <tbody id="stu-tbody"></tbody>
         </table>
       </div>
     </div>
@@ -198,212 +313,285 @@
   </div>
 </div>
 
-<!-- ===================== ADD HW MODAL ===================== -->
-<div id="add-modal" class="fixed inset-0 bg-black bg-opacity-40 z-50 hidden items-center justify-center px-4">
-  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-    <h2 class="font-bold text-slate-800 text-base mb-4">＋ 派發新功課</h2>
-    <div class="space-y-3">
+<!-- ══════════ STUDENT VIEW ══════════ -->
+<div id="view-student" style="display:none;">
+  <div class="pv">
+
+    <!-- Back + Name -->
+    <div class="pv-sec" style="display:flex;align-items:center;gap:11px;flex-wrap:wrap;">
+      <button class="back-btn" onclick="backToClass()">← 返回一班</button>
       <div>
-        <label class="text-xs text-slate-500 mb-1 block">功課標題</label>
-        <input type="text" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300" placeholder="例：第五章練習題"/>
-      </div>
-      <div>
-        <label class="text-xs text-slate-500 mb-1 block">科目</label>
-        <select class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
-          <option>數學科</option>
-          <option>中文科</option>
-          <option>英文科</option>
-          <option>科學科</option>
-        </select>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="text-xs text-slate-500 mb-1 block">發放日期</label>
-          <input type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"/>
-        </div>
-        <div>
-          <label class="text-xs text-slate-500 mb-1 block">截止日期</label>
-          <input type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"/>
-        </div>
-      </div>
-      <div>
-        <label class="text-xs text-slate-500 mb-1 block">附上教學資源（來自 T-01）</label>
-        <select class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300">
-          <option value="">不附資源</option>
-          <option>📄 Chapter 3 Worksheet.pdf</option>
-          <option>📄 Unit 4 Reading Material.pdf</option>
-          <option>🎬 Science Lab Demo.mp4</option>
-        </select>
-      </div>
-      <div>
-        <label class="text-xs text-slate-500 mb-1 block">備註（選填）</label>
-        <textarea rows="2" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300" placeholder="例：請以 A4 作答..."></textarea>
+        <p class="sd-nm" id="sd-name">—</p>
+        <p class="sd-sb">個人功課詳情</p>
       </div>
     </div>
-    <div class="flex gap-3 mt-5">
-      <button onclick="closeAddModal()" class="flex-1 bg-slate-100 text-slate-600 py-2 rounded-xl text-sm hover:bg-slate-200">取消</button>
-      <button onclick="closeAddModal()" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl text-sm hover:bg-indigo-700">確認派發</button>
+
+    <!-- Summary stats -->
+    <div class="pv-sec">
+      <div class="s4">
+        <div class="stat"><p class="stat-n ci" id="sd-tot">—</p><p class="stat-l">總功課</p></div>
+        <div class="stat"><p class="stat-n cg" id="sd-dn">—</p><p class="stat-l">已交</p></div>
+        <div class="stat"><p class="stat-n cy" id="sd-pe">—</p><p class="stat-l">待交</p></div>
+        <div class="stat"><p class="stat-n cr" id="sd-lt">—</p><p class="stat-l">逾期</p></div>
+      </div>
+    </div>
+
+    <!-- Detail table -->
+    <div class="card">
+      <div class="rh" style="margin-bottom:10px;"><span class="sh">📄 功課紀錄</span></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>功課名稱</th>
+            <th>科目</th>
+            <th class="tc">發放</th>
+            <th class="tc">截止</th>
+            <th class="tc">逾期</th>
+            <th class="tc">狀態</th>
+          </tr></thead>
+          <tbody id="sd-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════ ADD HW MODAL ══════════ -->
+<div class="mbg" id="addModal">
+  <div class="mbox">
+    <div class="mhd">＋ 派發新功課<span class="mx" onclick="closeModal()">✕</span></div>
+    <div class="mf">
+      <label>功課標題</label>
+      <input type="text" id="hw-title" placeholder="例：第五章練習題"/>
+    </div>
+    <div class="mf">
+      <label>科目</label>
+      <select id="hw-subj">
+        <option>數學科</option><option>中文科</option>
+        <option>英文科</option><option>科學科</option>
+      </select>
+    </div>
+    <div class="m2">
+      <div class="mf"><label>發放日期</label><input type="date" id="hw-assign"/></div>
+      <div class="mf"><label>截止日期</label><input type="date" id="hw-due"/></div>
+    </div>
+    <div class="mf">
+      <label>附上教學資源（T-01）</label>
+      <select id="hw-res">
+        <option value="">不附資源</option>
+        <option>📄 Chapter 3 Worksheet.pdf</option>
+        <option>📄 Unit 4 Reading Material.pdf</option>
+        <option>🎬 Science Lab Demo.mp4</option>
+      </select>
+    </div>
+    <div class="mf">
+      <label>備註（選填）</label>
+      <textarea id="hw-note" placeholder="例：請以 A4 作答..."></textarea>
+    </div>
+    <div class="mftr">
+      <button class="mbtn mb-c" onclick="closeModal()">取消</button>
+      <button class="mbtn mb-o" onclick="confirmDispatch()">確認派發</button>
     </div>
   </div>
 </div>
+
+<div class="toast" id="toast"><span id="toastMsg"></span></div>
 
 <script>
+/* ═══════════════════════════════════════
+   DB.JS 接口
+═══════════════════════════════════════ */
+let _demo = false;
 
-// ── DATA ──────────────────────────────────────────────
+const AppDB = {
+  async dispatch(payload) {
+    if (_demo) { showToast('📤 DEMO：請先接駁 db.js 再派發功課'); return false; }
+    if (window.DB?.insert) {
+      try {
+        await window.DB.insert('homeworks', payload);
+        showToast('✅ 功課已成功派發');
+        return true;
+      } catch(e) { showToast('❌ 派發失敗：' + e.message); return false; }
+    }
+    showToast('⚠️ db.js 未提供 insert 方法');
+    return false;
+  },
+  async updateStatus(hwId, studentId, status) {
+    if (_demo || !window.DB?.update) return;
+    try { await window.DB.update('hw_submissions',{status},{hw_id:hwId,student_id:studentId}); } catch {}
+  }
+};
+
+/* ═══════════════════════════════════════
+   DEMO DATA
+═══════════════════════════════════════ */
 const homeworks = [
-  { id:1, name:'第三章練習題',   subject:'數學科', assigned:'2026-11-05', due:'2026-11-15' },
-  { id:2, name:'閱讀報告：第二冊', subject:'中文科', assigned:'2026-11-06', due:'2026-11-18' },
-  { id:3, name:'英文作文 Unit 4', subject:'英文科', assigned:'2026-10-28', due:'2026-11-08' },
-  { id:4, name:'科學實驗報告',   subject:'科學科', assigned:'2026-10-25', due:'2026-11-05' },
+  {id:1, name:'第三章練習題',    subject:'數學科', assigned:'2026-11-05', due:'2026-11-15'},
+  {id:2, name:'閱讀報告：第二冊', subject:'中文科', assigned:'2026-11-06', due:'2026-11-18'},
+  {id:3, name:'英文作文 Unit 4',  subject:'英文科', assigned:'2026-10-28', due:'2026-11-08'},
+  {id:4, name:'科學實驗報告',    subject:'科學科', assigned:'2026-10-25', due:'2026-11-05'},
 ];
 
 const students = [
-  { name:'陳大文',  hw:{ 1:'done',    2:'done',    3:'done',    4:'done'    } },
-  { name:'李小明',  hw:{ 1:'done',    2:'pending', 3:'late',    4:'done'    } },
-  { name:'黃美儀',  hw:{ 1:'done',    2:'done',    3:'done',    4:'done'    } },
-  { name:'張志偉',  hw:{ 1:'pending', 2:'pending', 3:'late',    4:'late'    } },
-  { name:'吳嘉欣',  hw:{ 1:'done',    2:'done',    3:'done',    4:'done'    } },
-  { name:'劉建華',  hw:{ 1:'done',    2:'pending', 3:'done',    4:'done'    } },
-  { name:'何俊傑',  hw:{ 1:'pending', 2:'pending', 3:'late',    4:'pending' } },
-  { name:'林家豪',  hw:{ 1:'pending', 2:'pending', 3:'done',    4:'done'    } },
-  { name:'鄭詠琳',  hw:{ 1:'pending', 2:'done',    3:'done',    4:'done'    } },
-  { name:'周子浩',  hw:{ 1:'pending', 2:'pending', 3:'late',    4:'late'    } },
+  {name:'陳大文', hw:{1:'done',   2:'done',    3:'done',    4:'done'   }},
+  {name:'李小明', hw:{1:'done',   2:'pending', 3:'late',    4:'done'   }},
+  {name:'黃美儀', hw:{1:'done',   2:'done',    3:'done',    4:'done'   }},
+  {name:'張志偉', hw:{1:'pending',2:'pending', 3:'late',    4:'late'   }},
+  {name:'吳嘉欣', hw:{1:'done',   2:'done',    3:'done',    4:'done'   }},
+  {name:'劉建華', hw:{1:'done',   2:'pending', 3:'done',    4:'done'   }},
+  {name:'何俊傑', hw:{1:'pending',2:'pending', 3:'late',    4:'pending'}},
+  {name:'林家豪', hw:{1:'pending',2:'pending', 3:'done',    4:'done'   }},
+  {name:'鄭詠琳', hw:{1:'pending',2:'done',    3:'done',    4:'done'   }},
+  {name:'周子浩', hw:{1:'pending',2:'pending', 3:'late',    4:'late'   }},
 ];
 
 const today = new Date('2026-11-12');
-
-function daysOverdue(dueStr) {
-  const due = new Date(dueStr);
-  const diff = Math.floor((today - due) / (1000*60*60*24));
-  return diff > 0 ? diff : 0;
+function daysOverdue(dueStr){
+  return Math.max(0, Math.floor((today - new Date(dueStr)) / 86400000));
+}
+function fmtDate(str){
+  const d=new Date(str); return `${d.getMonth()+1}月${d.getDate()}日`;
 }
 
-function fmtDate(str) {
-  const d = new Date(str);
-  return `${d.getMonth()+1}月${d.getDate()}日`;
-}
-
-// ── BUILD STUDENT TABLE ──────────────────────────────
-function buildStudentTable(filter='all') {
-  const tbody = document.getElementById('student-table-body');
-  tbody.innerHTML = '';
-
-  students.forEach(s => {
-    const vals = Object.values(s.hw);
-    const done    = vals.filter(v=>v==='done').length;
-    const pending = vals.filter(v=>v==='pending').length;
-    const late    = vals.filter(v=>v==='late').length;
-
-    if (filter === 'overdue' && late === 0) return;
-    if (filter === 'perfect' && (pending > 0 || late > 0)) return;
-
-    let statusBadge = '';
-    if (late > 0)         statusBadge = `<span class="badge-late    text-xs px-2 py-0.5 rounded-full font-medium">⚠ 有逾期</span>`;
-    else if (pending > 0) statusBadge = `<span class="badge-pending text-xs px-2 py-0.5 rounded-full font-medium">⏳ 待交</span>`;
-    else                  statusBadge = `<span class="badge-done    text-xs px-2 py-0.5 rounded-full font-medium">✓ 全部已交</span>`;
-
-    const tr = document.createElement('tr');
-    tr.className = 'student-row border-b border-slate-50';
-    tr.innerHTML = `
-      <td class="py-3 pr-4">
-        <span class="text-indigo-600 font-semibold hover:underline">${s.name}</span>
-      </td>
-      <td class="text-center py-3 px-2 text-green-600 font-semibold">${done}</td>
-      <td class="text-center py-3 px-2 text-yellow-500 font-semibold">${pending}</td>
-      <td class="text-center py-3 px-2 text-red-500 font-semibold">${late > 0 ? late : '—'}</td>
-      <td class="py-3 pl-4">${statusBadge}</td>
-    `;
-    tr.addEventListener('click', () => openStudentDetail(s));
+/* ═══════════════════════════════════════
+   BUILD STUDENT TABLE
+═══════════════════════════════════════ */
+function buildStuTable(filter='all'){
+  const tbody=document.getElementById('stu-tbody');
+  tbody.innerHTML='';
+  students.forEach(s=>{
+    const vals=Object.values(s.hw);
+    const done   =vals.filter(v=>v==='done').length;
+    const pending=vals.filter(v=>v==='pending').length;
+    const late   =vals.filter(v=>v==='late').length;
+    if(filter==='overdue' && late===0) return;
+    if(filter==='perfect' && (pending>0||late>0)) return;
+    const badge = late>0
+      ? `<span class="bdg b-l">⚠ 有逾期</span>`
+      : pending>0
+        ? `<span class="bdg b-p">⏳ 待交</span>`
+        : `<span class="bdg b-d">✓ 全部已交</span>`;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><span class="nm">${s.name}</span></td>
+      <td class="tc" style="color:#22C55E;font-weight:600;">${done}</td>
+      <td class="tc" style="color:#F59E0B;font-weight:600;">${pending||`<span class="dash">—</span>`}</td>
+      <td class="tc" style="color:#EF4444;font-weight:600;">${late||`<span class="dash">—</span>`}</td>
+      <td>${badge}</td>`;
+    tr.addEventListener('click',()=>openStudentDetail(s));
     tbody.appendChild(tr);
   });
 }
 
-// ── STUDENT DETAIL VIEW ──────────────────────────────
-function openStudentDetail(s) {
-  document.getElementById('student-detail-name').textContent = `👤 ${s.name}`;
-
-  const vals    = Object.values(s.hw);
-  const done    = vals.filter(v=>v==='done').length;
-  const pending = vals.filter(v=>v==='pending').length;
-  const late    = vals.filter(v=>v==='late').length;
-
-  document.getElementById('sd-total').textContent   = vals.length;
-  document.getElementById('sd-done').textContent    = done;
-  document.getElementById('sd-pending').textContent = pending;
-  document.getElementById('sd-late').textContent    = late > 0 ? late : '0';
-
-  const tbody = document.getElementById('student-hw-detail-body');
-  tbody.innerHTML = '';
-
-  homeworks.forEach(hw => {
-    const status   = s.hw[hw.id];
-    const overdue  = daysOverdue(hw.due);
-    const isLate   = status === 'late';
-
-    let statusCell = '';
-    if      (status === 'done')    statusCell = `<span class="badge-done    text-xs px-2 py-0.5 rounded-full font-medium">✓ 已交</span>`;
-    else if (status === 'pending') statusCell = `<span class="badge-pending text-xs px-2 py-0.5 rounded-full font-medium">⏳ 待交</span>`;
-    else                           statusCell = `<span class="badge-late    text-xs px-2 py-0.5 rounded-full font-medium">⚠ 逾期</span>`;
-
-    const overdueCell = isLate
-      ? `<span class="text-red-500 font-semibold">+${overdue} 日</span>`
-      : `<span class="text-slate-300">—</span>`;
-
-    const rowBg = isLate ? 'bg-red-50' : '';
-
-    const tr = document.createElement('tr');
-    tr.className = `border-b border-slate-50 ${rowBg}`;
-    tr.innerHTML = `
-      <td class="py-3 pr-3 font-medium text-slate-800">${hw.name}</td>
-      <td class="py-3 px-2 text-slate-500 text-xs whitespace-nowrap">${hw.subject}</td>
-      <td class="py-3 px-2 text-center text-slate-500 text-xs whitespace-nowrap">${fmtDate(hw.assigned)}</td>
-      <td class="py-3 px-2 text-center text-slate-500 text-xs whitespace-nowrap">${fmtDate(hw.due)}</td>
-      <td class="py-3 px-2 text-center text-xs">${overdueCell}</td>
-      <td class="py-3 pl-2 text-center">${statusCell}</td>
-    `;
+/* ═══════════════════════════════════════
+   STUDENT DETAIL
+═══════════════════════════════════════ */
+function openStudentDetail(s){
+  const vals   =Object.values(s.hw);
+  const done   =vals.filter(v=>v==='done').length;
+  const pending=vals.filter(v=>v==='pending').length;
+  const late   =vals.filter(v=>v==='late').length;
+  document.getElementById('sd-name').textContent=`👤 ${s.name}`;
+  document.getElementById('sd-tot').textContent=vals.length;
+  document.getElementById('sd-dn').textContent=done;
+  document.getElementById('sd-pe').textContent=pending;
+  document.getElementById('sd-lt').textContent=late;
+  const tbody=document.getElementById('sd-tbody');
+  tbody.innerHTML='';
+  homeworks.forEach(hw=>{
+    const status =s.hw[hw.id];
+    const overdue=daysOverdue(hw.due);
+    const isLate =status==='late';
+    const badge  =status==='done'    ? `<span class="bdg b-d">✓ 已交</span>`
+                 :status==='pending' ? `<span class="bdg b-p">⏳ 待交</span>`
+                 :                    `<span class="bdg b-l">⚠ 逾期</span>`;
+    const tr=document.createElement('tr');
+    if(isLate) tr.className='late-row';
+    tr.innerHTML=`
+      <td style="font-weight:600;">${hw.name}</td>
+      <td style="font-size:11px;color:var(--muted);white-space:nowrap;">${hw.subject}</td>
+      <td class="tc" style="font-size:11px;color:var(--muted);white-space:nowrap;">${fmtDate(hw.assigned)}</td>
+      <td class="tc" style="font-size:11px;color:var(--muted);white-space:nowrap;">${fmtDate(hw.due)}</td>
+      <td class="tc">${isLate?`<span style="color:#EF4444;font-weight:600;">+${overdue}日</span>`:'<span class="dash">—</span>'}</td>
+      <td class="tc">${badge}</td>`;
     tbody.appendChild(tr);
   });
-
   switchView('student');
 }
 
-function backToClass() {
-  switchView('class');
+function backToClass(){ switchView('class'); }
+
+/* ═══════════════════════════════════════
+   FILTER / SWITCH
+═══════════════════════════════════════ */
+function filterStu(type,btn){
+  document.querySelectorAll('.flt').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  buildStuTable(type);
 }
 
-// ── FILTER STUDENTS ──────────────────────────────────
-function filterStudents(type) {
-  document.querySelectorAll('.stu-filter').forEach(b => {
-    b.className = 'stu-filter text-xs px-3 py-1 rounded-full bg-slate-100 text-slate-500';
-  });
-  event.target.className = 'stu-filter text-xs px-3 py-1 rounded-full bg-indigo-100 text-indigo-600 font-semibold';
-  buildStudentTable(type);
+function switchView(v){
+  document.getElementById('view-class').style.display   = v==='class'   ? '' : 'none';
+  document.getElementById('view-student').style.display = v==='student' ? '' : 'none';
+  document.getElementById('tab-class').classList.toggle('on',   v==='class');
+  document.getElementById('tab-student').classList.toggle('on', v==='student');
 }
 
-// ── TAB SWITCH ──────────────────────────────────────
-function switchView(v) {
-  document.getElementById('view-class').classList.toggle('hidden',   v !== 'class');
-  document.getElementById('view-student').classList.toggle('hidden', v !== 'student');
-  document.getElementById('tab-class').className   = v === 'class'   ? 'tab-active   px-6 py-3 text-sm transition' : 'tab-inactive px-6 py-3 text-sm transition';
-  document.getElementById('tab-student').className = v === 'student' ? 'tab-active   px-6 py-3 text-sm transition' : 'tab-inactive px-6 py-3 text-sm transition';
+/* ═══════════════════════════════════════
+   MODAL
+═══════════════════════════════════════ */
+function openModal() { document.getElementById('addModal').classList.add('show'); }
+function closeModal(){ document.getElementById('addModal').classList.remove('show'); }
+
+function confirmDispatch(){
+  const title=(document.getElementById('hw-title').value||'').trim();
+  if(!title){ showToast('⚠️ 請輸入功課標題'); return; }
+  const payload={
+    name:    title,
+    subject: document.getElementById('hw-subj').value,
+    assigned:document.getElementById('hw-assign').value,
+    due:     document.getElementById('hw-due').value,
+    resource:document.getElementById('hw-res').value,
+    note:    document.getElementById('hw-note').value,
+    ts:      new Date().toISOString()
+  };
+  AppDB.dispatch(payload).then(ok=>{ if(ok) closeModal(); });
+  if(_demo) closeModal();
 }
 
-// ── MODAL ────────────────────────────────────────────
-function openAddModal() {
-  const m = document.getElementById('add-modal');
-  m.classList.remove('hidden'); m.classList.add('flex');
-}
-function closeAddModal() {
-  const m = document.getElementById('add-modal');
-  m.classList.add('hidden'); m.classList.remove('flex');
-}
-document.getElementById('add-modal').addEventListener('click', function(e) {
-  if (e.target === this) closeAddModal();
+document.getElementById('addModal').addEventListener('click',function(e){
+  if(e.target===this) closeModal();
 });
 
-// ── INIT ─────────────────────────────────────────────
-buildStudentTable();
+/* ═══════════════════════════════════════
+   TOAST
+═══════════════════════════════════════ */
+let toastTimer=null;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toastMsg').textContent=msg;
+  t.classList.add('show');
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
+}
 
+/* ═══════════════════════════════════════
+   INIT — DB DETECT
+═══════════════════════════════════════ */
+(function(){
+  _demo = !window.DB || !!window._noDb;
+  if(_demo){
+    document.getElementById('dbWarn').style.display='';
+    document.getElementById('dmoBadge').style.display='';
+    document.getElementById('connTxt').textContent='DEMO 模式';
+    document.getElementById('connDot').style.background='#F59E0B';
+  } else {
+    document.getElementById('connDot').style.background='#22C55E';
+    document.getElementById('connTxt').textContent='db.js 已接駁';
+  }
+  buildStuTable();
+})();
 </script>
 </body>
 </html>
