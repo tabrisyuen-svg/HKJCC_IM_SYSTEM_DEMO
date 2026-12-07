@@ -2,478 +2,662 @@
 <html lang="zh-HK">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
 <title>學情報告與數據分析 · T-05</title>
-<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../Theme/theme.css">
+<script src="../Theme/theme.js"></script>
+<script src="../db.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
-body{font-family:'Segoe UI','PingFang HK',sans-serif;background:#f1f5f9;}
-.tab-a{border-bottom:3px solid #6366f1;color:#6366f1;font-weight:700;}
-.tab-i{color:#94a3b8;border-bottom:3px solid transparent;}
-.card{background:#fff;border-radius:14px;box-shadow:0 1px 6px rgba(0,0,0,.08);}
-.ch{position:relative;}
-.ch-sm{height:190px;}
-.ch-md{height:250px;}
-.badge-r{background:#fef2f2;color:#dc2626;border:1px solid #fecaca;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:600;display:inline-block;}
-.badge-y{background:#fffbeb;color:#d97706;border:1px solid #fde68a;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:600;display:inline-block;}
-.badge-g{background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:600;display:inline-block;}
-.bar-track{background:#f1f5f9;border-radius:99px;height:6px;overflow:hidden;}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow-x:hidden;}
+body{font-family:'Segoe UI','PingFang HK','Microsoft JhengHei',sans-serif;
+     background:var(--dark);color:var(--text);min-height:100vh;padding-bottom:40px;}
+:root{--ind:#818cf8;--ind-d:#6366f1;}
+
+/* ── Sticky ── */
+.sticky-hdr{position:sticky;top:0;z-index:30;}
+
+/* ── DB Warn ── */
+#dbWarn{display:none;padding:5px 14px;font-size:11px;
+        background:rgba(239,68,68,.08);border-bottom:1px solid rgba(239,68,68,.2);color:#fca5a5;}
+
+/* ── Topbar ── */
+.topbar{background:var(--card);border-bottom:1px solid var(--border);
+        padding:9px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.tb-l{display:flex;align-items:center;gap:9px;}
+.tb-title{font-size:14px;font-weight:700;}
+.tb-path{font-size:10px;color:var(--muted);margin-bottom:1px;}
+.tb-r{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;}
+#dmoBadge{display:none;background:#f59e0b;color:#000;font-size:10px;font-weight:700;
+          padding:2px 7px;border-radius:4px;flex-shrink:0;}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+#connTxt{font-size:11px;color:var(--muted);white-space:nowrap;}
+.tb-tag{font-size:11px;color:var(--muted);background:var(--card2);border:1px solid var(--border);
+        padding:3px 9px;border-radius:5px;white-space:nowrap;}
+.nav-link{font-size:11px;color:var(--muted);background:var(--card2);border:1px solid var(--border);
+          padding:4px 10px;border-radius:6px;text-decoration:none;white-space:nowrap;
+          transition:all .15s;flex-shrink:0;}
+.nav-link:hover{color:var(--text);border-color:var(--ind);}
+
+/* ── Toolbar / Tabs ── */
+.toolbar{background:var(--card);border-bottom:1px solid var(--border);
+         padding:7px 14px;display:flex;align-items:center;overflow-x:auto;
+         -webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.toolbar::-webkit-scrollbar{display:none;}
+.seg{display:flex;background:var(--card2);border:1px solid var(--border);
+     border-radius:7px;padding:3px;gap:2px;flex-shrink:0;}
+.sbtn{padding:5px 11px;border-radius:5px;font-size:12px;font-weight:500;cursor:pointer;
+      border:none;background:none;color:var(--muted);font-family:inherit;
+      white-space:nowrap;transition:all .15s;}
+.sbtn.on{background:var(--ind-d);color:#fff;font-weight:700;}
+.sbtn:hover:not(.on){background:rgba(255,255,255,.04);color:var(--text);}
+
+/* ── Layout ── */
+.pv{display:flex;flex-direction:column;gap:11px;padding:14px;}
+.panel{background:var(--card);border-radius:9px;border:1px solid var(--border);padding:14px;}
+.sec-lbl{font-size:10px;font-weight:700;color:var(--ind);
+         text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;}
+.row-lbl{font-size:11px;color:var(--muted);margin-bottom:6px;}
+
+/* ── Grids ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
+.kpi-g4{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;}
+.exp-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.warn-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px;}
+
+/* ── KPI Cards ── */
+.kpi{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:12px;}
+.kpi-top{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
+.kpi-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;
+          justify-content:center;font-size:13px;flex-shrink:0;}
+.kpi-lbl{font-size:11px;color:var(--muted);}
+.kpi-val{font-size:22px;font-weight:800;line-height:1;}
+.kpi-dlt{font-size:11px;margin-top:4px;}
+.bar-track{background:rgba(255,255,255,.07);border-radius:99px;height:4px;overflow:hidden;margin-top:8px;}
 .bar-fill{height:100%;border-radius:99px;transition:width .6s;}
-#toast{transition:opacity .3s;}
+
+/* ── Charts ── */
+.ch-wrap{position:relative;}
+.ch-sm{height:180px;}
+.ch-md{height:235px;}
+.ch-title{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:9px;}
+
+/* ── Badges ── */
+.badge-r,.badge-y,.badge-g{padding:2px 8px;border-radius:99px;
+                            font-size:11px;font-weight:600;display:inline-block;}
+.badge-r{background:rgba(220,38,38,.15);color:#fca5a5;border:1px solid rgba(220,38,38,.25);}
+.badge-y{background:rgba(217,119,6,.15);color:#fde68a;border:1px solid rgba(217,119,6,.25);}
+.badge-g{background:rgba(22,163,74,.15);color:#86efac;border:1px solid rgba(22,163,74,.25);}
+
+/* ── Grade colors ── */
+.gc-pur{color:#c4b5fd;font-weight:700;}
+.gc-grn{color:#6ee7b7;font-weight:600;}
+.gc-amb{color:#fde68a;}
+.gc-red{color:#fca5a5;font-weight:600;}
+.dlt-up{color:#34d399;font-size:11px;}
+.dlt-dn{color:#f87171;font-size:11px;}
+.dlt-fl{color:var(--muted);font-size:11px;}
+
+/* ── Tables ── */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{width:100%;border-collapse:collapse;}
+thead tr{background:var(--card2);}
+th{padding:8px 10px;font-size:10px;font-weight:600;color:var(--muted);
+   text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);}
+td{padding:8px 10px;font-size:12px;white-space:nowrap;
+   border-bottom:1px solid rgba(255,255,255,.04);}
+tr:last-child td{border-bottom:none;}
+.tbl-wrap tr:hover td{background:rgba(255,255,255,.025);}
+.cur-row td{background:rgba(99,102,241,.07)!important;}
+.tbl-wide{min-width:720px;}
+
+/* ── Selects / Inputs ── */
+select{background:var(--card2);border:1px solid var(--border);border-radius:6px;
+       padding:6px 10px;color:var(--text);font-size:12px;outline:none;
+       font-family:inherit;cursor:pointer;transition:border-color .15s;}
+select:focus{border-color:var(--ind);}
+select option{background:var(--card);}
+.m-inp{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:6px;
+       padding:7px 10px;color:var(--text);font-size:12px;outline:none;
+       font-family:inherit;margin-bottom:12px;transition:border-color .15s;}
+.m-inp:focus{border-color:var(--ind);}
+
+/* ── Filter bar ── */
+.filter-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:11px;}
+.filter-lbl{font-size:11px;color:var(--muted);white-space:nowrap;}
+
+/* ── Group selector ── */
+.grp-btns-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px;}
+.grp-btn{background:var(--card2);border:2px solid var(--border);border-radius:6px;
+         padding:5px 13px;font-size:12px;font-weight:500;cursor:pointer;
+         color:var(--muted);font-family:inherit;transition:all .15s;}
+
+/* ── Warning ── */
+.warn-hdr-row{display:flex;align-items:flex-start;justify-content:space-between;
+              gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+.warn-hdr-title{font-size:14px;font-weight:700;}
+.warn-hdr-sub{font-size:11px;color:var(--muted);margin-top:3px;}
+.warn-ts-box{background:var(--card2);border:1px solid var(--border);border-radius:7px;
+             padding:7px 11px;text-align:right;flex-shrink:0;}
+.warn-ts-lbl{font-size:10px;color:var(--muted);}
+.warn-ts-val{font-size:12px;font-weight:600;}
+.ws-card{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:12px;}
+.ws-lbl{font-size:11px;color:var(--muted);margin-bottom:5px;}
+.ws-num{font-size:26px;font-weight:800;line-height:1.1;}
+.ws-sub{font-size:10px;color:var(--muted);margin-top:3px;}
+.ws-card.hl{border-left:3px solid #ef4444;}
+.ws-card.wl{border-left:3px solid #f59e0b;}
+.ws-card.nl{border-left:3px solid #10b981;}
+.warn-card{border:1px solid var(--border);border-radius:9px;padding:12px;margin-bottom:8px;}
+.warn-card:last-child{margin-bottom:0;}
+.warn-card.high{border-color:rgba(220,38,38,.3);background:rgba(220,38,38,.05);}
+.warn-card.watch{border-color:rgba(217,119,6,.3);background:rgba(217,119,6,.05);}
+.warn-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;gap:8px;}
+.warn-nm{font-size:13px;font-weight:700;}
+.warn-grp{font-size:11px;color:var(--muted);}
+.warn-reason{font-size:11px;color:var(--muted);margin-bottom:3px;}
+.warn-sug{background:rgba(255,255,255,.04);border:1px solid var(--border);
+          border-radius:6px;padding:9px;margin-top:7px;}
+.warn-sug-t{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px;}
+.warn-sug-p{font-size:11px;color:var(--muted);}
+.norm-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.norm-chip{font-size:11px;background:rgba(22,163,74,.12);color:#86efac;
+           border:1px solid rgba(22,163,74,.2);padding:3px 10px;border-radius:99px;}
+
+/* ── Export ── */
+.exp-sec-lbl{font-size:11px;font-weight:600;color:var(--text);margin-bottom:9px;margin-top:3px;}
+.radio-row,.check-row{display:flex;align-items:center;gap:8px;font-size:12px;
+                      color:var(--text);margin-bottom:7px;cursor:pointer;}
+input[type=radio],input[type=checkbox]{accent-color:var(--ind-d);}
+.fmt-row{display:flex;gap:16px;flex-wrap:wrap;}
+.exp-preview{background:var(--card2);border:1px solid var(--border);border-radius:8px;
+             padding:12px;font-size:12px;flex:1;min-height:110px;}
+.exp-p-row{display:flex;gap:6px;margin-bottom:5px;}
+.exp-p-lbl{color:var(--muted);min-width:38px;flex-shrink:0;}
+.exp-main-btn{width:100%;background:var(--ind-d);color:#fff;border:none;border-radius:7px;
+              padding:10px;font-size:13px;font-weight:600;cursor:pointer;
+              font-family:inherit;transition:opacity .15s;margin:12px 0 6px;}
+.exp-main-btn:hover{opacity:.85;}
+.exp-hint{font-size:11px;color:var(--muted);text-align:center;margin-bottom:12px;}
+.divider{border:none;border-top:1px solid var(--border);margin:12px 0;}
+.quick-sec-lbl{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:8px;}
+.quick-btn{display:block;width:100%;text-align:left;font-size:11px;background:var(--card2);
+           border:1px solid var(--border);border-radius:7px;padding:9px 12px;
+           cursor:pointer;color:var(--muted);font-family:inherit;margin-bottom:6px;transition:all .15s;}
+.quick-btn:last-child{margin-bottom:0;}
+.quick-btn.g{border-color:rgba(16,185,129,.22);color:#6ee7b7;}
+.quick-btn.g:hover{background:rgba(16,185,129,.07);}
+.quick-btn.b{border-color:rgba(99,102,241,.22);color:#a5b4fc;}
+.quick-btn.b:hover{background:rgba(99,102,241,.07);}
+.quick-btn.r{border-color:rgba(239,68,68,.22);color:#fca5a5;}
+.quick-btn.r:hover{background:rgba(239,68,68,.07);}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:16px;right:16px;background:var(--card);border:1px solid var(--border);
+       border-radius:7px;padding:8px 13px;font-size:12px;z-index:300;display:none;
+       align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.6);max-width:280px;}
+.toast.show{display:flex;}
+
+/* ── Desktop max-width ── */
+@media(min-width:769px){.pv{max-width:960px;margin:0 auto;}}
+
+/* ── Mobile edge-to-edge ── */
+@media(max-width:768px){
+  .topbar{padding:8px 12px;}
+  .toolbar{padding:6px 12px;}
+  .pv{padding:0;gap:1px;background:var(--border);}
+  .panel{border-radius:0;border:none;}
+  .g2{grid-template-columns:1fr;gap:1px;background:var(--border);}
+  .kpi-g4{grid-template-columns:1fr 1fr;gap:8px;padding:11px;background:var(--card);}
+  .g3{grid-template-columns:repeat(3,1fr);}
+  .exp-grid{grid-template-columns:1fr;gap:1px;background:var(--border);}
+  .warn-sum{grid-template-columns:repeat(3,1fr);}
+  .sbtn{padding:5px 8px;font-size:11px;}
+  .tb-tag{display:none;}
+}
+
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
 </style>
 </head>
-<body class="min-h-screen pb-16">
+<body>
 
-<!-- Top Bar -->
-<div class="bg-white shadow-sm px-4 py-4 flex items-center justify-between sticky top-0 z-20">
-  <div class="flex items-center gap-3">
-    <span class="text-2xl">📊</span>
-    <div>
-      <p class="text-xs text-slate-400">TeachingResources / T_05_Analytics</p>
-      <h1 class="text-lg font-bold text-slate-800">學情報告與數據分析</h1>
-    </div>
-  </div>
-  <div class="flex gap-2 flex-wrap justify-end">
-    <span class="text-xs text-slate-400 bg-slate-100 px-3 py-1 rounded-full">2024–25 上學期</span>
-    <a href="#" class="text-xs text-indigo-500 bg-indigo-50 px-3 py-1 rounded-full">👥 T-04</a>
-    <a href="#" class="text-xs text-indigo-500 bg-indigo-50 px-3 py-1 rounded-full">📋 T-02</a>
-  </div>
-</div>
-
-<div class="max-w-6xl mx-auto px-3 mt-5">
-  <!-- Tabs -->
-  <div class="flex border-b border-slate-200 mb-5 overflow-x-auto gap-0">
-    <button onclick="switchTab('overview')"   id="tab-overview"   class="tab-a  px-4 py-3 text-sm whitespace-nowrap">📊 總覽</button>
-    <button onclick="switchTab('individual')" id="tab-individual" class="tab-i px-4 py-3 text-sm whitespace-nowrap">👤 個人</button>
-    <button onclick="switchTab('group')"      id="tab-group"      class="tab-i px-4 py-3 text-sm whitespace-nowrap">👥 小組</button>
-    <button onclick="switchTab('class')"      id="tab-class"      class="tab-i px-4 py-3 text-sm whitespace-nowrap">🏫 全班</button>
-    <button onclick="switchTab('warning')"    id="tab-warning"    class="tab-i px-4 py-3 text-sm whitespace-nowrap">⚠️ 預警</button>
-    <button onclick="switchTab('export')"     id="tab-export"     class="tab-i px-4 py-3 text-sm whitespace-nowrap">📤 導出</button>
-  </div>
-
-  <!-- ═══════ OVERVIEW ═══════ -->
-  <div id="pane-overview">
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5" id="kpi-cards"></div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-      <div class="card p-4">
-        <p class="text-xs font-bold text-slate-500 mb-3">📈 各科平均分（本月）</p>
-        <div class="ch ch-sm"><canvas id="cv-subj-bar"></canvas></div>
-      </div>
-      <div class="card p-4">
-        <p class="text-xs font-bold text-slate-500 mb-3">🎯 成績等級分佈</p>
-        <div class="ch ch-sm"><canvas id="cv-grade-dnt"></canvas></div>
-      </div>
-    </div>
-    <div class="card p-4 mb-4">
-      <p class="text-xs font-bold text-slate-500 mb-3">📆 全班月份趨勢（9月–12月）</p>
-      <div class="ch ch-sm"><canvas id="cv-trend"></canvas></div>
-    </div>
-  </div>
-
-  <!-- ═══════ INDIVIDUAL ═══════ -->
-  <div id="pane-individual" class="hidden">
-    <div class="flex items-center gap-3 mb-5">
-      <label class="text-sm font-medium text-slate-600 whitespace-nowrap">選擇學生</label>
-      <select id="stu-sel" onchange="renderIndividual()" class="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-300 focus:outline-none"></select>
-    </div>
-    <div class="grid grid-cols-3 gap-3 mb-4" id="stu-kpis"></div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-      <div class="card p-4">
-        <p class="text-xs font-bold text-slate-500 mb-3">🎯 各科雷達（本月 vs 全班）</p>
-        <div class="ch ch-md"><canvas id="cv-radar"></canvas></div>
-      </div>
-      <div class="card p-4">
-        <p class="text-xs font-bold text-slate-500 mb-3">📈 月份趨勢</p>
-        <div class="ch ch-md"><canvas id="cv-stu-trend"></canvas></div>
-      </div>
-    </div>
-    <div class="card p-4 mb-4 overflow-x-auto">
-      <p class="text-xs font-bold text-slate-500 mb-3">📋 各月詳細數據</p>
-      <table class="w-full text-sm" id="tbl-stu"></table>
-    </div>
-  </div>
-
-  <!-- ═══════ GROUP ═══════ -->
-  <div id="pane-group" class="hidden">
-    <div class="flex gap-2 mb-5 flex-wrap" id="grp-btns"></div>
-    <div class="grid grid-cols-3 gap-3 mb-4" id="grp-kpis"></div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-      <div class="card p-4">
-        <p class="text-xs font-bold text-slate-500 mb-3">📊 四組比較（本月）</p>
-        <div class="ch ch-md"><canvas id="cv-grp-cmp"></canvas></div>
-      </div>
-      <div class="card p-4">
-        <p class="text-xs font-bold text-slate-500 mb-3">📈 各組平均分趨勢</p>
-        <div class="ch ch-md"><canvas id="cv-grp-trend"></canvas></div>
-      </div>
-    </div>
-    <div class="card p-4 overflow-x-auto">
-      <p class="text-xs font-bold text-slate-500 mb-3">👥 成員詳情</p>
-      <table class="w-full text-sm" id="tbl-grp"></table>
-    </div>
-  </div>
-
-  <!-- ═══════ CLASS ═══════ -->
-  <div id="pane-class" class="hidden">
-    <div class="flex items-center gap-3 mb-4 flex-wrap">
-      <span class="text-sm text-slate-500">排列方式</span>
-      <select id="cls-sort" onchange="renderClass()" class="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-300 focus:outline-none">
-        <option value="grade">平均分（高→低）</option>
-        <option value="att">出席率（高→低）</option>
-        <option value="hw">功課率（高→低）</option>
-        <option value="name">姓名</option>
-      </select>
-    </div>
-    <div class="card mb-4 overflow-x-auto">
-      <table class="w-full text-sm min-w-max" id="tbl-cls"></table>
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div class="card p-4">
-        <p class="text-xs font-bold text-slate-500 mb-3">📊 各科高 / 平均 / 低</p>
-        <div class="ch ch-sm"><canvas id="cv-subj-dist"></canvas></div>
-      </div>
-      <div class="card p-4">
-        <p class="text-xs font-bold text-slate-500 mb-3">📊 各組平均分對比</p>
-        <div class="ch ch-sm"><canvas id="cv-grp-bar"></canvas></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══════ WARNING ═══════ -->
-  <div id="pane-warning" class="hidden">
-    <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+<!-- ══ Sticky Header ══ -->
+<div class="sticky-hdr">
+  <div id="dbWarn">⚠️ 此頁面必須搭配 db.js 使用，缺少該檔案將無法讀取或寫入任何資料。目前以 DEMO 模式運行。</div>
+  <div class="topbar">
+    <div class="tb-l">
+      <span style="font-size:17px;">📊</span>
       <div>
-        <h2 class="font-bold text-slate-800">預警分析報告</h2>
-        <p class="text-xs text-slate-400 mt-0.5">基於本月出席率 × 平均成績 × 功課完成率 自動計算</p>
-      </div>
-      <div class="text-xs bg-indigo-50 text-indigo-600 px-3 py-2 rounded-xl text-right">
-        <p class="text-xs text-indigo-400">更新時間</p>
-        <p class="font-bold" id="warn-ts">—</p>
+        <p class="tb-path">TeachingResources / T-05</p>
+        <h1 class="tb-title">學情報告與數據分析</h1>
       </div>
     </div>
-    <div class="grid grid-cols-3 gap-3 mb-5" id="warn-summary"></div>
-    <div id="warn-list" class="space-y-3 mb-4"></div>
-    <div class="card p-4">
-      <p class="text-xs font-bold text-emerald-600 mb-3">✅ 正常學生</p>
-      <div id="norm-chips" class="flex flex-wrap gap-2"></div>
+    <div class="tb-r">
+      <span id="dmoBadge">DEMO</span>
+      <span class="dot" id="connDot" style="background:#f59e0b;"></span>
+      <span id="connTxt">連接中…</span>
+      <span class="tb-tag">2024–25 上學期</span>
+      <a href="T_04_Group.html"    class="nav-link">👥 T-04</a>
+      <a href="T_02_Homework.html" class="nav-link">📋 T-02</a>
     </div>
   </div>
+  <div class="toolbar">
+    <div class="seg">
+      <button class="sbtn on" id="tab-overview"   onclick="switchTab('overview')">📊 總覽</button>
+      <button class="sbtn"    id="tab-individual" onclick="switchTab('individual')">👤 個人</button>
+      <button class="sbtn"    id="tab-group"      onclick="switchTab('group')">👥 小組</button>
+      <button class="sbtn"    id="tab-class"      onclick="switchTab('class')">🏫 全班</button>
+      <button class="sbtn"    id="tab-warning"    onclick="switchTab('warning')">⚠️ 預警</button>
+      <button class="sbtn"    id="tab-export"     onclick="switchTab('export')">📤 導出</button>
+    </div>
+  </div>
+</div>
 
-  <!-- ═══════ EXPORT ═══════ -->
-  <div id="pane-export" class="hidden">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-      <div class="card p-5">
-        <p class="text-xs font-bold text-indigo-500 uppercase tracking-wide mb-4">📋 導出設定</p>
-
-        <p class="text-xs font-semibold text-slate-600 mb-2">報告範圍</p>
-        <div class="space-y-1.5 mb-4">
-          <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="radio" name="exp-scope" value="class"      checked class="accent-indigo-600"/> 全班報告</label>
-          <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="radio" name="exp-scope" value="group"      class="accent-indigo-600"/> 小組報告</label>
-          <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="radio" name="exp-scope" value="individual" class="accent-indigo-600"/> 個人報告</label>
-          <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="radio" name="exp-scope" value="warning"    class="accent-indigo-600"/> 預警學生報告</label>
-        </div>
-        <div id="exp-detail" class="mb-4"></div>
-
-        <p class="text-xs font-semibold text-slate-600 mb-2">包含內容</p>
-        <div class="space-y-1.5 mb-4">
-          <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" id="inc-att"   checked class="accent-indigo-600"/> 出席率</label>
-          <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" id="inc-grade" checked class="accent-indigo-600"/> 成績（各科）</label>
-          <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" id="inc-hw"    checked class="accent-indigo-600"/> 功課完成率</label>
-          <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" id="inc-risk"  checked class="accent-indigo-600"/> 預警狀態</label>
-          <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" id="inc-trend"       class="accent-indigo-600"/> 月份趨勢（全4月）</label>
-        </div>
-
-        <p class="text-xs font-semibold text-slate-600 mb-2">格式</p>
-        <div class="flex gap-4">
-          <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="radio" name="exp-fmt" value="excel" checked class="accent-indigo-600"/> Excel (.xlsx)</label>
-          <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="radio" name="exp-fmt" value="pdf"         class="accent-indigo-600"/> PDF</label>
-        </div>
+<!-- ══════════ OVERVIEW ══════════ -->
+<div id="pane-overview">
+  <div class="pv">
+    <div class="kpi-g4" id="kpi-cards"></div>
+    <div class="g2">
+      <div class="panel">
+        <p class="ch-title">📈 各科平均分（本月）</p>
+        <div class="ch-wrap ch-sm"><canvas id="cv-subj-bar"></canvas></div>
       </div>
+      <div class="panel">
+        <p class="ch-title">🎯 成績等級分佈</p>
+        <div class="ch-wrap ch-sm"><canvas id="cv-grade-dnt"></canvas></div>
+      </div>
+    </div>
+    <div class="panel">
+      <p class="ch-title">📆 全班月份趨勢（9月–12月）</p>
+      <div class="ch-wrap ch-sm"><canvas id="cv-trend"></canvas></div>
+    </div>
+  </div>
+</div>
 
-      <div class="card p-5 flex flex-col">
-        <p class="text-xs font-bold text-indigo-500 uppercase tracking-wide mb-4">👁 預覽摘要</p>
-        <div id="exp-preview" class="flex-1 text-sm text-slate-600 mb-5"></div>
-        <button onclick="doExport()" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-semibold hover:bg-indigo-700 shadow text-sm mb-2">📥 立即導出</button>
-        <p class="text-xs text-slate-400 text-center mb-5">導出後自動下載至裝置</p>
+<!-- ══════════ INDIVIDUAL ══════════ -->
+<div id="pane-individual" style="display:none;">
+  <div class="pv">
+    <div class="panel">
+      <div class="filter-bar">
+        <span class="filter-lbl">選擇學生</span>
+        <select id="stu-sel" onchange="renderIndividual()"></select>
+      </div>
+      <div class="g3" id="stu-kpis"></div>
+    </div>
+    <div class="g2">
+      <div class="panel">
+        <p class="ch-title">🎯 各科雷達（本月 vs 全班）</p>
+        <div class="ch-wrap ch-md"><canvas id="cv-radar"></canvas></div>
+      </div>
+      <div class="panel">
+        <p class="ch-title">📈 月份趨勢</p>
+        <div class="ch-wrap ch-md"><canvas id="cv-stu-trend"></canvas></div>
+      </div>
+    </div>
+    <div class="panel">
+      <p class="ch-title">📋 各月詳細數據</p>
+      <div class="tbl-wrap"><table id="tbl-stu"></table></div>
+    </div>
+  </div>
+</div>
 
-        <div class="border-t border-slate-100 pt-4">
-          <p class="text-xs font-semibold text-slate-500 mb-3">⚡ 快速導出</p>
-          <div class="space-y-2">
-            <button onclick="quickExport('class_excel')"   class="w-full text-left text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-4 py-2.5 rounded-xl hover:bg-emerald-100">📊 全班成績總表 → Excel</button>
-            <button onclick="quickExport('all_excel')"     class="w-full text-left text-xs bg-indigo-50  text-indigo-600  border border-indigo-200  px-4 py-2.5 rounded-xl hover:bg-indigo-100">📋 完整數據含趨勢 → Excel</button>
-            <button onclick="quickExport('warning_pdf')"   class="w-full text-left text-xs bg-red-50     text-red-600     border border-red-200     px-4 py-2.5 rounded-xl hover:bg-red-100">⚠️ 預警學生報告 → PDF</button>
-          </div>
-        </div>
+<!-- ══════════ GROUP ══════════ -->
+<div id="pane-group" style="display:none;">
+  <div class="pv">
+    <div class="panel">
+      <div class="grp-btns-row" id="grp-btns"></div>
+      <div class="g3" id="grp-kpis"></div>
+    </div>
+    <div class="g2">
+      <div class="panel">
+        <p class="ch-title">📊 四組比較（本月）</p>
+        <div class="ch-wrap ch-md"><canvas id="cv-grp-cmp"></canvas></div>
+      </div>
+      <div class="panel">
+        <p class="ch-title">📈 各組平均分趨勢</p>
+        <div class="ch-wrap ch-md"><canvas id="cv-grp-trend"></canvas></div>
+      </div>
+    </div>
+    <div class="panel">
+      <p class="ch-title">👥 成員詳情</p>
+      <div class="tbl-wrap"><table id="tbl-grp"></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ CLASS ══════════ -->
+<div id="pane-class" style="display:none;">
+  <div class="pv">
+    <div class="panel">
+      <div class="filter-bar">
+        <span class="filter-lbl">排列方式</span>
+        <select id="cls-sort" onchange="renderClass()">
+          <option value="grade">平均分（高→低）</option>
+          <option value="att">出席率（高→低）</option>
+          <option value="hw">功課率（高→低）</option>
+          <option value="name">姓名</option>
+        </select>
+      </div>
+      <div class="tbl-wrap"><table id="tbl-cls" class="tbl-wide"></table></div>
+    </div>
+    <div class="g2">
+      <div class="panel">
+        <p class="ch-title">📊 各科高 / 平均 / 低</p>
+        <div class="ch-wrap ch-sm"><canvas id="cv-subj-dist"></canvas></div>
+      </div>
+      <div class="panel">
+        <p class="ch-title">📊 各組平均分對比</p>
+        <div class="ch-wrap ch-sm"><canvas id="cv-grp-bar"></canvas></div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Toast -->
-<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs px-5 py-2.5 rounded-full shadow-lg opacity-0 z-50 pointer-events-none whitespace-nowrap">—</div>
+<!-- ══════════ WARNING ══════════ -->
+<div id="pane-warning" style="display:none;">
+  <div class="pv">
+    <div class="panel">
+      <div class="warn-hdr-row">
+        <div>
+          <p class="warn-hdr-title">預警分析報告</p>
+          <p class="warn-hdr-sub">基於本月出席率 × 平均成績 × 功課完成率 自動計算</p>
+        </div>
+        <div class="warn-ts-box">
+          <p class="warn-ts-lbl">更新時間</p>
+          <p class="warn-ts-val" id="warn-ts">—</p>
+        </div>
+      </div>
+      <div class="warn-sum" id="warn-summary"></div>
+      <div id="warn-list"></div>
+    </div>
+    <div class="panel">
+      <p class="sec-lbl" style="color:#34d399;">✅ 正常學生</p>
+      <div class="norm-chips" id="norm-chips"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ EXPORT ══════════ -->
+<div id="pane-export" style="display:none;">
+  <div class="pv">
+    <div class="exp-grid">
+      <div class="panel">
+        <p class="sec-lbl">📋 導出設定</p>
+        <p class="exp-sec-lbl">報告範圍</p>
+        <label class="radio-row"><input type="radio" name="exp-scope" value="class"      checked/> 全班報告</label>
+        <label class="radio-row"><input type="radio" name="exp-scope" value="group"            /> 小組報告</label>
+        <label class="radio-row"><input type="radio" name="exp-scope" value="individual"       /> 個人報告</label>
+        <label class="radio-row"><input type="radio" name="exp-scope" value="warning"          /> 預警學生報告</label>
+        <div id="exp-detail" style="margin-bottom:12px;"></div>
+        <p class="exp-sec-lbl">包含內容</p>
+        <label class="check-row"><input type="checkbox" id="inc-att"   checked/> 出席率</label>
+        <label class="check-row"><input type="checkbox" id="inc-grade" checked/> 成績（各科）</label>
+        <label class="check-row"><input type="checkbox" id="inc-hw"    checked/> 功課完成率</label>
+        <label class="check-row"><input type="checkbox" id="inc-risk"  checked/> 預警狀態</label>
+        <label class="check-row"><input type="checkbox" id="inc-trend"        /> 月份趨勢（全4月）</label>
+        <p class="exp-sec-lbl" style="margin-top:12px;">格式</p>
+        <div class="fmt-row">
+          <label class="radio-row"><input type="radio" name="exp-fmt" value="excel" checked/> Excel (.xlsx)</label>
+          <label class="radio-row"><input type="radio" name="exp-fmt" value="pdf"         /> PDF</label>
+        </div>
+      </div>
+      <div class="panel" style="display:flex;flex-direction:column;">
+        <p class="sec-lbl">👁 預覽摘要</p>
+        <div class="exp-preview" id="exp-preview"></div>
+        <button class="exp-main-btn" onclick="doExport()">📥 立即導出</button>
+        <p class="exp-hint">導出後自動下載至裝置</p>
+        <div class="divider"></div>
+        <p class="quick-sec-lbl">⚡ 快速導出</p>
+        <button class="quick-btn g" onclick="quickExport('class_excel')">📊 全班成績總表 → Excel</button>
+        <button class="quick-btn b" onclick="quickExport('all_excel')">📋 完整數據含趨勢 → Excel</button>
+        <button class="quick-btn r" onclick="quickExport('warning_pdf')">⚠️ 預警學生報告 → PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastMsg"></span></div>
 
 <script>
-// ═══════════════ DATA ═══════════════
-const PERIODS  = ['9月','10月','11月','12月'];
-const SUBJECTS = ['中文','英文','數學','常識'];
-const SCOLORS  = ['#6366f1','#10b981','#f59e0b','#06b6d4'];
-const CUR = 3; // current period index
+/* ══ CHART DARK DEFAULTS ══ */
+if(window.Chart){
+  Chart.defaults.color='#94a3b8';
+  Chart.defaults.borderColor='rgba(255,255,255,.07)';
+}
+const DG='rgba(255,255,255,.07)',DT='#94a3b8';
+const COPTS={
+  maintainAspectRatio:false,
+  plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10,padding:8,color:'#94a3b8'}}},
+  scales:{
+    y:{min:0,max:100,grid:{color:DG},ticks:{font:{size:10},color:DT}},
+    x:{grid:{display:false},ticks:{font:{size:10},color:DT}}
+  }
+};
 
-const STUDENTS = [
+/* ══ DATA ══ */
+const PERIODS=['9月','10月','11月','12月'];
+const SUBJECTS=['中文','英文','數學','常識'];
+const SCOLORS=['#818cf8','#34d399','#fbbf24','#22d3ee'];
+const CUR=3;
+
+const STUDENTS=[
   {id:0,name:'陳大文',stage:'ahead',group:'超前組',
-   att:[95,96,94,97],hw:[95,96,94,97],
-   gr:{中文:[88,90,87,92],英文:[82,85,80,88],數學:[92,94,90,95],常識:[85,87,83,90]}},
+   att:[95,96,94,97],hw:[95,96,94,97],gr:{中文:[88,90,87,92],英文:[82,85,80,88],數學:[92,94,90,95],常識:[85,87,83,90]}},
   {id:1,name:'李小明',stage:'watch',group:'需留意組',
-   att:[72,68,75,70],hw:[60,55,65,62],
-   gr:{中文:[55,58,52,60],英文:[50,52,48,55],數學:[60,62,58,63],常識:[52,55,50,57]}},
+   att:[72,68,75,70],hw:[60,55,65,62],gr:{中文:[55,58,52,60],英文:[50,52,48,55],數學:[60,62,58,63],常識:[52,55,50,57]}},
   {id:2,name:'黃美儀',stage:'on',group:'達標組',
-   att:[98,97,99,98],hw:[92,94,90,93],
-   gr:{中文:[78,80,76,82],英文:[75,77,72,80],數學:[80,82,78,85],常識:[76,78,74,80]}},
+   att:[98,97,99,98],hw:[92,94,90,93],gr:{中文:[78,80,76,82],英文:[75,77,72,80],數學:[80,82,78,85],常識:[76,78,74,80]}},
   {id:3,name:'張志偉',stage:'behind',group:'落後組',
-   att:[45,50,42,48],hw:[30,35,28,32],
-   gr:{中文:[40,42,38,44],英文:[35,38,33,40],數學:[42,45,40,47],常識:[38,40,36,42]}},
+   att:[45,50,42,48],hw:[30,35,28,32],gr:{中文:[40,42,38,44],英文:[35,38,33,40],數學:[42,45,40,47],常識:[38,40,36,42]}},
   {id:4,name:'吳嘉欣',stage:'ahead',group:'超前組',
-   att:[96,97,95,98],hw:[98,97,99,98],
-   gr:{中文:[92,94,90,96],英文:[88,90,86,92],數學:[95,97,93,98],常識:[90,92,88,94]}},
+   att:[96,97,95,98],hw:[98,97,99,98],gr:{中文:[92,94,90,96],英文:[88,90,86,92],數學:[95,97,93,98],常識:[90,92,88,94]}},
   {id:5,name:'劉建華',stage:'on',group:'達標組',
-   att:[88,85,90,87],hw:[85,82,88,84],
-   gr:{中文:[75,77,73,79],英文:[70,72,68,74],數學:[78,80,76,82],常識:[73,75,71,77]}},
+   att:[88,85,90,87],hw:[85,82,88,84],gr:{中文:[75,77,73,79],英文:[70,72,68,74],數學:[78,80,76,82],常識:[73,75,71,77]}},
   {id:6,name:'何俊傑',stage:'behind',group:'落後組',
-   att:[55,52,58,54],hw:[40,38,42,39],
-   gr:{中文:[38,40,36,42],英文:[32,35,30,38],數學:[40,42,38,44],常識:[36,38,34,40]}},
+   att:[55,52,58,54],hw:[40,38,42,39],gr:{中文:[38,40,36,42],英文:[32,35,30,38],數學:[40,42,38,44],常識:[36,38,34,40]}},
   {id:7,name:'林家豪',stage:'watch',group:'需留意組',
-   att:[80,78,82,79],hw:[75,72,78,74],
-   gr:{中文:[65,67,63,69],英文:[60,62,58,65],數學:[68,70,66,72],常識:[63,65,61,67]}},
+   att:[80,78,82,79],hw:[75,72,78,74],gr:{中文:[65,67,63,69],英文:[60,62,58,65],數學:[68,70,66,72],常識:[63,65,61,67]}},
   {id:8,name:'鄭詠琳',stage:'on',group:'達標組',
-   att:[92,93,91,94],hw:[90,91,89,92],
-   gr:{中文:[80,82,78,85],英文:[76,78,74,80],數學:[82,84,80,87],常識:[78,80,76,82]}},
+   att:[92,93,91,94],hw:[90,91,89,92],gr:{中文:[80,82,78,85],英文:[76,78,74,80],數學:[82,84,80,87],常識:[78,80,76,82]}},
   {id:9,name:'周子浩',stage:'behind',group:'落後組',
-   att:[60,58,63,61],hw:[55,52,58,54],
-   gr:{中文:[50,52,48,54],英文:[45,47,43,49],數學:[52,54,50,56],常識:[48,50,46,52]}},
+   att:[60,58,63,61],hw:[55,52,58,54],gr:{中文:[50,52,48,54],英文:[45,47,43,49],數學:[52,54,50,56],常識:[48,50,46,52]}},
 ];
-
 const GROUPS=[
-  {name:'超前組', color:'#6366f1',bg:'#eef2ff',ids:[0,4]},
-  {name:'達標組', color:'#10b981',bg:'#ecfdf5',ids:[2,5,8]},
-  {name:'需留意組',color:'#f59e0b',bg:'#fffbeb',ids:[1,7]},
-  {name:'落後組', color:'#ef4444',bg:'#fef2f2',ids:[3,6,9]},
+  {name:'超前組', color:'#818cf8',ids:[0,4]},
+  {name:'達標組', color:'#34d399',ids:[2,5,8]},
+  {name:'需留意組',color:'#fbbf24',ids:[1,7]},
+  {name:'落後組', color:'#f87171',ids:[3,6,9]},
 ];
 
-// ═══════════════ HELPERS ═══════════════
-const avg  = arr => arr.reduce((a,b)=>a+b,0)/arr.length;
-const r1   = n   => Math.round(n*10)/10;
-const stuGradeAvg = (s,pi) => avg(SUBJECTS.map(sub=>s.gr[sub][pi]));
-
+/* ══ HELPERS ══ */
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const r1=n=>Math.round(n*10)/10;
+const sga=(s,pi)=>avg(SUBJECTS.map(sub=>s.gr[sub][pi]));
 function riskOf(s){
-  const a=s.att[CUR], g=r1(stuGradeAvg(s,CUR)), h=s.hw[CUR];
-  const fail=[a<65,g<50,h<50].filter(Boolean).length;
-  if(fail>=2)return'high';
-  if(fail>=1||[a<78,g<62,h<65].filter(Boolean).length>=2)return'watch';
+  const a=s.att[CUR],g=r1(sga(s,CUR)),h=s.hw[CUR];
+  const f=[a<65,g<50,h<50].filter(Boolean).length;
+  if(f>=2)return'high';
+  if(f>=1||[a<78,g<62,h<65].filter(Boolean).length>=2)return'watch';
   return'normal';
 }
 function badge(lv){
-  if(lv==='high')  return'<span class="badge-r">🔴 高風險</span>';
-  if(lv==='watch') return'<span class="badge-y">🟡 需留意</span>';
+  if(lv==='high') return'<span class="badge-r">🔴 高風險</span>';
+  if(lv==='watch')return'<span class="badge-y">🟡 需留意</span>';
   return'<span class="badge-g">✅ 正常</span>';
 }
-function grLabel(g){ return g>=85?'優':g>=70?'良':g>=50?'及格':'需加油'; }
-function grColor(g){ return g>=85?'text-purple-600 font-bold':g>=70?'text-emerald-600 font-semibold':g>=50?'text-amber-500':'text-red-500 font-semibold'; }
-function delta(vals){
-  if(vals.length<2)return'';
-  const d=vals[vals.length-1]-vals[vals.length-2];
-  if(Math.abs(d)<0.05)return'<span class="text-slate-300 text-xs">—</span>';
-  return d>0?`<span class="text-emerald-500 text-xs">▲ ${r1(Math.abs(d))}</span>`:`<span class="text-red-400 text-xs">▼ ${r1(Math.abs(d))}</span>`;
+function grLabel(g){return g>=85?'優':g>=70?'良':g>=50?'及格':'需加油';}
+function grCls(g){return g>=85?'gc-pur':g>=70?'gc-grn':g>=50?'gc-amb':'gc-red';}
+function delta(v){
+  if(v.length<2)return'';
+  const d=v[v.length-1]-v[v.length-2];
+  if(Math.abs(d)<0.05)return'<span class="dlt-fl">—</span>';
+  return d>0?`<span class="dlt-up">▲${r1(Math.abs(d))}</span>`:`<span class="dlt-dn">▼${r1(Math.abs(d))}</span>`;
 }
-function bar(val,color='#6366f1'){
-  return `<div class="bar-track mt-1.5"><div class="bar-fill" style="width:${Math.min(val,100)}%;background:${color}"></div></div>`;
+function bar(v,c='#6366f1'){
+  return`<div class="bar-track"><div class="bar-fill" style="width:${Math.min(v,100)}%;background:${c}"></div></div>`;
 }
 
-// ═══════════════ CHARTS ═══════════════
+/* ══ CHARTS ══ */
 const CH={};
 function dc(k){if(CH[k]){CH[k].destroy();delete CH[k];}}
 function mk(k,id,cfg){dc(k);CH[k]=new Chart(document.getElementById(id),cfg);}
-const COPTS={maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10,padding:8}}},scales:{y:{min:0,max:100,grid:{color:'#f1f5f9'},ticks:{font:{size:10}}},x:{grid:{display:false},ticks:{font:{size:10}}}}};
 
-// ═══════════════ TABS ═══════════════
+/* ══ TABS ══ */
 const TABS=['overview','individual','group','class','warning','export'];
 function switchTab(t){
   TABS.forEach(id=>{
-    document.getElementById('pane-'+id).classList.toggle('hidden',id!==t);
-    document.getElementById('tab-'+id).className=(id===t?'tab-a':'tab-i')+' px-4 py-3 text-sm whitespace-nowrap';
+    document.getElementById('pane-'+id).style.display=id===t?'':'none';
+    document.getElementById('tab-'+id).classList.toggle('on',id===t);
   });
-  ({overview:renderOverview,individual:renderIndividual,group:renderGroup,class:renderClass,warning:renderWarning,export:renderExport})[t]?.();
+  ({overview:renderOverview,individual:renderIndividual,group:renderGroup,
+    class:renderClass,warning:renderWarning,export:renderExport})[t]?.();
 }
 
-// ═══════════════ OVERVIEW ═══════════════
+/* ══ OVERVIEW ══ */
 function renderOverview(){
-  const attT  = PERIODS.map((_,pi)=>r1(avg(STUDENTS.map(s=>s.att[pi]))));
-  const grT   = PERIODS.map((_,pi)=>r1(avg(STUDENTS.map(s=>stuGradeAvg(s,pi)))));
-  const hwT   = PERIODS.map((_,pi)=>r1(avg(STUDENTS.map(s=>s.hw[pi]))));
-  const warnN = STUDENTS.filter(s=>riskOf(s)!=='normal').length;
-
+  const aT=PERIODS.map((_,pi)=>r1(avg(STUDENTS.map(s=>s.att[pi])))),
+        gT=PERIODS.map((_,pi)=>r1(avg(STUDENTS.map(s=>sga(s,pi))))),
+        hT=PERIODS.map((_,pi)=>r1(avg(STUDENTS.map(s=>s.hw[pi])))),
+        wN=STUDENTS.filter(s=>riskOf(s)!=='normal').length;
   document.getElementById('kpi-cards').innerHTML=[
-    {icon:'📅',lbl:'全班出席率',val:attT[CUR]+'%',clr:'indigo',dlt:delta(attT),bv:attT[CUR],bc:'#6366f1'},
-    {icon:'📝',lbl:'平均成績',  val:r1(grT[CUR]),  clr:'emerald',dlt:delta(grT),bv:grT[CUR],bc:'#10b981'},
-    {icon:'📋',lbl:'功課完成率',val:hwT[CUR]+'%',  clr:'amber',  dlt:delta(hwT),bv:hwT[CUR],bc:'#f59e0b'},
-    {icon:'⚠️',lbl:'預警學生',  val:warnN+'人',    clr:warnN>0?'red':'green',dlt:'',bv:warnN*10,bc:warnN>0?'#ef4444':'#10b981'},
-  ].map(k=>`
-    <div class="card p-4">
-      <div class="flex items-center gap-2 mb-2">
-        <span class="w-8 h-8 rounded-xl bg-${k.clr}-50 text-${k.clr}-500 flex items-center justify-center text-base">${k.icon}</span>
-        <span class="text-xs text-slate-400">${k.lbl}</span>
-      </div>
-      <p class="text-2xl font-bold text-slate-800">${k.val}</p>
-      <div class="mt-1">${k.dlt}</div>
-      ${bar(k.bv,k.bc)}
-    </div>`).join('');
+    {ic:'📅',lb:'全班出席率',vl:aT[CUR]+'%',vc:'#818cf8',ib:'rgba(99,102,241,.14)',dt:delta(aT),bv:aT[CUR],bc:'#6366f1'},
+    {ic:'📝',lb:'平均成績',  vl:r1(gT[CUR]), vc:'#34d399',ib:'rgba(16,185,129,.14)',dt:delta(gT),bv:gT[CUR],bc:'#10b981'},
+    {ic:'📋',lb:'功課完成率',vl:hT[CUR]+'%',vc:'#fbbf24',ib:'rgba(245,158,11,.14)',dt:delta(hT),bv:hT[CUR],bc:'#f59e0b'},
+    {ic:'⚠️',lb:'預警學生',  vl:wN+'人',    vc:wN>0?'#f87171':'#34d399',ib:wN>0?'rgba(239,68,68,.14)':'rgba(16,185,129,.14)',dt:'',bv:wN*10,bc:wN>0?'#ef4444':'#10b981'},
+  ].map(k=>`<div class="kpi"><div class="kpi-top"><span class="kpi-icon" style="background:${k.ib};">${k.ic}</span><span class="kpi-lbl">${k.lb}</span></div><p class="kpi-val" style="color:${k.vc};">${k.vl}</p><div class="kpi-dlt">${k.dt}</div>${bar(k.bv,k.bc)}</div>`).join('');
 
-  mk('subj-bar','cv-subj-bar',{type:'bar',
-    data:{labels:SUBJECTS,datasets:[{data:SUBJECTS.map(s=>r1(avg(STUDENTS.map(st=>st.gr[s][CUR])))),backgroundColor:SCOLORS,borderRadius:6,borderSkipped:false}]},
+  mk('sb','cv-subj-bar',{type:'bar',
+    data:{labels:SUBJECTS,datasets:[{data:SUBJECTS.map(s=>r1(avg(STUDENTS.map(st=>st.gr[s][CUR])))),
+      backgroundColor:SCOLORS,borderRadius:5,borderSkipped:false}]},
     options:{...COPTS,plugins:{legend:{display:false}}}});
 
-  const bands=STUDENTS.map(s=>grLabel(stuGradeAvg(s,CUR)));
-  mk('grade-dnt','cv-grade-dnt',{type:'doughnut',
-    data:{labels:['優 (85+)','良 (70–84)','及格 (50–69)','需加油 (<50)'],
+  const bands=STUDENTS.map(s=>grLabel(sga(s,CUR)));
+  mk('gd','cv-grade-dnt',{type:'doughnut',
+    data:{labels:['優 85+','良 70-84','及格 50-69','需加油'],
       datasets:[{data:['優','良','及格','需加油'].map(b=>bands.filter(x=>x===b).length),
-      backgroundColor:['#a855f7','#10b981','#f59e0b','#ef4444'],borderWidth:2,borderColor:'#fff'}]},
-    options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10,padding:8}}}}});
+        backgroundColor:['#a855f7','#10b981','#f59e0b','#ef4444'],
+        borderWidth:2,borderColor:'rgba(0,0,0,.3)'}]},
+    options:{maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10,padding:8,color:'#94a3b8'}}}}});
 
-  mk('trend','cv-trend',{type:'line',
+  mk('tr','cv-trend',{type:'line',
     data:{labels:PERIODS,datasets:[
-      {label:'出席率%',data:attT,borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,.1)',tension:.35,fill:true,pointRadius:4},
-      {label:'平均分', data:grT, borderColor:'#10b981',backgroundColor:'rgba(16,185,129,.08)',tension:.35,fill:true,pointRadius:4},
-      {label:'功課率%',data:hwT, borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.06)',tension:.35,fill:true,pointRadius:4},
+      {label:'出席率%',data:aT,borderColor:'#818cf8',backgroundColor:'rgba(129,140,248,.1)',tension:.35,fill:true,pointRadius:4},
+      {label:'平均分', data:gT,borderColor:'#34d399',backgroundColor:'rgba(52,211,153,.08)',tension:.35,fill:true,pointRadius:4},
+      {label:'功課率%',data:hT,borderColor:'#fbbf24',backgroundColor:'rgba(251,191,36,.06)',tension:.35,fill:true,pointRadius:4},
     ]},options:{...COPTS}});
 }
 
-// ═══════════════ INDIVIDUAL ═══════════════
+/* ══ INDIVIDUAL ══ */
 function renderIndividual(){
   const sel=document.getElementById('stu-sel');
-  if(!sel.innerHTML) STUDENTS.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;sel.appendChild(o);});
-  const s=STUDENTS[parseInt(sel.value)||0];
-  const cg=r1(stuGradeAvg(s,CUR)),rv=riskOf(s);
-
+  if(!sel.innerHTML)STUDENTS.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;sel.appendChild(o);});
+  const s=STUDENTS[parseInt(sel.value)||0],cg=r1(sga(s,CUR)),rv=riskOf(s);
   document.getElementById('stu-kpis').innerHTML=`
-    <div class="card p-4"><p class="text-xs text-slate-400 mb-1">📅 本月出席率</p><p class="text-2xl font-bold text-indigo-600">${s.att[CUR]}%</p><div class="mt-1">${delta(s.att)}</div>${bar(s.att[CUR],'#6366f1')}</div>
-    <div class="card p-4"><p class="text-xs text-slate-400 mb-1">📝 本月平均分</p><p class="text-2xl font-bold text-emerald-600">${cg}</p><p class="text-xs ${grColor(cg)} mt-0.5">${grLabel(cg)}</p>${bar(cg,'#10b981')}</div>
-    <div class="card p-4"><p class="text-xs text-slate-400 mb-1">📋 功課完成率</p><p class="text-2xl font-bold text-amber-500">${s.hw[CUR]}%</p><div class="mt-2">${badge(rv)}</div>${bar(s.hw[CUR],'#f59e0b')}</div>`;
+    <div class="kpi"><div class="kpi-top"><span class="kpi-icon" style="background:rgba(99,102,241,.14);">📅</span><span class="kpi-lbl">本月出席率</span></div><p class="kpi-val" style="color:#818cf8;">${s.att[CUR]}%</p><div class="kpi-dlt">${delta(s.att)}</div>${bar(s.att[CUR],'#6366f1')}</div>
+    <div class="kpi"><div class="kpi-top"><span class="kpi-icon" style="background:rgba(16,185,129,.14);">📝</span><span class="kpi-lbl">本月平均分</span></div><p class="kpi-val" style="color:#34d399;">${cg}</p><p class="${grCls(cg)}" style="font-size:11px;margin-top:3px;">${grLabel(cg)}</p>${bar(cg,'#10b981')}</div>
+    <div class="kpi"><div class="kpi-top"><span class="kpi-icon" style="background:rgba(245,158,11,.14);">📋</span><span class="kpi-lbl">功課完成率</span></div><p class="kpi-val" style="color:#fbbf24;">${s.hw[CUR]}%</p><div style="margin-top:5px;">${badge(rv)}</div>${bar(s.hw[CUR],'#f59e0b')}</div>`;
 
-  mk('radar','cv-radar',{type:'radar',
+  mk('ra','cv-radar',{type:'radar',
     data:{labels:SUBJECTS,datasets:[
-      {label:s.name,data:SUBJECTS.map(sub=>s.gr[sub][CUR]),borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,.18)',borderWidth:2,pointRadius:3},
-      {label:'全班平均',data:SUBJECTS.map(sub=>r1(avg(STUDENTS.map(st=>st.gr[sub][CUR])))),borderColor:'#94a3b8',backgroundColor:'rgba(148,163,184,.06)',borderWidth:1.5,borderDash:[4,3]},
-    ]},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},scales:{r:{min:0,max:100,ticks:{display:false,stepSize:20},pointLabels:{font:{size:11}}}}}});
+      {label:s.name,data:SUBJECTS.map(sub=>s.gr[sub][CUR]),borderColor:'#818cf8',backgroundColor:'rgba(129,140,248,.18)',borderWidth:2,pointRadius:3},
+      {label:'全班平均',data:SUBJECTS.map(sub=>r1(avg(STUDENTS.map(st=>st.gr[sub][CUR])))),borderColor:'#64748b',backgroundColor:'rgba(100,116,139,.06)',borderWidth:1.5,borderDash:[4,3]},
+    ]},
+    options:{maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10,color:'#94a3b8'}}},
+      scales:{r:{min:0,max:100,grid:{color:'rgba(255,255,255,.08)'},angleLines:{color:'rgba(255,255,255,.1)'},
+        ticks:{display:false},pointLabels:{font:{size:11},color:'#94a3b8'}}}}});
 
-  mk('stu-trend','cv-stu-trend',{type:'line',
+  mk('st','cv-stu-trend',{type:'line',
     data:{labels:PERIODS,datasets:[
-      {label:'平均分',data:PERIODS.map((_,pi)=>r1(stuGradeAvg(s,pi))),borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,.1)',tension:.35,fill:true,pointRadius:4},
-      {label:'出席率',data:s.att,borderColor:'#10b981',tension:.35,pointRadius:4},
-      {label:'功課率',data:s.hw, borderColor:'#f59e0b',tension:.35,pointRadius:4},
+      {label:'平均分',data:PERIODS.map((_,pi)=>r1(sga(s,pi))),borderColor:'#818cf8',backgroundColor:'rgba(129,140,248,.1)',tension:.35,fill:true,pointRadius:4},
+      {label:'出席率',data:s.att,borderColor:'#34d399',tension:.35,pointRadius:4},
+      {label:'功課率',data:s.hw, borderColor:'#fbbf24',tension:.35,pointRadius:4},
     ]},options:{...COPTS}});
 
-  const th=`<thead><tr class="text-left text-xs text-slate-400 border-b border-slate-100">${['月份','出席率','中文','英文','數學','常識','平均分','功課率'].map(h=>`<th class="py-2 px-2 whitespace-nowrap">${h}</th>`).join('')}</tr></thead>`;
-  const tb=PERIODS.map((p,pi)=>{const av=r1(stuGradeAvg(s,pi));return`<tr class="${pi===CUR?'bg-indigo-50':''} border-b border-slate-50">
-    <td class="py-2 px-2 font-medium text-slate-700 whitespace-nowrap">${p}${pi===CUR?' <span class="text-indigo-400 text-xs font-normal">本月</span>':''}</td>
-    <td class="py-2 px-2">${s.att[pi]}%</td>
-    ${SUBJECTS.map(sub=>`<td class="py-2 px-2 ${grColor(s.gr[sub][pi])}">${s.gr[sub][pi]}</td>`).join('')}
-    <td class="py-2 px-2 font-bold ${grColor(av)}">${av}</td>
-    <td class="py-2 px-2">${s.hw[pi]}%</td>
-  </tr>`;}).join('');
+  const th=`<thead><tr>${['月份','出席率','中文','英文','數學','常識','平均分','功課率'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>`;
+  const tb=PERIODS.map((p,pi)=>{const av=r1(sga(s,pi));return`<tr class="${pi===CUR?'cur-row':''}"><td><b>${p}</b>${pi===CUR?' <span style="color:#818cf8;font-size:10px;">本月</span>':''}</td><td>${s.att[pi]}%</td>${SUBJECTS.map(sub=>`<td class="${grCls(s.gr[sub][pi])}">${s.gr[sub][pi]}</td>`).join('')}<td class="${grCls(av)}" style="font-weight:700;">${av}</td><td>${s.hw[pi]}%</td></tr>`;}).join('');
   document.getElementById('tbl-stu').innerHTML=th+`<tbody>${tb}</tbody>`;
 }
 
-// ═══════════════ GROUP ═══════════════
-let curGrpIdx=0;
+/* ══ GROUP ══ */
+let cGi=0;
 function renderGroup(){
   const btns=document.getElementById('grp-btns');
-  if(!btns.innerHTML) GROUPS.forEach((g,gi)=>{const b=document.createElement('button');b.id='gbtn-'+gi;b.textContent=g.name;b.className='px-4 py-2 rounded-xl text-sm font-semibold border-2 transition-all';b.onclick=()=>{curGrpIdx=gi;renderGroup();};btns.appendChild(b);});
-  GROUPS.forEach((g,gi)=>{const b=document.getElementById('gbtn-'+gi);b.style.cssText=gi===curGrpIdx?`border-color:${g.color};background:${g.bg};color:${g.color}`:'border-color:#e2e8f0;background:white;color:#64748b';});
-
-  const g=GROUPS[curGrpIdx],mem=g.ids.map(id=>STUDENTS[id]);
-  const gA=r1(avg(mem.map(s=>s.att[CUR]))),gG=r1(avg(mem.map(s=>stuGradeAvg(s,CUR)))),gH=r1(avg(mem.map(s=>s.hw[CUR])));
-
+  if(!btns.innerHTML)GROUPS.forEach((g,gi)=>{const b=document.createElement('button');b.id='gbtn-'+gi;b.textContent=g.name;b.className='grp-btn';b.onclick=()=>{cGi=gi;renderGroup();};btns.appendChild(b);});
+  GROUPS.forEach((g,gi)=>{const b=document.getElementById('gbtn-'+gi);if(gi===cGi){b.style.borderColor=g.color;b.style.background=g.color+'22';b.style.color=g.color;b.style.fontWeight='700';}else{b.style.cssText='';}});
+  const g=GROUPS[cGi],mem=g.ids.map(id=>STUDENTS[id]);
+  const gA=r1(avg(mem.map(s=>s.att[CUR]))),gG=r1(avg(mem.map(s=>sga(s,CUR)))),gH=r1(avg(mem.map(s=>s.hw[CUR])));
   document.getElementById('grp-kpis').innerHTML=`
-    <div class="card p-4"><p class="text-xs text-slate-400 mb-1">📅 平均出席率</p><p class="text-2xl font-bold" style="color:${g.color}">${gA}%</p>${bar(gA,g.color)}</div>
-    <div class="card p-4"><p class="text-xs text-slate-400 mb-1">📝 平均成績</p><p class="text-2xl font-bold" style="color:${g.color}">${gG}</p><p class="text-xs ${grColor(gG)} mt-0.5">${grLabel(gG)}</p>${bar(gG,g.color)}</div>
-    <div class="card p-4"><p class="text-xs text-slate-400 mb-1">📋 功課完成率</p><p class="text-2xl font-bold" style="color:${g.color}">${gH}%</p>${bar(gH,g.color)}</div>`;
+    <div class="kpi"><div class="kpi-top"><span class="kpi-icon" style="background:${g.color}22;">📅</span><span class="kpi-lbl">平均出席率</span></div><p class="kpi-val" style="color:${g.color};">${gA}%</p>${bar(gA,g.color)}</div>
+    <div class="kpi"><div class="kpi-top"><span class="kpi-icon" style="background:${g.color}22;">📝</span><span class="kpi-lbl">平均成績</span></div><p class="kpi-val" style="color:${g.color};">${gG}</p><p class="${grCls(gG)}" style="font-size:11px;margin-top:3px;">${grLabel(gG)}</p>${bar(gG,g.color)}</div>
+    <div class="kpi"><div class="kpi-top"><span class="kpi-icon" style="background:${g.color}22;">📋</span><span class="kpi-lbl">功課完成率</span></div><p class="kpi-val" style="color:${g.color};">${gH}%</p>${bar(gH,g.color)}</div>`;
 
-  mk('grp-cmp','cv-grp-cmp',{type:'bar',
+  mk('gc','cv-grp-cmp',{type:'bar',
     data:{labels:GROUPS.map(g=>g.name),datasets:[
-      {label:'出席率%',data:GROUPS.map(gr=>r1(avg(gr.ids.map(id=>STUDENTS[id].att[CUR])))),backgroundColor:'#6366f1',borderRadius:4},
-      {label:'平均分', data:GROUPS.map(gr=>r1(avg(gr.ids.map(id=>stuGradeAvg(STUDENTS[id],CUR))))),backgroundColor:'#10b981',borderRadius:4},
-      {label:'功課率%',data:GROUPS.map(gr=>r1(avg(gr.ids.map(id=>STUDENTS[id].hw[CUR])))),backgroundColor:'#f59e0b',borderRadius:4},
+      {label:'出席率%',data:GROUPS.map(gr=>r1(avg(gr.ids.map(id=>STUDENTS[id].att[CUR])))),backgroundColor:'#818cf8',borderRadius:4},
+      {label:'平均分', data:GROUPS.map(gr=>r1(avg(gr.ids.map(id=>sga(STUDENTS[id],CUR))))),backgroundColor:'#34d399',borderRadius:4},
+      {label:'功課率%',data:GROUPS.map(gr=>r1(avg(gr.ids.map(id=>STUDENTS[id].hw[CUR])))),backgroundColor:'#fbbf24',borderRadius:4},
     ]},options:{...COPTS}});
 
-  mk('grp-trend','cv-grp-trend',{type:'line',
-    data:{labels:PERIODS,datasets:GROUPS.map(gr=>({label:gr.name,data:PERIODS.map((_,pi)=>r1(avg(gr.ids.map(id=>stuGradeAvg(STUDENTS[id],pi))))),borderColor:gr.color,backgroundColor:gr.color+'18',tension:.35,pointRadius:4}))},
+  mk('gt','cv-grp-trend',{type:'line',
+    data:{labels:PERIODS,datasets:GROUPS.map(gr=>({label:gr.name,data:PERIODS.map((_,pi)=>r1(avg(gr.ids.map(id=>sga(STUDENTS[id],pi))))),borderColor:gr.color,backgroundColor:gr.color+'18',tension:.35,pointRadius:4}))},
     options:{...COPTS}});
 
-  const th=`<thead><tr class="text-left text-xs text-slate-400 border-b border-slate-100">${['姓名','出席率','平均分','功課率','進步幅度','預警'].map(h=>`<th class="py-2 px-3 whitespace-nowrap">${h}</th>`).join('')}</tr></thead>`;
-  const tb=mem.map(s=>{const av=r1(stuGradeAvg(s,CUR));return`<tr class="border-b border-slate-50 hover:bg-slate-50">
-    <td class="py-2.5 px-3 font-medium text-slate-700">${s.name}</td>
-    <td class="py-2.5 px-3">${s.att[CUR]}%</td>
-    <td class="py-2.5 px-3 ${grColor(av)}">${av} (${grLabel(av)})</td>
-    <td class="py-2.5 px-3">${s.hw[CUR]}%</td>
-    <td class="py-2.5 px-3">${delta(PERIODS.map((_,pi)=>r1(stuGradeAvg(s,pi))))}</td>
-    <td class="py-2.5 px-3">${badge(riskOf(s))}</td>
-  </tr>`;}).join('');
+  const th=`<thead><tr>${['姓名','出席率','平均分','功課率','進步幅度','預警'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>`;
+  const tb=mem.map(s=>{const av=r1(sga(s,CUR));return`<tr><td style="font-weight:600;">${s.name}</td><td>${s.att[CUR]}%</td><td class="${grCls(av)}">${av}(${grLabel(av)})</td><td>${s.hw[CUR]}%</td><td>${delta(PERIODS.map((_,pi)=>r1(sga(s,pi))))}</td><td>${badge(riskOf(s))}</td></tr>`;}).join('');
   document.getElementById('tbl-grp').innerHTML=th+`<tbody>${tb}</tbody>`;
 }
 
-// ═══════════════ CLASS ═══════════════
+/* ══ CLASS ══ */
 function renderClass(){
   const sort=document.getElementById('cls-sort').value;
-  let list=STUDENTS.map(s=>({...s,cAtt:s.att[CUR],cGr:r1(stuGradeAvg(s,CUR)),cHw:s.hw[CUR],risk:riskOf(s)}));
-  if(sort==='grade')list.sort((a,b)=>b.cGr-a.cGr);
-  else if(sort==='att')list.sort((a,b)=>b.cAtt-a.cAtt);
-  else if(sort==='hw')list.sort((a,b)=>b.cHw-a.cHw);
+  let list=STUDENTS.map(s=>({...s,cA:s.att[CUR],cG:r1(sga(s,CUR)),cH:s.hw[CUR],ri:riskOf(s)}));
+  if(sort==='grade')list.sort((a,b)=>b.cG-a.cG);
+  else if(sort==='att')list.sort((a,b)=>b.cA-a.cA);
+  else if(sort==='hw')list.sort((a,b)=>b.cH-a.cH);
   else list.sort((a,b)=>a.name.localeCompare(b.name,'zh'));
-
-  const th=`<thead class="bg-slate-50"><tr class="text-left text-xs text-slate-500 border-b border-slate-100">${['#','姓名','小組','出席率','中文','英文','數學','常識','平均分','功課率','進步','預警'].map(h=>`<th class="py-3 px-3 font-semibold whitespace-nowrap">${h}</th>`).join('')}</tr></thead>`;
-  const tb=list.map((s,i)=>`<tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-    <td class="py-2.5 px-3 text-sm text-slate-400">${i+1}</td>
-    <td class="py-2.5 px-3 font-medium text-slate-700 whitespace-nowrap">${s.name}</td>
-    <td class="py-2.5 px-3 text-xs text-slate-500 whitespace-nowrap">${s.group}</td>
-    <td class="py-2.5 px-3 text-sm">${s.cAtt}%</td>
-    ${SUBJECTS.map(sub=>`<td class="py-2.5 px-3 text-sm ${grColor(s.gr[sub][CUR])}">${s.gr[sub][CUR]}</td>`).join('')}
-    <td class="py-2.5 px-3 font-bold ${grColor(s.cGr)}">${s.cGr}</td>
-    <td class="py-2.5 px-3 text-sm">${s.cHw}%</td>
-    <td class="py-2.5 px-3">${delta(PERIODS.map((_,pi)=>r1(stuGradeAvg(s,pi))))}</td>
-    <td class="py-2.5 px-3">${badge(s.risk)}</td>
-  </tr>`).join('');
+  const th=`<thead><tr>${['#','姓名','小組','出席率','中文','英文','數學','常識','平均分','功課率','進步','預警'].map(h=>`<th>${h}</th>`).join('')}</tr></thead>`;
+  const tb=list.map((s,i)=>`<tr><td style="color:var(--muted);">${i+1}</td><td style="font-weight:600;">${s.name}</td><td style="color:var(--muted);font-size:11px;">${s.group}</td><td>${s.cA}%</td>${SUBJECTS.map(sub=>`<td class="${grCls(s.gr[sub][CUR])}">${s.gr[sub][CUR]}</td>`).join('')}<td class="${grCls(s.cG)}" style="font-weight:700;">${s.cG}</td><td>${s.cH}%</td><td>${delta(PERIODS.map((_,pi)=>r1(sga(s,pi))))}</td><td>${badge(s.ri)}</td></tr>`).join('');
   document.getElementById('tbl-cls').innerHTML=th+`<tbody>${tb}</tbody>`;
 
-  mk('cls-subj','cv-subj-dist',{type:'bar',
+  mk('csd','cv-subj-dist',{type:'bar',
     data:{labels:SUBJECTS,datasets:[
-      {label:'最高分',data:SUBJECTS.map(sub=>Math.max(...STUDENTS.map(s=>s.gr[sub][CUR]))),backgroundColor:'#e0e7ff',borderRadius:4},
-      {label:'平均分',data:SUBJECTS.map(sub=>r1(avg(STUDENTS.map(s=>s.gr[sub][CUR])))),backgroundColor:'#6366f1',borderRadius:4},
-      {label:'最低分',data:SUBJECTS.map(sub=>Math.min(...STUDENTS.map(s=>s.gr[sub][CUR]))),backgroundColor:'#fecaca',borderRadius:4},
+      {label:'最高',data:SUBJECTS.map(sub=>Math.max(...STUDENTS.map(s=>s.gr[sub][CUR]))),backgroundColor:'rgba(129,140,248,.35)',borderRadius:4},
+      {label:'平均',data:SUBJECTS.map(sub=>r1(avg(STUDENTS.map(s=>s.gr[sub][CUR])))),backgroundColor:'#818cf8',borderRadius:4},
+      {label:'最低',data:SUBJECTS.map(sub=>Math.min(...STUDENTS.map(s=>s.gr[sub][CUR]))),backgroundColor:'rgba(248,113,113,.35)',borderRadius:4},
     ]},options:{...COPTS}});
 
-  mk('cls-grp','cv-grp-bar',{type:'bar',
-    data:{labels:GROUPS.map(g=>g.name),datasets:[{label:'本月平均分',data:GROUPS.map(g=>r1(avg(g.ids.map(id=>stuGradeAvg(STUDENTS[id],CUR))))),backgroundColor:GROUPS.map(g=>g.color),borderRadius:6,borderSkipped:false}]},
+  mk('cgb','cv-grp-bar',{type:'bar',
+    data:{labels:GROUPS.map(g=>g.name),datasets:[{label:'本月平均分',
+      data:GROUPS.map(g=>r1(avg(g.ids.map(id=>sga(STUDENTS[id],CUR))))),
+      backgroundColor:GROUPS.map(g=>g.color),borderRadius:6,borderSkipped:false}]},
     options:{...COPTS,plugins:{legend:{display:false}}}});
 }
 
-// ═══════════════ WARNING ═══════════════
+/* ══ WARNING ══ */
 function renderWarning(){
   const d=new Date();
   document.getElementById('warn-ts').textContent=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-  const high=STUDENTS.filter(s=>riskOf(s)==='high'),watch=STUDENTS.filter(s=>riskOf(s)==='watch'),norm=STUDENTS.filter(s=>riskOf(s)==='normal');
-
+  const high=STUDENTS.filter(s=>riskOf(s)==='high'),
+        watch=STUDENTS.filter(s=>riskOf(s)==='watch'),
+        norm=STUDENTS.filter(s=>riskOf(s)==='normal');
   document.getElementById('warn-summary').innerHTML=`
-    <div class="card p-4 border-l-4 border-red-500"><p class="text-xs text-slate-400">🔴 高風險</p><p class="text-3xl font-bold text-red-500 mt-1">${high.length}</p><p class="text-xs text-slate-400 mt-1">即時跟進</p></div>
-    <div class="card p-4 border-l-4 border-amber-400"><p class="text-xs text-slate-400">🟡 需留意</p><p class="text-3xl font-bold text-amber-500 mt-1">${watch.length}</p><p class="text-xs text-slate-400 mt-1">持續觀察</p></div>
-    <div class="card p-4 border-l-4 border-emerald-500"><p class="text-xs text-slate-400">✅ 正常</p><p class="text-3xl font-bold text-emerald-500 mt-1">${norm.length}</p><p class="text-xs text-slate-400 mt-1">表現良好</p></div>`;
+    <div class="ws-card hl"><p class="ws-lbl">🔴 高風險</p><p class="ws-num" style="color:#f87171;">${high.length}</p><p class="ws-sub">即時跟進</p></div>
+    <div class="ws-card wl"><p class="ws-lbl">🟡 需留意</p><p class="ws-num" style="color:#fbbf24;">${watch.length}</p><p class="ws-sub">持續觀察</p></div>
+    <div class="ws-card nl"><p class="ws-lbl">✅ 正常</p><p class="ws-num" style="color:#34d399;">${norm.length}</p><p class="ws-sub">表現良好</p></div>`;
 
-  const reasons=s=>{const r=[];const a=s.att[CUR],g=r1(stuGradeAvg(s,CUR)),h=s.hw[CUR];
+  const reasons=s=>{const r=[],a=s.att[CUR],g=r1(sga(s,CUR)),h=s.hw[CUR];
     if(a<65)r.push(`⚠️ 出席率偏低（${a}%，低於65%警戒線）`);else if(a<78)r.push(`📅 出席率需留意（${a}%）`);
     if(g<50)r.push(`⚠️ 平均分低於及格（${g}分）`);else if(g<62)r.push(`📝 成績需加強（${g}分）`);
     if(h<50)r.push(`⚠️ 功課完成率極低（${h}%）`);else if(h<65)r.push(`📋 功課完成率偏低（${h}%）`);
     return r;};
-  const sugges=s=>{const sg=[];const a=s.att[CUR],g=r1(stuGradeAvg(s,CUR)),h=s.hw[CUR];
+  const sugges=s=>{const sg=[],a=s.att[CUR],g=r1(sga(s,CUR)),h=s.hw[CUR];
     if(a<65)sg.push('聯絡家長了解缺課原因，記錄面談');
     if(g<50)sg.push('安排課後輔導 / 連接 T-02 派簡化功課');
     if(h<50)sg.push('與學生面談功課習慣，追蹤完成狀況');
@@ -482,36 +666,33 @@ function renderWarning(){
   const list=document.getElementById('warn-list');list.innerHTML='';
   [...high,...watch].forEach(s=>{
     const lv=riskOf(s),r=reasons(s),sg=sugges(s);
-    const bc=lv==='high'?'border-red-200 bg-red-50':'border-amber-200 bg-amber-50';
-    const div=document.createElement('div');div.className=`card border-2 p-4 ${bc}`;
+    const div=document.createElement('div');div.className=`warn-card ${lv}`;
     div.innerHTML=`
-      <div class="flex items-center justify-between mb-2">
-        <div class="flex items-center gap-2"><span class="font-bold text-slate-800">${s.name}</span><span class="text-xs text-slate-400">${s.group}</span></div>
-        ${badge(lv)}
+      <div class="warn-hd">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="warn-nm">${s.name}</span>
+          <span class="warn-grp">${s.group}</span>
+        </div>${badge(lv)}
       </div>
-      <div class="mb-3 space-y-0.5">${r.map(x=>`<p class="text-xs text-slate-600">${x}</p>`).join('')}</div>
-      ${sg.length?`<div class="bg-white bg-opacity-70 rounded-xl p-2.5 border border-white">
-        <p class="text-xs font-semibold text-slate-500 mb-1">💡 建議行動</p>
-        ${sg.map(x=>`<p class="text-xs text-slate-600">• ${x}</p>`).join('')}
-      </div>`:''}`;
+      <div>${r.map(x=>`<p class="warn-reason">${x}</p>`).join('')}</div>
+      ${sg.length?`<div class="warn-sug"><p class="warn-sug-t">💡 建議行動</p>${sg.map(x=>`<p class="warn-sug-p">• ${x}</p>`).join('')}</div>`:''}`;
     list.appendChild(div);});
-
-  document.getElementById('norm-chips').innerHTML=norm.map(s=>`<span class="bg-green-50 border border-green-200 text-green-700 text-xs px-3 py-1.5 rounded-full font-medium">${s.name}</span>`).join('');
+  document.getElementById('norm-chips').innerHTML=norm.map(s=>`<span class="norm-chip">${s.name}</span>`).join('');
 }
 
-// ═══════════════ EXPORT ═══════════════
+/* ══ EXPORT ══ */
 function renderExport(){
-  document.querySelectorAll('input[name="exp-scope"]').forEach(r=>r.onchange=updExpPreview);
-  document.querySelectorAll('input[name="exp-fmt"]').forEach(r=>r.onchange=updExpPreview);
-  ['inc-att','inc-grade','inc-hw','inc-risk','inc-trend'].forEach(id=>document.getElementById(id).onchange=updExpPreview);
-  updExpPreview();
+  document.querySelectorAll('input[name="exp-scope"]').forEach(r=>r.onchange=updExp);
+  document.querySelectorAll('input[name="exp-fmt"]').forEach(r=>r.onchange=updExp);
+  ['inc-att','inc-grade','inc-hw','inc-risk','inc-trend'].forEach(id=>document.getElementById(id).onchange=updExp);
+  updExp();
 }
-function updExpPreview(){
+function updExp(){
   const scope=document.querySelector('input[name="exp-scope"]:checked')?.value;
   const fmt=document.querySelector('input[name="exp-fmt"]:checked')?.value;
   const det=document.getElementById('exp-detail');
-  if(scope==='group')det.innerHTML=`<label class="text-xs text-slate-500 block mb-1">選擇小組</label><select id="exp-grp" class="border border-slate-200 rounded-xl px-3 py-2 text-sm w-full focus:ring-2 focus:ring-indigo-300 focus:outline-none">${GROUPS.map((g,i)=>`<option value="${i}">${g.name}</option>`).join('')}</select>`;
-  else if(scope==='individual')det.innerHTML=`<label class="text-xs text-slate-500 block mb-1">選擇學生</label><select id="exp-stu" class="border border-slate-200 rounded-xl px-3 py-2 text-sm w-full focus:ring-2 focus:ring-indigo-300 focus:outline-none">${STUDENTS.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select>`;
+  if(scope==='group')det.innerHTML=`<p class="row-lbl">選擇小組</p><select id="exp-grp" style="width:100%;">${GROUPS.map((g,i)=>`<option value="${i}">${g.name}</option>`).join('')}</select>`;
+  else if(scope==='individual')det.innerHTML=`<p class="row-lbl">選擇學生</p><select id="exp-stu" style="width:100%;">${STUDENTS.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select>`;
   else det.innerHTML='';
   const inc=[];
   if(document.getElementById('inc-att')?.checked)inc.push('出席率');
@@ -519,51 +700,46 @@ function updExpPreview(){
   if(document.getElementById('inc-hw')?.checked)inc.push('功課完成率');
   if(document.getElementById('inc-risk')?.checked)inc.push('預警狀態');
   if(document.getElementById('inc-trend')?.checked)inc.push('月份趨勢');
-  const scopeLabel={class:`全班（${STUDENTS.length}人）`,group:'小組',individual:'個人學生',warning:`預警學生（${STUDENTS.filter(s=>riskOf(s)!=='normal').length}人）`};
+  const sl={class:`全班（${STUDENTS.length}人）`,group:'小組',individual:'個人',warning:`預警（${STUDENTS.filter(s=>riskOf(s)!=='normal').length}人）`};
   document.getElementById('exp-preview').innerHTML=`
-    <div class="p-4 bg-slate-50 rounded-xl space-y-2 text-sm">
-      <p><span class="text-slate-400 mr-1">範圍</span>${scopeLabel[scope]||'—'}</p>
-      <p><span class="text-slate-400 mr-1">格式</span>${fmt==='pdf'?'PDF 文字報告':'Excel (.xlsx) 電子表格'}</p>
-      <p><span class="text-slate-400 mr-1">內容</span>${inc.join(' · ')||'（未選擇）'}</p>
-      <p class="text-xs text-slate-400 pt-1 border-t border-slate-200 mt-2">PDF 為純文字結構；Excel 包含完整數值，可直接篩選排序</p>
-    </div>`;
+    <div class="exp-p-row"><span class="exp-p-lbl">範圍</span><span>${sl[scope]||'—'}</span></div>
+    <div class="exp-p-row"><span class="exp-p-lbl">格式</span><span>${fmt==='pdf'?'PDF 文字報告':'Excel (.xlsx) 電子表格'}</span></div>
+    <div class="exp-p-row"><span class="exp-p-lbl">內容</span><span>${inc.join(' · ')||'（未選擇）'}</span></div>
+    <p style="font-size:11px;color:var(--muted);margin-top:9px;padding-top:9px;border-top:1px solid var(--border);">PDF 為純文字；Excel 包含完整數值，可直接篩選排序</p>`;
 }
-
 function doExport(){
   const scope=document.querySelector('input[name="exp-scope"]:checked')?.value;
   const fmt=document.querySelector('input[name="exp-fmt"]:checked')?.value;
-  if(fmt==='excel')xExcel(scope);else xPDF(scope);
+  fmt==='excel'?xExcel(scope):xPDF(scope);
 }
-function quickExport(key){
-  if(key==='class_excel')xExcel('class');
-  else if(key==='all_excel')xExcelAll();
-  else if(key==='warning_pdf')xPDFWarn();
+function quickExport(k){
+  if(k==='class_excel')xExcel('class');
+  else if(k==='all_excel')xExcelAll();
+  else xPDFWarn();
 }
 
-// ── Excel ──
+/* ── Excel ── */
 function xExcel(scope){
   if(!window.XLSX){showToast('❌ Excel 庫未載入');return;}
   const wb=XLSX.utils.book_new();
   const hdr=['姓名','小組','出席率(%)','中文','英文','數學','常識','平均分','功課率(%)','預警'];
-  let rows=[];
   if(scope==='individual'){
-    const sid=parseInt(document.getElementById('exp-stu')?.value||0);
-    const s=STUDENTS[sid];
+    const s=STUDENTS[parseInt(document.getElementById('exp-stu')?.value||0)];
     const ws=XLSX.utils.aoa_to_sheet([['月份','出席率(%)','中文','英文','數學','常識','平均分','功課率(%)'],
-      ...PERIODS.map((p,pi)=>[p,s.att[pi],s.gr.中文[pi],s.gr.英文[pi],s.gr.數學[pi],s.gr.常識[pi],r1(stuGradeAvg(s,pi)),s.hw[pi]])]);
+      ...PERIODS.map((p,pi)=>[p,s.att[pi],s.gr.中文[pi],s.gr.英文[pi],s.gr.數學[pi],s.gr.常識[pi],r1(sga(s,pi)),s.hw[pi]])]);
     XLSX.utils.book_append_sheet(wb,ws,s.name);XLSX.writeFile(wb,`個人報告_${s.name}.xlsx`);
   }else if(scope==='group'){
     const gi=parseInt(document.getElementById('exp-grp')?.value||0);
     const mem=GROUPS[gi].ids.map(id=>STUDENTS[id]);
-    rows=mem.map(s=>[s.name,s.group,s.att[CUR],s.gr.中文[CUR],s.gr.英文[CUR],s.gr.數學[CUR],s.gr.常識[CUR],r1(stuGradeAvg(s,CUR)),s.hw[CUR],riskOf(s)]);
-    const ws=XLSX.utils.aoa_to_sheet([hdr,...rows]);XLSX.utils.book_append_sheet(wb,ws,GROUPS[gi].name);XLSX.writeFile(wb,`小組報告_${GROUPS[gi].name}.xlsx`);
+    const ws=XLSX.utils.aoa_to_sheet([hdr,...mem.map(s=>[s.name,s.group,s.att[CUR],s.gr.中文[CUR],s.gr.英文[CUR],s.gr.數學[CUR],s.gr.常識[CUR],r1(sga(s,CUR)),s.hw[CUR],riskOf(s)])]);
+    XLSX.utils.book_append_sheet(wb,ws,GROUPS[gi].name);XLSX.writeFile(wb,`小組報告_${GROUPS[gi].name}.xlsx`);
   }else if(scope==='warning'){
     const warn=STUDENTS.filter(s=>riskOf(s)!=='normal');
-    rows=warn.map(s=>[s.name,s.group,s.att[CUR],s.gr.中文[CUR],s.gr.英文[CUR],s.gr.數學[CUR],s.gr.常識[CUR],r1(stuGradeAvg(s,CUR)),s.hw[CUR],riskOf(s)]);
-    const ws=XLSX.utils.aoa_to_sheet([hdr,...rows]);XLSX.utils.book_append_sheet(wb,ws,'預警學生');XLSX.writeFile(wb,'預警學生報告.xlsx');
+    const ws=XLSX.utils.aoa_to_sheet([hdr,...warn.map(s=>[s.name,s.group,s.att[CUR],s.gr.中文[CUR],s.gr.英文[CUR],s.gr.數學[CUR],s.gr.常識[CUR],r1(sga(s,CUR)),s.hw[CUR],riskOf(s)])]);
+    XLSX.utils.book_append_sheet(wb,ws,'預警學生');XLSX.writeFile(wb,'預警學生報告.xlsx');
   }else{
-    rows=STUDENTS.map(s=>[s.name,s.group,s.att[CUR],s.gr.中文[CUR],s.gr.英文[CUR],s.gr.數學[CUR],s.gr.常識[CUR],r1(stuGradeAvg(s,CUR)),s.hw[CUR],riskOf(s)]);
-    const ws=XLSX.utils.aoa_to_sheet([hdr,...rows]);XLSX.utils.book_append_sheet(wb,ws,'全班本月');XLSX.writeFile(wb,'全班學情報告.xlsx');
+    const ws=XLSX.utils.aoa_to_sheet([hdr,...STUDENTS.map(s=>[s.name,s.group,s.att[CUR],s.gr.中文[CUR],s.gr.英文[CUR],s.gr.數學[CUR],s.gr.常識[CUR],r1(sga(s,CUR)),s.hw[CUR],riskOf(s)])]);
+    XLSX.utils.book_append_sheet(wb,ws,'全班本月');XLSX.writeFile(wb,'全班學情報告.xlsx');
   }
   showToast('✅ Excel 已導出');
 }
@@ -571,70 +747,68 @@ function xExcelAll(){
   if(!window.XLSX){showToast('❌ Excel 庫未載入');return;}
   const wb=XLSX.utils.book_new();
   const h1=['姓名','小組','出席率(%)','中文','英文','數學','常識','平均分','功課率(%)','預警'];
-  const ws1=XLSX.utils.aoa_to_sheet([h1,...STUDENTS.map(s=>[s.name,s.group,s.att[CUR],s.gr.中文[CUR],s.gr.英文[CUR],s.gr.數學[CUR],s.gr.常識[CUR],r1(stuGradeAvg(s,CUR)),s.hw[CUR],riskOf(s)])]);
+  const ws1=XLSX.utils.aoa_to_sheet([h1,...STUDENTS.map(s=>[s.name,s.group,s.att[CUR],s.gr.中文[CUR],s.gr.英文[CUR],s.gr.數學[CUR],s.gr.常識[CUR],r1(sga(s,CUR)),s.hw[CUR],riskOf(s)])]);
   XLSX.utils.book_append_sheet(wb,ws1,'本月總表');
   const h2=['姓名',...PERIODS.flatMap(p=>[`${p}出席%`,`${p}平均分`,`${p}功課%`])];
-  const ws2=XLSX.utils.aoa_to_sheet([h2,...STUDENTS.map(s=>[s.name,...PERIODS.flatMap((_,pi)=>[s.att[pi],r1(stuGradeAvg(s,pi)),s.hw[pi]])])]);
+  const ws2=XLSX.utils.aoa_to_sheet([h2,...STUDENTS.map(s=>[s.name,...PERIODS.flatMap((_,pi)=>[s.att[pi],r1(sga(s,pi)),s.hw[pi]])])]);
   XLSX.utils.book_append_sheet(wb,ws2,'月份趨勢');
-  const h3=['姓名',...SUBJECTS.flatMap(sub=>[`${sub}最高`,`${sub}平均`,`${sub}最低`])];
-  const ws3=XLSX.utils.aoa_to_sheet([h3,...STUDENTS.map(s=>[s.name,...SUBJECTS.flatMap(sub=>[s.gr[sub][CUR],r1(avg(STUDENTS.map(st=>st.gr[sub][CUR]))),Math.min(...STUDENTS.map(st=>st.gr[sub][CUR]))])])]);
-  XLSX.utils.book_append_sheet(wb,ws3,'各科分析');
-  XLSX.writeFile(wb,'完整學情數據.xlsx');
-  showToast('✅ 完整 Excel（3頁）已導出');
+  XLSX.writeFile(wb,'完整學情數據.xlsx');showToast('✅ 完整 Excel（2頁）已導出');
 }
 
-// ── PDF ──
+/* ── PDF ── */
 function xPDF(scope){
   if(!window.jspdf){showToast('❌ PDF 庫未載入');return;}
   const {jsPDF}=window.jspdf;const doc=new jsPDF();let y=20;
-  const ln=(t,sz=10,bold=false,clr=[40,40,40])=>{doc.setFontSize(sz);doc.setFont('helvetica',bold?'bold':'normal');doc.setTextColor(...clr);doc.text(t,15,y);y+=sz<12?6:8;};
-  const sec=(t)=>{y+=2;doc.setFillColor(235,237,255);doc.rect(12,y-5,186,9,'F');ln(t,11,true,[80,80,200]);y+=2;};
+  const ln=(t,sz=10,b=false,c=[200,200,200])=>{doc.setFontSize(sz);doc.setFont('helvetica',b?'bold':'normal');doc.setTextColor(...c);doc.text(t,15,y);y+=sz<12?6:8;};
+  const sec=(t)=>{y+=2;doc.setFillColor(40,40,80);doc.rect(12,y-5,186,9,'F');ln(t,11,true,[150,150,255]);y+=2;};
   const chk=()=>{if(y>270){doc.addPage();y=20;}};
-
-  ln('T-05 Student Learning Report',16,true,[60,60,200]);
-  ln(`TeachingResources | 2024-25 | Generated: ${new Date().toLocaleDateString('zh-HK')}`,9,false,[150,150,150]);
-  y+=5;
-
+  ln('T-05 Student Learning Report',16,true,[150,150,255]);
+  ln(`TeachingResources | 2024-25 | ${new Date().toLocaleDateString('zh-HK')}`,9,false,[130,130,130]);y+=5;
   if(scope==='class'||scope==='warning'){
     const list=scope==='warning'?STUDENTS.filter(s=>riskOf(s)!=='normal'):STUDENTS;
-    sec(`${scope==='warning'?'Early Warning':'Class Summary'} (${list.length} students)`);
-    if(scope==='class'){
-      ln(`Avg Attendance: ${r1(avg(STUDENTS.map(s=>s.att[CUR])))}%  |  Avg Grade: ${r1(avg(STUDENTS.map(s=>stuGradeAvg(s,CUR))))}  |  Avg HW: ${r1(avg(STUDENTS.map(s=>s.hw[CUR])))}%`);
-      y+=3;
-    }
-    list.forEach(s=>{chk();const av=r1(stuGradeAvg(s,CUR));doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(30,30,30);doc.text(`${s.name} (${s.group})`,15,y);doc.setFont('helvetica','normal');doc.setTextColor(80,80,80);doc.text(`Att: ${s.att[CUR]}%  Grade: ${av} [${grLabel(av)}]  HW: ${s.hw[CUR]}%  Risk: ${riskOf(s)}`,60,y);y+=7;});
+    sec(`${scope==='warning'?'Early Warning':'Class Summary'} (${list.length})`);
+    if(scope==='class'){ln(`Avg Att:${r1(avg(STUDENTS.map(s=>s.att[CUR])))}%  Grade:${r1(avg(STUDENTS.map(s=>sga(s,CUR))))}  HW:${r1(avg(STUDENTS.map(s=>s.hw[CUR])))}%`);y+=3;}
+    list.forEach(s=>{chk();const av=r1(sga(s,CUR));doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(220,220,220);doc.text(`${s.name}(${s.group})`,15,y);doc.setFont('helvetica','normal');doc.setTextColor(160,160,160);doc.text(`Att:${s.att[CUR]}% Grade:${av}[${grLabel(av)}] HW:${s.hw[CUR]}% Risk:${riskOf(s)}`,65,y);y+=7;});
   }else if(scope==='individual'){
-    const sid=parseInt(document.getElementById('exp-stu')?.value||0);
-    const s=STUDENTS[sid];
-    sec(`Individual Report: ${s.name} (${s.group})`);
-    ln(`Risk Status: ${riskOf(s)}  |  Group: ${s.group}`);y+=3;
-    sec('Current Period (12月)');
-    ln(`Attendance: ${s.att[CUR]}%  |  HW Completion: ${s.hw[CUR]}%`);
+    const s=STUDENTS[parseInt(document.getElementById('exp-stu')?.value||0)];
+    sec(`Individual: ${s.name}(${s.group})`);ln(`Risk:${riskOf(s)}`);y+=3;
+    sec('Current (12月)');ln(`Att:${s.att[CUR]}%  HW:${s.hw[CUR]}%`);
     SUBJECTS.forEach(sub=>ln(`  ${sub}: ${s.gr[sub][CUR]}`,9));
-    ln(`  Overall Average: ${r1(stuGradeAvg(s,CUR))} (${grLabel(r1(stuGradeAvg(s,CUR)))})`,9,true);
-    y+=3;sec('Monthly Trend');
-    PERIODS.forEach((p,pi)=>ln(`  ${p}: Att ${s.att[pi]}%  Avg ${r1(stuGradeAvg(s,pi))}  HW ${s.hw[pi]}%`,9));
+    ln(`  Avg: ${r1(sga(s,CUR))}(${grLabel(r1(sga(s,CUR)))})`,9,true);
+    y+=3;sec('Trend');PERIODS.forEach((p,pi)=>ln(`  ${p}: Att${s.att[pi]}% Avg${r1(sga(s,pi))} HW${s.hw[pi]}%`,9));
   }
-  doc.save(`T05_${scope}_report.pdf`);showToast('✅ PDF 已導出');
+  doc.save(`T05_${scope}.pdf`);showToast('✅ PDF 已導出');
 }
 function xPDFWarn(){
   if(!window.jspdf){showToast('❌ PDF 庫未載入');return;}
   const {jsPDF}=window.jspdf;const doc=new jsPDF();let y=18;
-  doc.setFontSize(16);doc.setFont('helvetica','bold');doc.setTextColor(180,40,40);doc.text('Early Warning Report',15,y);y+=9;
-  doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(130,130,130);doc.text(`T-05 Analytics | ${new Date().toLocaleString('zh-HK')}`,15,y);y+=10;
+  doc.setFontSize(16);doc.setFont('helvetica','bold');doc.setTextColor(255,100,100);doc.text('Early Warning Report',15,y);y+=9;
+  doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(130,130,130);doc.text(`T-05 | ${new Date().toLocaleString('zh-HK')}`,15,y);y+=10;
   const high=STUDENTS.filter(s=>riskOf(s)==='high'),watch=STUDENTS.filter(s=>riskOf(s)==='watch');
-  const grp=(arr,title,clr)=>{if(!arr.length)return;doc.setFontSize(12);doc.setFont('helvetica','bold');doc.setTextColor(...clr);doc.text(`${title} (${arr.length})`,15,y);y+=8;
-    arr.forEach(s=>{if(y>270){doc.addPage();y=20;}doc.setFontSize(10);doc.setFont('helvetica','bold');doc.setTextColor(30,30,30);doc.text(`${s.name}  (${s.group})`,15,y);y+=6;doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(80,80,80);doc.text(`  Att: ${s.att[CUR]}%  |  Avg: ${r1(stuGradeAvg(s,CUR))}  |  HW: ${s.hw[CUR]}%`,15,y);y+=7;});y+=3;};
-  grp(high,'HIGH RISK',[180,40,40]);grp(watch,'WATCH',[180,120,0]);
-  doc.save('T05_Warning_Report.pdf');showToast('✅ 預警 PDF 已導出');
+  const grp=(arr,title,clr)=>{if(!arr.length)return;doc.setFontSize(12);doc.setFont('helvetica','bold');doc.setTextColor(...clr);doc.text(`${title}(${arr.length})`,15,y);y+=8;
+    arr.forEach(s=>{if(y>270){doc.addPage();y=20;}doc.setFontSize(10);doc.setFont('helvetica','bold');doc.setTextColor(220,220,220);doc.text(`${s.name}(${s.group})`,15,y);y+=6;doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(160,160,160);doc.text(`  Att:${s.att[CUR]}% Avg:${r1(sga(s,CUR))} HW:${s.hw[CUR]}%`,15,y);y+=7;});y+=3;};
+  grp(high,'HIGH RISK',[255,100,100]);grp(watch,'WATCH',[255,180,0]);
+  doc.save('T05_Warning.pdf');showToast('✅ 預警 PDF 已導出');
 }
 
-// ═══════════════ TOAST ═══════════════
+/* ══ TOAST ══ */
 let tt;
-function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.opacity='1';clearTimeout(tt);tt=setTimeout(()=>t.style.opacity='0',2800);}
+function showToast(msg){const t=document.getElementById('toast');document.getElementById('toastMsg').textContent=msg;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2800);}
 
-// ═══════════════ INIT ═══════════════
-renderOverview();
+/* ══ INIT ══ */
+(function(){
+  const demo=!window.DB||!!window._noDb;
+  if(demo){
+    document.getElementById('dbWarn').style.display='';
+    document.getElementById('dmoBadge').style.display='';
+    document.getElementById('connTxt').textContent='DEMO 模式';
+    document.getElementById('connDot').style.background='#f59e0b';
+  }else{
+    document.getElementById('connDot').style.background='#22c55e';
+    document.getElementById('connTxt').textContent='db.js 已接駁';
+  }
+  renderOverview();
+})();
 </script>
 </body>
 </html>
