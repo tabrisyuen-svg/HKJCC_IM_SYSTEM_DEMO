@@ -1,495 +1,380 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>T-06 · Timetable</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>T-06 · Timetable</title>
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
+<!-- ⚠️ DB依賴：db.js 載入後自動切換真實數據，缺少時降級 DEMO 模式 -->
+<script src="db.js" onerror="console.warn('[T-06] db.js 未找到，使用 DEMO 數據')"></script>
+<style>
+/* ═══════════════════════════════════════════════════
+   T-06 · 時間表管理
+   依賴 theme.css → --dark --card --card2 --border --text --muted --cg --shadow
+   本地補充：--warn
+═══════════════════════════════════════════════════ */
+:root { --warn:#FF9C00; }
 
-    <link rel="stylesheet" href="theme.css">
+*,*::before,*::after{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang HK','Segoe UI',sans-serif;
+  background:var(--dark,#f2f2f7);color:var(--text,#1c1c1e);
+  min-height:100vh;-webkit-font-smoothing:antialiased;
+}
 
-    <style>
-    /* ── Structure only. Zero colour values. All colour via theme.css ── */
+/* Demo banner */
+.demo-bar{
+  background:var(--card2,#f2f2f7);border-bottom:1px solid var(--border,#e5e5ea);
+  color:var(--warn,#FF9C00);font-size:11px;font-weight:600;
+  padding:7px 16px;text-align:center;letter-spacing:.02em;
+}
 
-    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+/* Header */
+.phdr{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:11px 16px;background:var(--card,#fff);
+  border-bottom:1px solid var(--border,#e5e5ea);
+  gap:10px;position:sticky;top:0;z-index:20;
+}
+.phdr-l{display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden;}
+.phdr-l h1{font-size:16px;font-weight:800;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.phdr-l h1 em{color:var(--cg,#34c759);font-style:normal;}
+.phdr-r{display:flex;align-items:center;gap:7px;flex-shrink:0;}
 
-    body {
-        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang HK', sans-serif;
-        background: var(--dark);
-        color: var(--text);
-        min-height: 100vh;
-        -webkit-font-smoothing: antialiased;
-    }
+.badge-demo{background:var(--warn,#FF9C00);color:#fff;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;}
+.db-st{display:none;align-items:center;gap:5px;}
+.db-dot{width:7px;height:7px;border-radius:50%;background:var(--warn,#FF9C00);transition:background .3s;}
+.db-txt{font-size:11px;color:var(--muted,#8e8e93);}
 
-    /* Demo banner */
-    .demo-bar {
-        background: var(--card2);
-        border-bottom: 1px solid var(--shadow);
-        color: var(--muted);
-        font-size: 11px;
-        font-weight: 500;
-        padding: 7px 16px;
-        text-align: center;
-        letter-spacing: .02em;
-    }
+/* Buttons */
+.btn{
+  padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;
+  cursor:pointer;border:1px solid var(--border,#e5e5ea);outline:none;
+  transition:opacity .15s;white-space:nowrap;font-family:inherit;letter-spacing:.02em;
+  background:var(--card2,#f2f2f7);color:var(--text,#1c1c1e);
+}
+.btn:hover{opacity:.75;}.btn:active{opacity:.5;}
+.btn-accent{background:var(--cg,#34c759);color:#fff;border-color:var(--cg,#34c759);}
+.btn-warn{background:var(--card2,#f2f2f7);color:var(--warn,#FF9C00);border-color:var(--border,#e5e5ea);}
 
-    /* Toolbar */
-    .toolbar {
-        background: var(--card);
-        border-bottom: 1px solid var(--shadow);
-        height: 52px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        position: sticky;
-        top: 0;
-        z-index: 50;
-        padding: 0 max(16px, env(safe-area-inset-right))
-                 0 max(16px, env(safe-area-inset-left));
-    }
+/* Class select */
+.class-select{
+  background:var(--card2,#f2f2f7);color:var(--text,#1c1c1e);
+  border:1px solid var(--border,#e5e5ea);border-radius:20px;
+  padding:6px 12px;font-size:13px;font-weight:500;
+  cursor:pointer;outline:none;appearance:none;-webkit-appearance:none;font-family:inherit;
+}
 
-    .toolbar-left {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        min-width: 0;
-        overflow: hidden;
-    }
+/* Day tabs bar (mobile) */
+.day-tabs-bar{
+  display:none;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+  background:var(--card,#fff);border-bottom:1px solid var(--border,#e5e5ea);
+  padding:0 16px;position:sticky;top:49px;z-index:19;
+}
+.day-tabs-bar::-webkit-scrollbar{display:none;}
+.day-pill{
+  display:inline-block;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;
+  color:var(--muted,#8e8e93);border-bottom:2.5px solid transparent;
+  white-space:nowrap;transition:all .15s;flex-shrink:0;-webkit-tap-highlight-color:transparent;
+}
+.day-pill.active{color:var(--cg,#34c759);border-bottom-color:var(--cg,#34c759);}
 
-    .logo-badge {
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: .08em;
-        background: var(--cg);
-        color: var(--card);
-        padding: 3px 9px;
-        border-radius: 20px;
-        flex-shrink: 0;
-    }
+/* Main */
+.main{padding:14px 16px max(24px,env(safe-area-inset-bottom));}
 
-    .toolbar-title {
-        font-size: 14px;
-        font-weight: 600;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        color: var(--text);
-    }
+/* Table wrap */
+.table-wrap{
+  background:var(--card,#fff);border-radius:12px;
+  border:1px solid var(--border,#e5e5ea);overflow:hidden;
+  overflow-x:auto;-webkit-overflow-scrolling:touch;
+  box-shadow:0 2px 12px var(--shadow,rgba(0,0,0,.06));
+}
+table{width:100%;border-collapse:collapse;min-width:520px;}
 
-    .toolbar-right {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        flex-shrink: 0;
-    }
+thead th{
+  background:var(--card2,#f2f2f7);color:var(--text,#1c1c1e);
+  padding:10px 8px;font-size:11px;font-weight:700;
+  text-align:center;letter-spacing:.04em;white-space:nowrap;
+  border-bottom:1px solid var(--border,#e5e5ea);
+}
+thead th.col-time{width:70px;position:sticky;left:0;z-index:15;}
+thead th .sub{font-weight:400;font-size:10px;color:var(--muted,#8e8e93);display:block;margin-top:2px;}
 
-    /* Buttons */
-    .btn {
-        padding: 6px 14px;
-        border-radius: 20px;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-        border: none;
-        outline: none;
-        transition: opacity .15s;
-        white-space: nowrap;
-        font-family: inherit;
-        letter-spacing: .02em;
-    }
-    .btn:hover  { opacity: .75; }
-    .btn:active { opacity: .5;  }
+td{border:1px solid var(--border,#e5e5ea);vertical-align:middle;}
 
-    .btn-ghost  { background: var(--card2); color: var(--text); }
-    .btn-accent { background: var(--cg);    color: var(--card); }
-    .btn-clear  { background: var(--card2); color: var(--muted); }
+td.time-cell{
+  background:var(--card2,#f2f2f7);padding:8px 6px;
+  text-align:center;white-space:nowrap;position:sticky;left:0;z-index:5;
+}
+.time-label{font-size:11px;font-weight:700;color:var(--text,#1c1c1e);display:block;}
+.time-range{font-size:9px;color:var(--muted,#8e8e93);display:block;margin-top:2px;line-height:1.5;}
 
-    /* Class select */
-    .class-select {
-        background: var(--card2);
-        color: var(--text);
-        border: 1px solid var(--shadow);
-        border-radius: 20px;
-        padding: 6px 12px;
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
-        outline: none;
-        appearance: none;
-        -webkit-appearance: none;
-        font-family: inherit;
-    }
+tr.break-row td{
+  background:var(--dark,#f2f2f7);border-color:var(--border,#e5e5ea);
+  text-align:center;color:var(--muted,#8e8e93);font-size:11px;padding:6px 10px;letter-spacing:.05em;
+}
 
-    /* Day bar (mobile) */
-    .day-bar {
-        background: var(--card);
-        border-bottom: 1px solid var(--shadow);
-        display: none;
-        gap: 6px;
-        padding: 8px max(12px, env(safe-area-inset-right))
-                 8px max(12px, env(safe-area-inset-left));
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-    }
-    .day-bar::-webkit-scrollbar { display: none; }
+/* Cell buttons */
+.cell-btn{
+  width:100%;min-height:60px;padding:10px 8px;background:transparent;
+  border:none;cursor:pointer;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2px;
+  transition:background .12s;font-family:inherit;-webkit-tap-highlight-color:transparent;
+}
+.cell-btn:hover{background:var(--card2,#f2f2f7);}
+.cell-btn:active{background:var(--border,#e5e5ea);}
+.cell-dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:middle;flex-shrink:0;}
+.cell-subject{font-size:12px;font-weight:600;color:var(--text,#1c1c1e);line-height:1.3;}
+.cell-teacher{font-size:10px;color:var(--muted,#8e8e93);}
+.cell-room{font-size:10px;color:var(--muted,#8e8e93);opacity:.7;}
+.cell-empty{font-size:18px;color:var(--muted,#8e8e93);opacity:.3;}
 
-    .day-pill {
-        flex-shrink: 0;
-        padding: 5px 14px;
-        border-radius: 20px;
-        font-size: 12px;
-        font-weight: 500;
-        white-space: nowrap;
-        cursor: pointer;
-        border: none;
-        outline: none;
-        font-family: inherit;
-        background: var(--card2);
-        color: var(--muted);
-        transition: background .15s, color .15s;
-    }
-    .day-pill.active {
-        background: var(--cg);
-        color: var(--card);
-    }
+/* Overlay */
+.overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);
+  z-index:100;align-items:flex-end;justify-content:center;
+}
+.overlay.active{display:flex;}
 
-    /* Main */
-    .main {
-        padding: 14px
-                 max(14px, env(safe-area-inset-right))
-                 max(24px, env(safe-area-inset-bottom))
-                 max(14px, env(safe-area-inset-left));
-    }
+/* Modal */
+.modal{
+  background:var(--card,#fff);border-radius:20px 20px 0 0;
+  width:100%;max-width:480px;
+  padding:20px 20px max(20px,env(safe-area-inset-bottom));
+  border-top:1px solid var(--border,#e5e5ea);
+  animation:slideUp .25s cubic-bezier(.32,1,.23,1);
+}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes popIn  {from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
 
-    .table-wrap {
-        background: var(--card);
-        border-radius: 12px;
-        border: 1px solid var(--shadow);
-        overflow: hidden;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        box-shadow: 0 4px 24px var(--shadow);
-    }
+.modal-handle{width:36px;height:4px;background:var(--border,#e5e5ea);border-radius:2px;margin:0 auto 16px;}
+.modal-title{font-size:15px;font-weight:700;color:var(--text,#1c1c1e);margin-bottom:2px;}
+.modal-sub{font-size:11px;color:var(--muted,#8e8e93);margin-bottom:18px;}
 
-    table {
-        width: 100%;
-        border-collapse: collapse;
-        min-width: 520px;
-    }
+.form-group{margin-bottom:11px;}
+.form-label{
+  font-size:10px;font-weight:700;color:var(--muted,#8e8e93);
+  margin-bottom:5px;display:block;letter-spacing:.07em;text-transform:uppercase;
+}
+.form-input{
+  width:100%;padding:10px 14px;
+  background:var(--card2,#f2f2f7);border:1px solid var(--border,#e5e5ea);
+  border-radius:10px;font-size:14px;color:var(--text,#1c1c1e);
+  outline:none;transition:border-color .2s;font-family:inherit;
+}
+.form-input:focus{border-color:var(--cg,#34c759);}
+.form-input::placeholder{color:var(--muted,#8e8e93);opacity:.6;}
 
-    thead th {
-        background: var(--card2);
-        color: var(--text);
-        padding: 10px 8px;
-        font-size: 11px;
-        font-weight: 600;
-        text-align: center;
-        letter-spacing: .04em;
-        white-space: nowrap;
-    }
-    thead th.col-time {
-        width: 70px;
-        position: sticky;
-        left: 0;
-        z-index: 15;
-    }
-    thead th .sub {
-        font-weight: 400;
-        font-size: 10px;
-        color: var(--muted);
-        display: block;
-        margin-top: 2px;
-    }
+.modal-actions{display:flex;gap:7px;margin-top:16px;}
+.modal-actions .btn{flex:1;}
+.modal-actions .btn-save{flex:2;}
 
-    td { border: 1px solid var(--shadow); vertical-align: middle; }
+/* Toast */
+.toast{
+  position:fixed;bottom:max(28px,env(safe-area-inset-bottom));left:50%;
+  transform:translateX(-50%) translateY(70px);
+  background:var(--card2,#f2f2f7);color:var(--text,#1c1c1e);
+  border:1px solid var(--border,#e5e5ea);padding:10px 20px;border-radius:20px;
+  font-size:13px;font-weight:500;opacity:0;
+  transition:transform .28s cubic-bezier(.34,1.56,.64,1),opacity .28s;
+  z-index:200;pointer-events:none;white-space:nowrap;
+  box-shadow:0 4px 20px var(--shadow,rgba(0,0,0,.06));
+}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
 
-    td.time-cell {
-        background: var(--card2);
-        padding: 8px 6px;
-        text-align: center;
-        white-space: nowrap;
-        position: sticky;
-        left: 0;
-        z-index: 5;
-    }
-    .time-label {
-        font-size: 11px;
-        font-weight: 700;
-        color: var(--text);
-        display: block;
-    }
-    .time-range {
-        font-size: 9px;
-        color: var(--muted);
-        display: block;
-        margin-top: 2px;
-        line-height: 1.5;
-    }
+/* Responsive */
+@media(max-width:600px){
+  .phdr-title  {display:none;}
+  .day-tabs-bar{display:flex;}
+  .hide-mobile {display:none !important;}
+  .main        {padding:10px 12px max(24px,env(safe-area-inset-bottom));}
+}
+@media(min-width:601px){
+  .overlay     {align-items:center;}
+  .modal       {border-radius:20px;animation:popIn .2s cubic-bezier(.32,1,.23,1);}
+  .modal-handle{display:none;}
+  .db-st       {display:flex;}
+  .phdr        {padding:0 20px;height:50px;}
+}
+@media(max-width:768px){
+  html,body{height:auto !important;overflow-x:hidden !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch;}
+}
+@media print{
+  .no-print{display:none !important;}
+  body{background:#fff;color:#000;}
+  .main{padding:0;}
+  .table-wrap{border:none;border-radius:0;overflow:visible;}
+  thead th,td.time-cell{position:static !important;}
+  .cell-btn:hover{background:transparent !important;}
+}
 
-    tr.break-row td {
-        background: var(--dark);
-        border-color: var(--shadow);
-        text-align: center;
-        color: var(--muted);
-        font-size: 11px;
-        padding: 6px 10px;
-        letter-spacing: .05em;
-    }
-
-    /* Cell buttons */
-    .cell-btn {
-        width: 100%;
-        min-height: 60px;
-        padding: 10px 8px;
-        background: transparent;
-        border: none;
-        cursor: pointer;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 2px;
-        transition: background .12s;
-        font-family: inherit;
-    }
-    .cell-btn:hover  { background: var(--card2); }
-    .cell-btn:active { background: var(--shadow); }
-
-    .cell-dot {
-        width: 6px; height: 6px;
-        border-radius: 50%;
-        display: inline-block;
-        margin-right: 4px;
-        vertical-align: middle;
-        flex-shrink: 0;
-    }
-    .cell-subject { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.3; }
-    .cell-teacher { font-size: 10px; color: var(--muted); }
-    .cell-room    { font-size: 10px; color: var(--muted); opacity: .7; }
-    .cell-empty   { font-size: 18px; color: var(--muted); opacity: .3; }
-
-    /* Modal */
-    .overlay {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: var(--shadow);
-        z-index: 100;
-        align-items: flex-end;
-        justify-content: center;
-    }
-    .overlay.active { display: flex; }
-
-    .modal {
-        background: var(--card);
-        border-radius: 20px 20px 0 0;
-        width: 100%;
-        max-width: 480px;
-        padding: 20px 20px max(20px, env(safe-area-inset-bottom));
-        box-shadow: 0 -8px 40px var(--shadow);
-        animation: slideUp .25s cubic-bezier(.32,1,.23,1);
-    }
-
-    @keyframes slideUp {
-        from { transform: translateY(100%); }
-        to   { transform: translateY(0); }
-    }
-    @keyframes popIn {
-        from { opacity:0; transform:scale(.95); }
-        to   { opacity:1; transform:scale(1); }
-    }
-
-    .modal-handle {
-        width: 36px; height: 4px;
-        background: var(--card2);
-        border-radius: 2px;
-        margin: 0 auto 16px;
-    }
-    .modal-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
-    .modal-sub   { font-size: 11px; color: var(--muted); margin-bottom: 18px; }
-
-    .form-group  { margin-bottom: 11px; }
-    .form-label  {
-        font-size: 10px; font-weight: 700;
-        color: var(--muted); margin-bottom: 5px;
-        display: block; letter-spacing: .07em; text-transform: uppercase;
-    }
-    .form-input {
-        width: 100%;
-        padding: 10px 14px;
-        background: var(--card2);
-        border: 1px solid var(--shadow);
-        border-radius: 10px;
-        font-size: 14px;
-        color: var(--text);
-        outline: none;
-        transition: border-color .2s;
-        font-family: inherit;
-    }
-    .form-input:focus       { border-color: var(--cg); }
-    .form-input::placeholder { color: var(--muted); opacity: .6; }
-
-    .modal-actions          { display: flex; gap: 7px; margin-top: 16px; }
-    .modal-actions .btn     { flex: 1; }
-    .modal-actions .btn-save { flex: 2; }
-
-    /* Toast */
-    .toast {
-        position: fixed;
-        bottom: max(28px, env(safe-area-inset-bottom));
-        left: 50%;
-        transform: translateX(-50%) translateY(70px);
-        background: var(--card2);
-        color: var(--text);
-        padding: 10px 20px;
-        border-radius: 20px;
-        font-size: 13px;
-        font-weight: 500;
-        opacity: 0;
-        transition: transform .28s cubic-bezier(.34,1.56,.64,1), opacity .28s;
-        z-index: 200;
-        pointer-events: none;
-        white-space: nowrap;
-        box-shadow: 0 4px 20px var(--shadow);
-    }
-    .toast.show {
-        transform: translateX(-50%) translateY(0);
-        opacity: 1;
-    }
-
-    /* Responsive */
-    @media (max-width: 600px) {
-        .toolbar-title { display: none; }
-        .day-bar       { display: flex; }
-        .hide-mobile   { display: none !important; }
-    }
-    @media (min-width: 601px) {
-        .overlay { align-items: center; }
-        .modal   { border-radius: 20px; animation: popIn .2s cubic-bezier(.32,1,.23,1); }
-        .modal-handle { display: none; }
-    }
-
-    /* Print */
-    @media print {
-        .no-print { display: none !important; }
-        body { background: #fff; color: #000; }
-        .main { padding: 0; }
-        .table-wrap { border:none; border-radius:0; box-shadow:none; overflow:visible; }
-        thead th, td.time-cell { position: static !important; }
-        .cell-btn:hover { background: transparent !important; }
-    }
-    </style>
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:var(--border,#e5e5ea);border-radius:2px;}
+</style>
 </head>
 <body>
 
 <div class="demo-bar no-print" id="demoBanner" style="display:none">
-    ⚠️ 未連接 db.js — 顯示示範資料，變更僅保存於本頁記憶體
+  ⚠️ 未連接 db.js — 顯示示範資料，變更僅保存於本頁記憶體
 </div>
 
-<header class="toolbar no-print">
-    <div class="toolbar-left">
-        <span class="logo-badge">T-06</span>
-        <span class="toolbar-title">時間表 Timetable</span>
+<div class="phdr no-print">
+  <div class="phdr-l">
+    <h1>時間表 <em>T-06</em></h1>
+  </div>
+  <div class="phdr-r">
+    <span class="badge-demo" id="modeChip">DEMO</span>
+    <div class="db-st">
+      <div class="db-dot" id="dbDot"></div>
+      <span class="db-txt" id="dbTxt">檢查連線…</span>
     </div>
-    <div class="toolbar-right">
-        <select class="class-select" id="classSelect" onchange="changeClass()">
-            <option value="1A">1A</option>
-            <option value="1B">1B</option>
-            <option value="2A">2A</option>
-            <option value="2B">2B</option>
-        </select>
-        <button class="btn btn-accent"             onclick="exportCSV()">↓ CSV</button>
-        <button class="btn btn-ghost hide-mobile"  onclick="exportPDF()">列印</button>
-    </div>
-</header>
+    <select class="class-select" id="classSelect" onchange="changeClass()">
+      <option value="1A">1A</option>
+      <option value="1B">1B</option>
+      <option value="2A">2A</option>
+      <option value="2B">2B</option>
+    </select>
+    <button class="btn btn-accent"           onclick="exportCSV()">↓ CSV</button>
+    <button class="btn hide-mobile"          onclick="exportPDF()">列印</button>
+  </div>
+</div>
 
-<nav class="day-bar no-print" id="dayBar">
-    <button class="day-pill" data-day="mon" onclick="filterDay('mon')">週一</button>
-    <button class="day-pill" data-day="tue" onclick="filterDay('tue')">週二</button>
-    <button class="day-pill" data-day="wed" onclick="filterDay('wed')">週三</button>
-    <button class="day-pill" data-day="thu" onclick="filterDay('thu')">週四</button>
-    <button class="day-pill" data-day="fri" onclick="filterDay('fri')">週五</button>
-</nav>
+<div class="day-tabs-bar no-print" id="dayTabsBar">
+  <span class="day-pill" data-day="mon" onclick="filterDay('mon')">週一</span>
+  <span class="day-pill" data-day="tue" onclick="filterDay('tue')">週二</span>
+  <span class="day-pill" data-day="wed" onclick="filterDay('wed')">週三</span>
+  <span class="day-pill" data-day="thu" onclick="filterDay('thu')">週四</span>
+  <span class="day-pill" data-day="fri" onclick="filterDay('fri')">週五</span>
+</div>
 
-<main class="main">
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th class="col-time">時間</th>
-                    <th data-col="mon">週一<span class="sub">Mon</span></th>
-                    <th data-col="tue">週二<span class="sub">Tue</span></th>
-                    <th data-col="wed">週三<span class="sub">Wed</span></th>
-                    <th data-col="thu">週四<span class="sub">Thu</span></th>
-                    <th data-col="fri">週五<span class="sub">Fri</span></th>
-                </tr>
-            </thead>
-            <tbody id="tbody"></tbody>
-        </table>
-    </div>
-</main>
+<div class="main">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-time">時間</th>
+          <th data-col="mon">週一<span class="sub">Mon</span></th>
+          <th data-col="tue">週二<span class="sub">Tue</span></th>
+          <th data-col="wed">週三<span class="sub">Wed</span></th>
+          <th data-col="thu">週四<span class="sub">Thu</span></th>
+          <th data-col="fri">週五<span class="sub">Fri</span></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
 
 <div class="overlay" id="overlay">
-    <div class="modal">
-        <div class="modal-handle"></div>
-        <div class="modal-title">編輯課節</div>
-        <div class="modal-sub" id="modalSub"></div>
-        <div class="form-group">
-            <label class="form-label">科目 Subject</label>
-            <input class="form-input" id="iSubject" placeholder="中文、英文、數學…">
-        </div>
-        <div class="form-group">
-            <label class="form-label">老師 Teacher</label>
-            <input class="form-input" id="iTeacher" placeholder="Chan Sir、Wong Miss…">
-        </div>
-        <div class="form-group">
-            <label class="form-label">課室 Room</label>
-            <input class="form-input" id="iRoom" placeholder="101、Hall、Lab…">
-        </div>
-        <div class="modal-actions">
-            <button class="btn btn-ghost"  onclick="closeModal()">取消</button>
-            <button class="btn btn-clear"  onclick="clearCell()">清除</button>
-            <button class="btn btn-accent btn-save" onclick="saveCell()">儲存</button>
-        </div>
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">編輯課節</div>
+    <div class="modal-sub" id="modalSub"></div>
+    <div class="form-group">
+      <label class="form-label">科目 Subject</label>
+      <input class="form-input" id="iSubject" placeholder="中文、英文、數學…">
     </div>
+    <div class="form-group">
+      <label class="form-label">老師 Teacher</label>
+      <input class="form-input" id="iTeacher" placeholder="Chan Sir、Wong Miss…">
+    </div>
+    <div class="form-group">
+      <label class="form-label">課室 Room</label>
+      <input class="form-input" id="iRoom" placeholder="101、Hall、Lab…">
+    </div>
+    <div class="modal-actions">
+      <button class="btn"              onclick="closeModal()">取消</button>
+      <button class="btn btn-warn"     onclick="clearCell()">清除</button>
+      <button class="btn btn-accent btn-save" onclick="saveCell()">儲存</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
-<script src="theme.js"></script>
-<script src="db.js"></script>
-
 <script>
-const DB_LIVE = (() => {
-    try { return typeof DB !== 'undefined' && typeof DB.get === 'function'; }
-    catch(e) { return false; }
-})();
+/* ══════════════════════════════════════════════════
+   DB INTERFACE · T-06
+   ⚠️ 此頁面設計為配合 db.js 使用
+   · db.js 存在且設定 window.DB → 自動切換真實數據
+   · 未偵測到 window.DB       → 使用下方 DEMO 數據
+   ──────────────────────────────────────────────────
+   資料表參考：t06_timetable
+   欄位：class, period, day, subject, teacher, room
+══════════════════════════════════════════════════ */
+const T06_DB = {
+  hasDB(){ try{ return typeof window.DB !== 'undefined'; }catch(e){ return false; } },
 
-if (!DB_LIVE) document.getElementById('demoBanner').style.display = '';
+  updateStatus(){
+    const dot  = document.getElementById('dbDot');
+    const txt  = document.getElementById('dbTxt');
+    const chip = document.getElementById('modeChip');
+    if(this.hasDB()){
+      dot.style.background  = 'var(--cg,#34C759)';
+      txt.textContent       = 'Supabase 已連線';
+      chip.textContent      = 'LIVE';
+      chip.style.background = 'var(--cg,#34C759)';
+    } else {
+      document.getElementById('demoBanner').style.display = '';
+      dot.style.background = 'var(--warn,#FF9C00)';
+      txt.textContent      = 'Demo 模式';
+    }
+  },
 
+  async getTimetable(cls){
+    if(!this.hasDB()) return null;
+    try{
+      const { data, error } = await window.DB.from('t06_timetable').select('*').eq('class',cls);
+      if(!error && data?.length){
+        const r = {};
+        data.forEach(row => {
+          if(!r[row.period]) r[row.period] = {};
+          r[row.period][row.day] = { subject:row.subject, teacher:row.teacher, room:row.room };
+        });
+        return r;
+      }
+    }catch(e){ console.warn('[T-06] getTimetable:',e); }
+    return null;
+  },
+
+  async saveCell(cls,pid,day,data){
+    if(!this.hasDB()) return;
+    try{ await window.DB.from('t06_timetable').upsert({class:cls,period:pid,day,...data},{onConflict:'class,period,day'}); }
+    catch(e){ console.warn('[T-06] saveCell:',e); }
+  },
+
+  async deleteCell(cls,pid,day){
+    if(!this.hasDB()) return;
+    try{ await window.DB.from('t06_timetable').delete().eq('class',cls).eq('period',pid).eq('day',day); }
+    catch(e){ console.warn('[T-06] deleteCell:',e); }
+  }
+};
+
+/* ══ SCHEMA ══ */
 const PERIODS = [
-    { id:'p1',     label:'P1',   start:'08:00', end:'08:40', isBreak:false },
-    { id:'p2',     label:'P2',   start:'08:40', end:'09:20', isBreak:false },
-    { id:'p3',     label:'P3',   start:'09:20', end:'10:00', isBreak:false },
-    { id:'break1', label:'小息', start:'10:00', end:'10:20', isBreak:true  },
-    { id:'p4',     label:'P4',   start:'10:20', end:'11:00', isBreak:false },
-    { id:'p5',     label:'P5',   start:'11:00', end:'11:40', isBreak:false },
-    { id:'p6',     label:'P6',   start:'11:40', end:'12:20', isBreak:false },
-    { id:'lunch',  label:'午膳', start:'12:20', end:'13:20', isBreak:true  },
-    { id:'p7',     label:'P7',   start:'13:20', end:'14:00', isBreak:false },
-    { id:'p8',     label:'P8',   start:'14:00', end:'14:40', isBreak:false },
+  {id:'p1',    label:'P1',  start:'08:00',end:'08:40',isBreak:false},
+  {id:'p2',    label:'P2',  start:'08:40',end:'09:20',isBreak:false},
+  {id:'p3',    label:'P3',  start:'09:20',end:'10:00',isBreak:false},
+  {id:'break1',label:'小息',start:'10:00',end:'10:20',isBreak:true },
+  {id:'p4',    label:'P4',  start:'10:20',end:'11:00',isBreak:false},
+  {id:'p5',    label:'P5',  start:'11:00',end:'11:40',isBreak:false},
+  {id:'p6',    label:'P6',  start:'11:40',end:'12:20',isBreak:false},
+  {id:'lunch', label:'午膳',start:'12:20',end:'13:20',isBreak:true },
+  {id:'p7',    label:'P7',  start:'13:20',end:'14:00',isBreak:false},
+  {id:'p8',    label:'P8',  start:'14:00',end:'14:40',isBreak:false},
 ];
 const DAYS      = ['mon','tue','wed','thu','fri'];
-const DAY_NAMES = { mon:'週一', tue:'週二', wed:'週三', thu:'週四', fri:'週五' };
+const DAY_NAMES = {mon:'週一',tue:'週二',wed:'週三',thu:'週四',fri:'週五'};
 const SUBJ_CLR  = {
-    '中文':'#ef4444','英文':'#3b82f6','數學':'#f59e0b','常識':'#10b981',
-    '體育':'#8b5cf6','音樂':'#ec4899','美術':'#f97316','電腦':'#06b6d4',
-    '普通話':'#eab308','科學':'#14b8a6','歷史':'#a78bfa','地理':'#84cc16',
-    '班主任':'#6b7280',
+  '中文':'#EF4444','英文':'#3B82F6','數學':'#F59E0B','常識':'#10B981',
+  '體育':'#8B5CF6','音樂':'#EC4899','美術':'#F97316','電腦':'#06B6D4',
+  '普通話':'#EAB308','科學':'#14B8A6','歷史':'#A78BFA','地理':'#84CC16','班主任':'#6B7280',
 };
-const gc = s => SUBJ_CLR[s] || '#94a3b8';
+const gc = s => SUBJ_CLR[s] || '#94A3B8';
 
+/* ══ DEMO DATA ══ */
 const DEMO = {
   '1A':{
     p1:{mon:{subject:'中文',teacher:'Chan Sir',room:'101'},tue:{subject:'英文',teacher:'Wong Miss',room:'101'},wed:{subject:'數學',teacher:'Lee Sir',room:'101'},thu:{subject:'常識',teacher:'Ng Miss',room:'101'},fri:{subject:'中文',teacher:'Chan Sir',room:'101'}},
@@ -533,200 +418,166 @@ const DEMO = {
   },
 };
 
-let currentClass = '1A';
-let activeDay    = null;
-let editing      = null;
-let liveData     = {};
+/* ══ STATE ══ */
+let currentClass='1A', activeDay=null, editing=null, liveData={};
 
-async function dbLoad(cls) {
-    if (!DB_LIVE) return;
-    try {
-        const rows = await DB.get('timetable', { class: cls });
-        const r = {};
-        (rows || []).forEach(row => {
-            if (!r[row.period]) r[row.period] = {};
-            r[row.period][row.day] = { subject:row.subject, teacher:row.teacher, room:row.room };
-        });
-        liveData[cls] = r;
-    } catch(e) { console.warn('[T-06] dbLoad:', e); }
+function getData(){
+  return (T06_DB.hasDB()&&liveData[currentClass]) ? liveData[currentClass] : (DEMO[currentClass]||{});
 }
 
-async function dbSave(cls, pid, day, data) {
-    if (!DEMO[cls]) DEMO[cls] = {};
-    if (data === null) {
-        if (DEMO[cls][pid])       delete DEMO[cls][pid][day];
-        if (liveData[cls]?.[pid]) delete liveData[cls][pid][day];
+/* ══ RENDER ══ */
+function render(){
+  const tbody = document.getElementById('tbody');
+  const data  = getData();
+  tbody.innerHTML = '';
+
+  document.querySelectorAll('thead th[data-col]').forEach(th=>{
+    th.style.display = (activeDay && th.dataset.col!==activeDay) ? 'none' : '';
+  });
+
+  const cols = activeDay ? [activeDay] : DAYS;
+
+  PERIODS.forEach(p=>{
+    const tr = document.createElement('tr');
+    if(p.isBreak){
+      tr.classList.add('break-row');
+      const td = document.createElement('td');
+      td.colSpan = cols.length+1;
+      td.textContent = `${p.label}　${p.start} – ${p.end}`;
+      tr.appendChild(td);
     } else {
-        if (!DEMO[cls][pid]) DEMO[cls][pid] = {};
-        DEMO[cls][pid][day] = data;
-        if (liveData[cls]) {
-            if (!liveData[cls][pid]) liveData[cls][pid] = {};
-            liveData[cls][pid][day] = data;
-        }
+      const tdT = document.createElement('td');
+      tdT.className = 'time-cell';
+      tdT.innerHTML = `<span class="time-label">${p.label}</span><span class="time-range">${p.start}<br>${p.end}</span>`;
+      tr.appendChild(tdT);
+      cols.forEach(day=>{
+        const td   = document.createElement('td');
+        const cell = data[p.id]?.[day];
+        const btn  = document.createElement('button');
+        btn.className = 'cell-btn'+(cell?'':' empty');
+        btn.onclick   = ()=>openModal(p.id,day,p.label);
+        btn.innerHTML = cell
+          ? `<span class="cell-subject"><span class="cell-dot" style="background:${gc(cell.subject)}"></span>${cell.subject}</span><span class="cell-teacher">${cell.teacher}</span><span class="cell-room">${cell.room}</span>`
+          : `<span class="cell-empty">＋</span>`;
+        td.appendChild(btn);
+        tr.appendChild(td);
+      });
     }
-    if (!DB_LIVE) return;
-    try {
-        if (data === null) await DB.delete?.('timetable', { class:cls, period:pid, day });
-        else               await DB.save('timetable', { class:cls, period:pid, day, ...data });
-    } catch(e) { console.warn('[T-06] dbSave:', e); }
+    tbody.appendChild(tr);
+  });
 }
 
-function getData() {
-    const live = liveData[currentClass];
-    return (DB_LIVE && live) ? live : (DEMO[currentClass] || {});
+/* ══ DAY FILTER ══ */
+function filterDay(day){
+  activeDay = (activeDay===day) ? null : day;
+  document.querySelectorAll('.day-pill').forEach(p=>p.classList.toggle('active',p.dataset.day===activeDay));
+  render();
+}
+function autoToday(){
+  if(window.innerWidth>600) return;
+  const map={1:'mon',2:'tue',3:'wed',4:'thu',5:'fri'};
+  const d=map[new Date().getDay()];
+  if(d) filterDay(d);
 }
 
-function render() {
-    const tbody = document.getElementById('tbody');
-    const data  = getData();
-    tbody.innerHTML = '';
-
-    document.querySelectorAll('thead th[data-col]').forEach(th => {
-        th.style.display = (activeDay && th.dataset.col !== activeDay) ? 'none' : '';
-    });
-
-    const cols = activeDay ? [activeDay] : DAYS;
-
-    PERIODS.forEach(p => {
-        const tr = document.createElement('tr');
-
-        if (p.isBreak) {
-            tr.classList.add('break-row');
-            const td = document.createElement('td');
-            td.colSpan = cols.length + 1;
-            td.textContent = `${p.label}　${p.start} – ${p.end}`;
-            tr.appendChild(td);
-        } else {
-            const tdT = document.createElement('td');
-            tdT.className = 'time-cell';
-            tdT.innerHTML =
-                `<span class="time-label">${p.label}</span>` +
-                `<span class="time-range">${p.start}<br>${p.end}</span>`;
-            tr.appendChild(tdT);
-
-            cols.forEach(day => {
-                const td   = document.createElement('td');
-                const cell = data[p.id]?.[day];
-                const btn  = document.createElement('button');
-                btn.className = 'cell-btn' + (cell ? '' : ' empty');
-                btn.onclick   = () => openModal(p.id, day, p.label);
-                if (cell) {
-                    btn.innerHTML =
-                        `<span class="cell-subject">` +
-                            `<span class="cell-dot" style="background:${gc(cell.subject)}"></span>` +
-                            cell.subject +
-                        `</span>` +
-                        `<span class="cell-teacher">${cell.teacher}</span>` +
-                        `<span class="cell-room">${cell.room}</span>`;
-                } else {
-                    btn.innerHTML = `<span class="cell-empty">＋</span>`;
-                }
-                td.appendChild(btn);
-                tr.appendChild(td);
-            });
-        }
-        tbody.appendChild(tr);
-    });
+/* ══ CLASS CHANGE ══ */
+async function changeClass(){
+  currentClass = document.getElementById('classSelect').value;
+  if(T06_DB.hasDB()&&!liveData[currentClass]){
+    const d = await T06_DB.getTimetable(currentClass);
+    if(d) liveData[currentClass]=d;
+  }
+  render();
 }
 
-function filterDay(day) {
-    activeDay = (activeDay === day) ? null : day;
-    document.querySelectorAll('.day-pill').forEach(p =>
-        p.classList.toggle('active', p.dataset.day === activeDay));
-    render();
+/* ══ MODAL ══ */
+function openModal(pid,day,label){
+  editing = {pid,day};
+  const cell = getData()[pid]?.[day];
+  document.getElementById('modalSub').textContent = `${currentClass} · ${label} · ${DAY_NAMES[day]}`;
+  document.getElementById('iSubject').value = cell?.subject||'';
+  document.getElementById('iTeacher').value = cell?.teacher||'';
+  document.getElementById('iRoom').value    = cell?.room   ||'';
+  document.getElementById('overlay').classList.add('active');
+  setTimeout(()=>document.getElementById('iSubject').focus(),80);
+}
+function closeModal(){
+  document.getElementById('overlay').classList.remove('active');
+  editing=null;
 }
 
-function autoToday() {
-    if (window.innerWidth > 600) return;
-    const map = {1:'mon',2:'tue',3:'wed',4:'thu',5:'fri'};
-    const d = map[new Date().getDay()];
-    if (d) filterDay(d);
+async function saveCell(){
+  if(!editing) return;
+  const subject = document.getElementById('iSubject').value.trim();
+  const teacher = document.getElementById('iTeacher').value.trim();
+  const room    = document.getElementById('iRoom').value.trim();
+  if(!subject){ showToast('請輸入科目名稱'); return; }
+  const {pid,day} = editing;
+  const payload = {subject,teacher,room};
+  if(!DEMO[currentClass][pid]) DEMO[currentClass][pid]={};
+  DEMO[currentClass][pid][day] = payload;
+  if(liveData[currentClass]){
+    if(!liveData[currentClass][pid]) liveData[currentClass][pid]={};
+    liveData[currentClass][pid][day]=payload;
+  }
+  await T06_DB.saveCell(currentClass,pid,day,payload);
+  closeModal(); render();
+  showToast(T06_DB.hasDB()?'已儲存至資料庫 ✓':'已儲存（本地）✓');
 }
 
-async function changeClass() {
-    currentClass = document.getElementById('classSelect').value;
-    if (DB_LIVE && !liveData[currentClass]) await dbLoad(currentClass);
-    render();
+async function clearCell(){
+  if(!editing) return;
+  const {pid,day}=editing;
+  if(DEMO[currentClass][pid])      delete DEMO[currentClass][pid][day];
+  if(liveData[currentClass]?.[pid]) delete liveData[currentClass][pid][day];
+  await T06_DB.deleteCell(currentClass,pid,day);
+  closeModal(); render();
+  showToast('已清除');
 }
 
-function openModal(pid, day, label) {
-    editing = { pid, day };
-    const cell = getData()[pid]?.[day];
-    document.getElementById('modalSub').textContent =
-        `${currentClass} · ${label} · ${DAY_NAMES[day]}`;
-    document.getElementById('iSubject').value = cell?.subject || '';
-    document.getElementById('iTeacher').value = cell?.teacher || '';
-    document.getElementById('iRoom').value    = cell?.room    || '';
-    document.getElementById('overlay').classList.add('active');
-    setTimeout(() => document.getElementById('iSubject').focus(), 80);
+/* ══ EXPORT ══ */
+function exportCSV(){
+  const d=getData();
+  let csv=`Class ${currentClass} 時間表\n節次,時間,週一,週二,週三,週四,週五\n`;
+  PERIODS.forEach(p=>{
+    if(p.isBreak){csv+=`,"${p.label} ${p.start}–${p.end}",,,,\n`;return;}
+    let row=`${p.label},${p.start}-${p.end}`;
+    DAYS.forEach(day=>{const c=d[p.id]?.[day];row+=c?`,"${c.subject}/${c.teacher}/${c.room}"`:',';});
+    csv+=row+'\n';
+  });
+  const a=Object.assign(document.createElement('a'),{
+    href:URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'})),
+    download:`Timetable_${currentClass}.csv`,
+  });
+  a.click();
+  showToast('CSV 匯出完成 ✓');
+}
+function exportPDF(){ window.print(); }
+
+/* ══ TOAST ══ */
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2400);
 }
 
-function closeModal() {
-    document.getElementById('overlay').classList.remove('active');
-    editing = null;
-}
-
-async function saveCell() {
-    if (!editing) return;
-    const subject = document.getElementById('iSubject').value.trim();
-    const teacher = document.getElementById('iTeacher').value.trim();
-    const room    = document.getElementById('iRoom').value.trim();
-    if (!subject) { showToast('請輸入科目名稱'); return; }
-    await dbSave(currentClass, editing.pid, editing.day, { subject, teacher, room });
-    closeModal(); render();
-    showToast(DB_LIVE ? '已儲存至資料庫 ✓' : '已儲存（本地）✓');
-}
-
-async function clearCell() {
-    if (!editing) return;
-    await dbSave(currentClass, editing.pid, editing.day, null);
-    closeModal(); render();
-    showToast('已清除');
-}
-
-function exportCSV() {
-    const d = getData();
-    let csv = `Class ${currentClass} 時間表\n節次,時間,週一,週二,週三,週四,週五\n`;
-    PERIODS.forEach(p => {
-        if (p.isBreak) { csv += `,"${p.label} ${p.start}–${p.end}",,,,\n`; return; }
-        let row = `${p.label},${p.start}-${p.end}`;
-        DAYS.forEach(day => {
-            const c = d[p.id]?.[day];
-            row += c ? `,"${c.subject}/${c.teacher}/${c.room}"` : ',';
-        });
-        csv += row + '\n';
-    });
-    const a = Object.assign(document.createElement('a'), {
-        href: URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'})),
-        download: `Timetable_${currentClass}.csv`,
-    });
-    a.click();
-    showToast('CSV 匯出完成 ✓');
-}
-
-function exportPDF() { window.print(); }
-
-function showToast(msg) {
-    const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.classList.add('show');
-    clearTimeout(t._t);
-    t._t = setTimeout(() => t.classList.remove('show'), 2400);
-}
-
-document.getElementById('overlay').addEventListener('click', e => {
-    if (e.target.id === 'overlay') closeModal();
-});
-document.addEventListener('keydown', e => {
-    const ov = document.getElementById('overlay');
-    if (e.key === 'Enter'  && ov.classList.contains('active')) saveCell();
-    if (e.key === 'Escape') closeModal();
+/* ══ EVENTS ══ */
+document.getElementById('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeModal();});
+document.addEventListener('keydown',e=>{
+  const ov=document.getElementById('overlay');
+  if(e.key==='Enter'&&ov.classList.contains('active'))saveCell();
+  if(e.key==='Escape')closeModal();
 });
 
-(async () => {
-    await dbLoad(currentClass);
-    render();
-    autoToday();
+/* ══ INIT ══ */
+(async()=>{
+  T06_DB.updateStatus();
+  if(T06_DB.hasDB()){
+    const d=await T06_DB.getTimetable(currentClass);
+    if(d) liveData[currentClass]=d;
+  }
+  render();
+  autoToday();
 })();
 </script>
 </body>
