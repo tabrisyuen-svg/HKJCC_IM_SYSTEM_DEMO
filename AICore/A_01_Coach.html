@@ -1,48 +1,15 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-theme="dark">
+<html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>AI 提示詞產生器 · 學校版</title>
+<link rel="stylesheet" href="../Theme/theme.css">
+<script src="../Theme/theme.js"></script>
+<!-- ⚠️ DB依賴：../db.js 載入後自動切換真實數據，缺少時降級 DEMO 模式 -->
+<script src="../db.js" onerror="window._dbMissing=true;console.warn('[AI-Tool] db.js 未找到，使用 DEMO 模式')"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-
-/* ══ THEME VARIABLES ══ */
-:root[data-theme="dark"]{
-  --bg:        #1a1a2e;
-  --bg2:       #16213e;
-  --bg3:       #0f3460;
-  --card-bg:   #1e1e3a;
-  --card-hover:#252545;
-  --accent:    #7c6ff7;
-  --accent2:   #9d97f9;
-  --text:      #e0e0ef;
-  --text-dim:  #8888aa;
-  --border:    #2a2a4a;
-  --tag-bg:    #1a2a4a;
-  --input-bg:  #12122a;
-  --shadow:    rgba(0,0,0,.35);
-  --btn-clear-bg: transparent;
-  --o-btn-bg:  #0f3460;
-}
-
-:root[data-theme="light"]{
-  --bg:        #f0f2f8;
-  --bg2:       #ffffff;
-  --bg3:       #e0e4f8;
-  --card-bg:   #ffffff;
-  --card-hover:#f5f6ff;
-  --accent:    #5a4ff0;
-  --accent2:   #7c73f5;
-  --text:      #1a1a2e;
-  --text-dim:  #6666aa;
-  --border:    #d0d4ee;
-  --tag-bg:    #eceeff;
-  --input-bg:  #f8f9ff;
-  --shadow:    rgba(0,0,0,.08);
-  --btn-clear-bg: #f0f2f8;
-  --o-btn-bg:  #e0e4f8;
-}
 
 /* ══ BASE ══ */
 :root{
@@ -94,6 +61,11 @@ body{
   display:flex;align-items:center;gap:5px;
 }
 .hdr-demo::before{content:'●';font-size:8px}
+.hdr-live{
+  font-size:12px;color:#30d158;
+  display:flex;align-items:center;gap:5px;
+}
+.hdr-live::before{content:'●';font-size:8px}
 
 /* Theme toggle */
 #themeToggle{
@@ -221,14 +193,14 @@ body{
   transition:background .2s, border-color .2s;
 }
 .field-label{font-size:13px;font-weight:600;margin-bottom:7px;color:var(--text)}
-.field-label .req{color:#f06;margin-left:3px}
+.field-label .req{color:var(--req,#f06);margin-left:3px}
 
 input[type=text],textarea,select{
   width:100%;
   background:var(--input-bg);
   border:1px solid var(--border);
   border-radius:7px;
-  color:var(--text);font-size:13px;
+  color:var(--text);font-size:16px;
   padding:10px 14px;outline:none;
   transition:border-color .15s, background .2s, color .2s;
   font-family:inherit;
@@ -258,7 +230,7 @@ select option{background:var(--input-bg);color:var(--text)}
 #btnGen:active{transform:scale(.98)}
 #btnClear{
   padding:13px 20px;
-  background:var(--btn-clear-bg);
+  background:var(--btn-clear-bg,transparent);
   color:var(--text-dim);
   font-size:13px;
   border:1px solid var(--border);border-radius:8px;
@@ -290,7 +262,7 @@ select option{background:var(--input-bg);color:var(--text)}
 .o-actions{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
 .o-btn{
   padding:7px 14px;font-size:12px;
-  background:var(--o-btn-bg);color:var(--text);
+  background:var(--o-btn-bg,var(--bg3));color:var(--text);
   border:1px solid var(--border);border-radius:6px;
   cursor:pointer;transition:background .15s;font-family:inherit;
 }
@@ -302,28 +274,37 @@ select option{background:var(--input-bg);color:var(--text)}
 
 /* ══ MOBILE ══ */
 @media(max-width:768px){
+  :root{--sidebar-w:100%}
   #layout{flex-direction:column}
   #sidebar{
     position:relative;top:0;
     width:100%;height:auto;
     overflow-x:auto;overflow-y:hidden;
     display:flex;flex-direction:row;
-    padding:0;border-right:none;border-bottom:1px solid var(--border);
+    padding:0;border-right:none;
+    border-bottom:1px solid var(--border);
+    -webkit-overflow-scrolling:touch;
   }
   .tpl-card{
-    min-width:130px;max-width:160px;
+    min-width:140px;flex-shrink:0;
     border-bottom:none;border-right:1px solid var(--border);
     border-left:none!important;border-top:3px solid transparent;
-    padding:10px;
+    padding:12px 10px;
   }
   .tpl-card.active{border-top-color:var(--accent);background:var(--bg3)}
   .tpl-desc,.tpl-tags{display:none}
-  #mainWrap{padding:14px}
-  #formBox{padding:14px 16px}
+  .tpl-name{font-size:12px}
+  #mainWrap{padding:12px}
+  #formBox{padding:14px 14px;gap:14px}
+  input[type=text],textarea,select{font-size:16px;padding:12px 14px}
+  textarea{min-height:110px}
   .btn-row{flex-direction:column}
-  #btnClear{text-align:center}
+  #btnGen{padding:15px;font-size:15px}
+  #btnClear{padding:13px;text-align:center}
   .cat-btn .cat-label{display:none}
   .cat-btn{padding:7px 10px}
+  #tplHdr{padding:12px 14px}
+  .o-btn{padding:10px 16px;font-size:13px}
 }
 </style>
 </head>
@@ -340,7 +321,7 @@ select option{background:var(--input-bg);color:var(--text)}
       </div>
     </div>
     <div class="hdr-right">
-      <div class="hdr-demo">DEMO 模式</div>
+      <div id="dbBadge" class="hdr-demo">DEMO 模式</div>
       <button id="themeToggle" onclick="toggleTheme()" title="切換主題">🌙</button>
     </div>
   </div>
@@ -422,27 +403,22 @@ const TEMPLATES = [
   {id:'praise',icon:'⭐',cat:'home-school',name:'學生表現嘉許信',desc:'向家長表揚學生的優秀表現或顯著進步',tags:['家校'],
    fields:[{id:'student',label:'學生姓名及班別',type:'text',placeholder:'例：張志明・2D班',required:true},{id:'achievement',label:'表現詳情',type:'textarea',placeholder:'描述學生的優秀表現或進步…',required:true},{id:'tone',label:'語氣',type:'select',options:['正式嚴肅','親切友好','溫和關心'],required:true}],
    prompt:v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封給家長的學生表現嘉許信。\n學生：${v.student}\n表現詳情：${v.achievement}\n\n要求：\n- 具體描述學生的優秀表現或進步\n- 表達老師的讚賞與鼓勵\n- 請家長一同鼓勵孩子繼續努力\n- 溫暖正面的語氣\n- 繁體中文，約 200 字`},
-
   /* 會議記錄 */
   {id:'meeting-minutes',icon:'📁',cat:'meeting',name:'會議記錄草稿',desc:'根據會議要點生成正式會議記錄',tags:['會議'],
    fields:[{id:'title',label:'會議名稱',type:'text',placeholder:'例：2026年度第一次教務會議',required:true},{id:'datetime',label:'日期及時間',type:'text',placeholder:'例：2026年12月10日 下午3時',required:true},{id:'attendees',label:'出席人員',type:'text',placeholder:'例：校長、教務主任、各科組長',required:true},{id:'points',label:'討論要點',type:'textarea',placeholder:'列出主要討論事項及決議…',required:true}],
    prompt:v=>`請根據以下資料，撰寫一份正式的學校會議記錄。\n會議名稱：${v.title}\n日期及時間：${v.datetime}\n出席人員：${v.attendees}\n討論要點：${v.points}\n\n要求：\n- 格式規範，包含：會議名稱、日期時間、出席人員、討論事項、決議事項\n- 語氣正式客觀\n- 繁體中文，條列清晰`},
-
   /* 學生報告 */
   {id:'student-comment',icon:'📊',cat:'student-report',name:'學生評語生成',desc:'根據學生表現生成學期評語',tags:['報告'],
    fields:[{id:'student',label:'學生姓名',type:'text',placeholder:'例：張志明',required:true},{id:'strengths',label:'優點及強項',type:'textarea',placeholder:'描述學生的學業或品德優點…',required:true},{id:'improve',label:'需要改善的地方',type:'textarea',placeholder:'描述需要加強的範疇…',required:true},{id:'tone',label:'語氣',type:'select',options:['正面鼓勵','客觀中立','嚴格要求'],required:true}],
    prompt:v=>`請以班主任身份，用「${v.tone}」語氣，為以下學生撰寫學期評語。\n學生：${v.student}\n優點及強項：${v.strengths}\n需要改善的地方：${v.improve}\n\n要求：\n- 先肯定優點，再提出改善建議\n- 語氣${v.tone}，不批評個人\n- 結尾給予正面期望\n- 繁體中文，約 150 字`},
-
   /* 學校通告 */
   {id:'school-notice',icon:'📢',cat:'notice',name:'學校活動通告',desc:'發出學校活動或安排的正式通告',tags:['通告'],
    fields:[{id:'title',label:'通告標題',type:'text',placeholder:'例：陸運會通告',required:true},{id:'datetime',label:'活動日期及時間',type:'text',placeholder:'例：2026年12月20日 上午8時',required:true},{id:'detail',label:'活動詳情',type:'textarea',placeholder:'描述活動內容、地點、注意事項…',required:true},{id:'action',label:'家長/學生須知',type:'text',placeholder:'例：請學生穿著運動服、自備水樽',required:true}],
    prompt:v=>`請以學校行政人員身份，撰寫一份正式的學校通告。\n標題：${v.title}\n日期及時間：${v.datetime}\n活動詳情：${v.detail}\n家長/學生須知：${v.action}\n\n要求：\n- 格式正式，包含：通告標題、日期、活動詳情、注意事項\n- 語氣清晰，重點突出\n- 繁體中文`},
-
   /* 教學分析 */
   {id:'lesson-reflect',icon:'🔍',cat:'analysis',name:'課堂反思報告',desc:'根據課堂情況生成教學反思',tags:['分析'],
    fields:[{id:'subject',label:'科目及年級',type:'text',placeholder:'例：中文科・小四',required:true},{id:'topic',label:'教學主題',type:'text',placeholder:'例：記敘文寫作技巧',required:true},{id:'good',label:'成效良好的地方',type:'textarea',placeholder:'描述課堂上效果好的環節…',required:true},{id:'improve',label:'需要改善的地方',type:'textarea',placeholder:'描述需要改進的環節…',required:true}],
    prompt:v=>`請以老師身份，根據以下資料撰寫一份課堂教學反思報告。\n科目及年級：${v.subject}\n教學主題：${v.topic}\n成效良好的地方：${v.good}\n需要改善的地方：${v.improve}\n\n要求：\n- 客觀分析教學成效\n- 提出具體改善建議\n- 結構清晰（成效分析 → 改善方向 → 跟進計劃）\n- 繁體中文，約 250 字`},
-
   /* 其他文書 */
   {id:'other-letter',icon:'🔥',cat:'other',name:'一般公函草稿',desc:'生成學校對外的一般公函',tags:['文書'],
    fields:[{id:'recipient',label:'收件人/機構',type:'text',placeholder:'例：香港教育局',required:true},{id:'subject',label:'事由',type:'text',placeholder:'例：申請教學資助',required:true},{id:'content',label:'信件內容要點',type:'textarea',placeholder:'描述信件的主要內容及訴求…',required:true},{id:'tone',label:'語氣',type:'select',options:['正式嚴肅','親切友好'],required:true}],
@@ -453,21 +429,16 @@ const TEMPLATES = [
 let curTpl = null;
 let curCat = 'home-school';
 
-/* ══ THEME ══ */
-function toggleTheme(){
-  const html = document.documentElement;
-  const isDark = html.getAttribute('data-theme') === 'dark';
-  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
-  document.getElementById('themeToggle').textContent = isDark ? '🌙' : '☀️';
-  localStorage.setItem('theme', isDark ? 'light' : 'dark');
-}
-
-function loadTheme(){
-  const saved = localStorage.getItem('theme');
-  const prefer = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  const theme = saved || prefer;
-  document.documentElement.setAttribute('data-theme', theme);
-  document.getElementById('themeToggle').textContent = theme === 'dark' ? '🌙' : '☀️';
+/* ══ DB CHECK ══ */
+function checkDb(){
+  const badge = document.getElementById('dbBadge');
+  if(!window._dbMissing && typeof DB !== 'undefined'){
+    badge.className = 'hdr-live';
+    badge.textContent = 'LIVE';
+  } else {
+    badge.className = 'hdr-demo';
+    badge.textContent = 'DEMO 模式';
+  }
 }
 
 /* ══ HEADER HEIGHT ══ */
@@ -550,7 +521,7 @@ function generate(){
   curTpl.fields.forEach(f=>{
     const el=document.getElementById('f_'+f.id);if(!el)return;
     const v=el.value.trim();
-    if(f.required&&!v){el.style.borderColor='#f06';el.classList.remove('err-shake');void el.offsetWidth;el.classList.add('err-shake');valid=false;}
+    if(f.required&&!v){el.style.borderColor='var(--req,#f06)';el.classList.remove('err-shake');void el.offsetWidth;el.classList.add('err-shake');valid=false;}
     else{el.style.borderColor='';}
     vals[f.id]=v||el.value;
   });
@@ -585,7 +556,7 @@ function clearForm(){
 
 /* ══ INIT ══ */
 function init(){
-  loadTheme();
+  checkDb();
   renderSidebar();
   updateHdrHeight();
   requestAnimationFrame(updateHdrHeight);
