@@ -1,853 +1,671 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI 提示詞產生器 · 學校版</title>
-<link rel="stylesheet" href="../Theme/theme.css">
-<script src="../Theme/theme.js"></script>
-<script src="../db.js"></script>
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-html,body{overflow-x:hidden;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --hdr-h:95px;
+  --sidebar-w:210px;
+  --bg:#1a1a2e;
+  --bg2:#16213e;
+  --bg3:#0f3460;
+  --card-bg:#1e1e3a;
+  --card-hover:#252545;
+  --accent:#7c6ff7;
+  --accent2:#9d97f9;
+  --text:#e0e0ef;
+  --text-dim:#8888aa;
+  --border:#2a2a4a;
+  --tag-bg:#1a2a4a;
+  --input-bg:#12122a;
+  --radius:10px;
+}
+
+html{
+  scroll-padding-top:calc(var(--hdr-h) + 8px);
+  scroll-behavior:smooth;
+}
+
 body{
-  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang HK','Noto Sans HK',sans-serif;
-  background:var(--dark);color:var(--text);min-height:100vh;
-  font-size:15px;line-height:1.65;padding-bottom:48px;
-}
-button,input,select,textarea{font-family:inherit;font-size:inherit;}
-
-/* ── Sticky Header ── */
-.sticky-hdr{position:sticky;top:0;z-index:30;}
-
-/* ── DB Warn ── */
-#dbWarn{
-  display:none;padding:5px 14px;font-size:12px;
-  background:rgba(239,68,68,.08);border-bottom:1px solid rgba(239,68,68,.2);color:#fca5a5;
+  font-family:'Noto Sans TC',Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
 }
 
-/* ── Topbar ── */
-.topbar{
-  background:var(--card);border-bottom:1px solid var(--border);
-  padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;
-}
-.tb-l{display:flex;align-items:center;gap:10px;}
-.tb-title{font-size:15px;font-weight:700;}
-.tb-path{font-size:11px;color:var(--muted);margin-bottom:1px;}
-.tb-r{display:flex;align-items:center;gap:7px;flex-shrink:0;}
-#dmoBadge{
-  display:none;background:#f59e0b;color:#000;font-size:11px;font-weight:700;
-  padding:2px 8px;border-radius:4px;flex-shrink:0;
-}
-.conn-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
-#connTxt{font-size:12px;color:var(--muted);white-space:nowrap;}
-
-/* ── Category Toolbar (full-width edge-to-edge) ── */
-.cat-toolbar{
-  background:var(--card);border-bottom:1px solid var(--border);
-  padding:7px 14px;display:flex;align-items:center;overflow-x:auto;
-  -webkit-overflow-scrolling:touch;scrollbar-width:none;gap:5px;
-}
-.cat-toolbar::-webkit-scrollbar{display:none;}
-.cat-btn{
-  padding:6px 13px;border-radius:20px;border:1px solid var(--border);
-  background:var(--card2);font-size:13px;font-weight:500;cursor:pointer;
-  color:var(--muted);white-space:nowrap;transition:all .15s;flex-shrink:0;
-}
-.cat-btn.on{
-  background:var(--ind-d,#6366f1);color:#fff;
-  border-color:var(--ind-d,#6366f1);font-weight:700;
-}
-.cat-btn:hover:not(.on){background:rgba(255,255,255,.05);color:var(--text);}
-
-/* ── Page Layout ── */
-.wrap{display:grid;grid-template-columns:272px 1fr;align-items:start;}
-@media(max-width:768px){.wrap{grid-template-columns:1fr;}}
-
-/* ── Sidebar ── */
-.sidebar{
-  position:sticky;top:var(--hdr-h,110px);
-  height:calc(100vh - var(--hdr-h,110px));
-  overflow:hidden;border-right:1px solid var(--border);
-}
-@media(max-width:768px){
-  .sidebar{
-    position:static;border-right:none;
-    border-bottom:1px solid var(--border);height:auto;
-  }
-}
-.tpl-list{
-  display:flex;flex-direction:column;
-  height:100%;overflow-y:auto;
-}
-@media(max-width:768px){
-  .tpl-list{
-    display:grid;grid-template-columns:1fr 1fr;
-    max-height:260px;overflow-y:auto;
-    background:var(--border);gap:1px;
-  }
-}
-@media(max-width:420px){
-  .tpl-list{grid-template-columns:1fr;}
-}
-.tpl-list::-webkit-scrollbar{width:3px;}
-.tpl-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
-
-/* ── Template Card ── */
-.tc{
-  background:var(--card);padding:11px 14px;cursor:pointer;
-  display:flex;align-items:flex-start;gap:9px;
-  border-left:3px solid transparent;transition:background .12s;
+/* ── HEADER ── */
+#stickyHdr{
+  position:sticky;top:0;z-index:200;
+  background:var(--bg2);
   border-bottom:1px solid var(--border);
+  padding:10px 20px;
 }
-.tc:hover{background:var(--card2);}
-.tc.on{background:var(--card2);border-left-color:var(--ind-d,#6366f1);}
-@media(max-width:768px){
-  .tc{border-bottom:none;border-left:none;border-bottom:3px solid transparent;}
-  .tc.on{border-bottom-color:var(--ind-d,#6366f1);}
+.hdr-inner{display:flex;align-items:center;justify-content:space-between}
+.hdr-logo{display:flex;align-items:center;gap:10px}
+.hdr-logo-icon{
+  width:36px;height:36px;
+  background:var(--accent);
+  border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;
 }
-.tc-ic{font-size:18px;flex-shrink:0;margin-top:1px;}
-.tc-info{min-width:0;}
-.tc-nm{font-size:13px;font-weight:600;color:var(--text);margin-bottom:1px;}
-.tc-ds{font-size:11px;color:var(--muted);line-height:1.35;}
-.tg{
-  display:inline-block;font-size:10px;padding:1px 7px;
-  border-radius:4px;margin-top:4px;font-weight:600;border:1px solid;
+.hdr-titles{display:flex;flex-direction:column}
+.hdr-breadcrumb{font-size:11px;color:var(--text-dim);margin-bottom:1px}
+.hdr-main-title{font-size:15px;font-weight:700}
+.hdr-demo{
+  font-size:12px;color:#ff9500;
+  display:flex;align-items:center;gap:5px;
 }
-.tg-家校{background:rgba(29,78,216,.18);color:#93c5fd;border-color:rgba(29,78,216,.3);}
-.tg-記錄{background:rgba(5,150,105,.18);color:#6ee7b7;border-color:rgba(5,150,105,.3);}
-.tg-報告{background:rgba(124,58,237,.18);color:#c4b5fd;border-color:rgba(124,58,237,.3);}
-.tg-通告{background:rgba(217,119,6,.18);color:#fde68a;border-color:rgba(217,119,6,.3);}
-.tg-分析{background:rgba(6,182,212,.18);color:#67e8f9;border-color:rgba(6,182,212,.3);}
-.tg-文書{background:rgba(190,18,60,.18);color:#fda4af;border-color:rgba(190,18,60,.3);}
+.hdr-demo::before{content:'●';font-size:8px}
 
-/* ── Main Area ── */
-.main-area{padding:14px;min-width:0;}
-@media(max-width:768px){.main-area{padding:12px;}}
+/* ── LAYOUT ── */
+#layout{display:flex;min-height:calc(100vh - var(--hdr-h))}
 
-/* ── Welcome ── */
-.welcome{
-  background:var(--card);border:1px solid var(--border);border-radius:10px;
-  padding:52px 24px;text-align:center;
+/* ── SIDEBAR ── */
+#sidebar{
+  width:var(--sidebar-w);
+  min-width:var(--sidebar-w);
+  background:var(--bg2);
+  border-right:1px solid var(--border);
+  overflow-y:auto;
+  position:sticky;
+  top:var(--hdr-h);
+  height:calc(100vh - var(--hdr-h));
+  padding:8px 0;
 }
-.wi{font-size:42px;margin-bottom:12px;}
-.wt{font-size:19px;font-weight:700;margin-bottom:8px;}
-.ws{font-size:14px;color:var(--muted);line-height:1.75;max-width:400px;margin:0 auto;}
-.w-tips{margin-top:22px;display:flex;flex-wrap:wrap;justify-content:center;gap:7px;}
-.w-tip{
-  font-size:13px;background:var(--card2);color:var(--muted);
-  padding:5px 13px;border-radius:20px;border:1px solid var(--border);
+.tpl-card{
+  padding:12px 14px;
+  cursor:pointer;
+  border-bottom:1px solid var(--border);
+  transition:background .15s;
+  border-left:3px solid transparent;
+}
+.tpl-card:hover{background:var(--card-hover)}
+.tpl-card.active{background:var(--bg3);border-left-color:var(--accent)}
+.tpl-card-top{display:flex;align-items:flex-start;gap:8px;margin-bottom:5px}
+.tpl-icon{font-size:18px;line-height:1.2;min-width:22px}
+.tpl-name{font-size:13px;font-weight:600;line-height:1.3}
+.tpl-desc{
+  font-size:11px;color:var(--text-dim);
+  line-height:1.4;margin-bottom:7px;
+  padding-left:30px;
+}
+.tpl-tags{display:flex;gap:5px;padding-left:30px;flex-wrap:wrap}
+.tag{
+  font-size:10px;padding:2px 7px;
+  background:var(--tag-bg);color:var(--accent2);
+  border-radius:4px;border:1px solid var(--accent);
 }
 
-/* ── Form Box ── */
-.fbox{
-  background:var(--card);border:1px solid var(--border);border-radius:10px;
-  overflow:hidden;margin-bottom:12px;
+/* ── MAIN ── */
+#mainWrap{flex:1;padding:20px;overflow-y:auto}
+#mainArea,#welcome,#obox{
+  scroll-margin-top:calc(var(--hdr-h) + 8px);
+  max-width:900px;margin:0 auto;
 }
-.fhd{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:11px;}
-.fhd-ic{font-size:26px;flex-shrink:0;margin-top:1px;}
-.fhd-nm{font-size:16px;font-weight:700;margin-bottom:2px;}
-.fhd-ds{font-size:13px;color:var(--muted);}
-.fbody{padding:16px;display:flex;flex-direction:column;gap:14px;}
-.fg{display:flex;flex-direction:column;gap:5px;}
-.fl{font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:5px;}
-.fl-r{color:#ef4444;font-size:11px;}
-.fl-o{color:var(--muted);font-weight:400;font-size:11px;}
-.fi,.fs,.fta{
-  border:1px solid var(--border);border-radius:7px;
-  padding:9px 12px;font-size:14px;color:var(--text);
-  background:var(--card2);outline:none;width:100%;
+
+/* Welcome */
+#welcome{
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  min-height:60vh;text-align:center;
+  color:var(--text-dim);gap:12px;
+}
+#welcome .w-icon{font-size:52px}
+#welcome h2{font-size:20px;color:var(--text)}
+#welcome p{font-size:14px;max-width:360px;line-height:1.6}
+
+/* Template header */
+#tplHdr{
+  display:flex;align-items:center;gap:14px;
+  padding:16px 22px;
+  background:var(--card-bg);
+  border:1px solid var(--border);
+  border-bottom:none;
+  border-radius:var(--radius) var(--radius) 0 0;
+}
+#tplHdrIcon{font-size:28px}
+.tplHdr-texts h2{font-size:16px;font-weight:700;margin-bottom:3px}
+.tplHdr-texts p{font-size:12px;color:var(--text-dim)}
+#tplHdrTags{display:flex;gap:5px;margin-top:6px}
+
+/* Form */
+#formBox{
+  background:var(--card-bg);
+  border:1px solid var(--border);
+  border-radius:0 0 var(--radius) var(--radius);
+  padding:22px 24px;
+  display:flex;flex-direction:column;gap:18px;
+}
+.field-label{
+  font-size:13px;font-weight:600;
+  margin-bottom:7px;
+}
+.field-label .req{color:#f06;margin-left:3px}
+
+input[type=text],textarea,select{
+  width:100%;
+  background:var(--input-bg);
+  border:1px solid var(--border);
+  border-radius:7px;
+  color:var(--text);
+  font-size:13px;
+  padding:10px 14px;
+  outline:none;
   transition:border-color .15s;
+  font-family:inherit;
 }
-.fi:focus,.fs:focus,.fta:focus{border-color:var(--ind,#6366f1);}
-.fi::placeholder,.fta::placeholder{color:var(--muted);opacity:.6;}
-.fta{resize:vertical;min-height:90px;line-height:1.65;}
-.fs{
-  cursor:pointer;-webkit-appearance:none;appearance:none;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%2394a3b8' d='M5 7L0 2h10z'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right 11px center;padding-right:28px;
+input[type=text]:focus,textarea:focus,select:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:95px;line-height:1.6}
+select{
+  appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238888aa' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 13px center;
+  padding-right:36px;
 }
-.fs option{background:var(--card);}
-.fi.err,.fta.err{border-color:#ef4444!important;background:rgba(239,68,68,.06)!important;}
-.fft{padding:12px 16px;border-top:1px solid var(--border);display:flex;align-items:center;gap:9px;}
-.gen-btn{
-  flex:1;padding:11px 16px;background:var(--ind-d,#6366f1);color:#fff;
-  border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;
-  transition:all .15s;display:flex;align-items:center;justify-content:center;gap:7px;
-}
-.gen-btn:hover:not(:disabled){opacity:.87;box-shadow:0 2px 12px rgba(99,102,241,.35);}
-.gen-btn:active:not(:disabled){transform:translateY(1px);}
-.gen-btn:disabled{opacity:.4;cursor:not-allowed;}
-.rst-btn{
-  padding:11px 14px;border:1px solid var(--border);border-radius:8px;
-  font-size:13px;font-weight:500;color:var(--muted);background:var(--card2);cursor:pointer;transition:all .15s;
-}
-.rst-btn:hover{border-color:var(--ind,#6366f1);color:var(--text);}
+select option{background:var(--bg2)}
+::placeholder{color:var(--text-dim);opacity:.65}
 
-/* ── Output Box ── */
-.obox{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
-
-/* thinking */
-.thinking-wrap{padding:36px 20px;text-align:center;}
-.th-ic{
-  width:54px;height:54px;border-radius:50%;background:var(--card2);border:1px solid var(--border);
-  display:flex;align-items:center;justify-content:center;font-size:24px;
-  margin:0 auto 14px;animation:pulse 2s ease infinite;
-}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(99,102,241,.2);}50%{box-shadow:0 0 0 12px rgba(99,102,241,0);}}
-.th-lbl{font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:2px;margin-bottom:5px;}
-.dot{width:5px;height:5px;border-radius:50%;background:var(--text);display:inline-block;margin:0 1px;animation:dblink 1.4s ease infinite;}
-.dot:nth-child(2){animation-delay:.2s;}
-.dot:nth-child(3){animation-delay:.4s;}
-@keyframes dblink{0%,80%,100%{opacity:.2;transform:scale(.8);}40%{opacity:1;transform:scale(1);}}
-.th-sub{font-size:13px;color:var(--muted);margin-bottom:20px;}
-.th-steps{max-width:290px;margin:0 auto;display:flex;flex-direction:column;gap:7px;}
-.th-step{
-  display:flex;align-items:center;gap:9px;padding:9px 13px;
-  background:var(--card2);border:1px solid var(--border);border-radius:8px;
-  font-size:13px;color:var(--muted);opacity:0;transition:opacity .4s;
-}
-.th-step.show{opacity:1;}
-.sdot{width:7px;height:7px;border-radius:50%;background:var(--border);flex-shrink:0;transition:background .3s;}
-.th-step.show .sdot{background:#22c55e;}
-
-/* error */
-.err-hd{
-  padding:13px 16px;border-bottom:1px solid rgba(239,68,68,.2);
-  background:rgba(239,68,68,.07);display:flex;align-items:center;gap:11px;
-}
-.err-hd-t{font-size:14px;font-weight:700;color:#fca5a5;}
-.err-hd-c{font-size:11px;color:#f87171;font-family:ui-monospace,monospace;margin-top:2px;}
-.err-body{padding:14px 16px;}
-.err-desc{font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.7;}
-.err-reasons{display:flex;flex-direction:column;gap:7px;margin-bottom:14px;}
-.err-r{
-  display:flex;align-items:flex-start;gap:9px;font-size:12px;color:var(--muted);
-  padding:9px 12px;background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.15);
-  border-radius:8px;line-height:1.6;
-}
-.err-rn{font-family:ui-monospace,monospace;font-size:10px;color:#f87171;flex-shrink:0;margin-top:2px;}
-.err-acts{display:flex;gap:9px;}
-.retry-btn{
-  flex:1;padding:10px 14px;background:var(--ind-d,#6366f1);color:#fff;border:none;
-  border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;
+/* Buttons */
+.btn-row{display:flex;gap:10px;margin-top:4px}
+#btnGen{
+  flex:1;padding:13px;
+  background:var(--accent);
+  color:#fff;font-size:14px;font-weight:700;
+  border:none;border-radius:8px;cursor:pointer;
   display:flex;align-items:center;justify-content:center;gap:7px;
+  transition:background .15s,transform .1s;
 }
-.retry-btn:hover{opacity:.87;}
-.dis-btn{
-  padding:10px 14px;border:1px solid var(--border);border-radius:8px;
-  font-size:13px;font-weight:500;color:var(--muted);background:var(--card2);cursor:pointer;transition:all .15s;
+#btnGen:hover{background:var(--accent2)}
+#btnGen:active{transform:scale(.98)}
+#btnClear{
+  padding:13px 20px;
+  background:transparent;color:var(--text-dim);
+  font-size:13px;
+  border:1px solid var(--border);border-radius:8px;
+  cursor:pointer;transition:border-color .15s,color .15s;
+  font-family:inherit;
 }
-.dis-btn:hover{border-color:var(--ind,#6366f1);}
+#btnClear:hover{border-color:var(--accent);color:var(--text)}
 
-/* result */
-.res-hd{
-  padding:11px 15px;border-bottom:1px solid var(--border);
-  display:flex;align-items:center;justify-content:space-between;
+/* Output */
+#obox{
+  margin-top:18px;
+  background:var(--card-bg);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:20px 22px;
+  display:none;
 }
-.res-hd-l{display:flex;align-items:center;gap:8px;}
-.rh-dot{width:9px;height:9px;border-radius:50%;background:#22c55e;animation:gblink 2s ease infinite;}
-@keyframes gblink{0%,100%{opacity:1;}50%{opacity:.35;}}
-.rh-lbl{font-size:13px;font-weight:600;}
-.copy-btn{
-  font-size:12px;padding:5px 13px;border:1px solid var(--border);
-  border-radius:7px;background:var(--card2);color:var(--text);
-  cursor:pointer;font-weight:500;transition:all .15s;display:flex;align-items:center;gap:5px;
+#obox h3{
+  font-size:13px;font-weight:700;
+  color:var(--accent2);
+  margin-bottom:12px;
+  display:flex;align-items:center;gap:6px;
 }
-.copy-btn:hover{border-color:var(--ind,#6366f1);}
-.copy-btn.ok{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.3);color:#86efac;}
-.copy-btn.inv{visibility:hidden;}
-.res-body{
-  padding:16px;font-size:14px;line-height:1.9;color:var(--text);
-  background:var(--card2);white-space:pre-wrap;word-break:break-word;min-height:140px;
-  font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,monospace;
+#oContent{
+  font-size:13px;line-height:1.8;
+  white-space:pre-wrap;word-break:break-word;
+  color:var(--text);
 }
-.cur{display:inline-block;width:2px;height:15px;background:var(--ind,#6366f1);vertical-align:middle;margin-left:1px;animation:cblink .7s ease infinite;}
-@keyframes cblink{0%,100%{opacity:1;}50%{opacity:0;}}
-.res-ft{padding:8px 15px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
-.res-ft span{font-size:12px;color:var(--muted);}
+.o-actions{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.o-btn{
+  padding:7px 14px;font-size:12px;
+  background:var(--bg3);color:var(--text);
+  border:1px solid var(--border);border-radius:6px;
+  cursor:pointer;transition:background .15s;
+  font-family:inherit;
+}
+.o-btn:hover{background:var(--card-hover)}
 
-.hidden{display:none!important;}
-::-webkit-scrollbar{width:4px;height:4px;}
-::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+/* Error shake */
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.err-shake{animation:shake .25s ease}
+
+/* ── MOBILE ── */
+@media(max-width:768px){
+  #layout{flex-direction:column}
+  #sidebar{
+    position:relative;top:0;
+    width:100%;height:auto;
+    overflow-x:auto;overflow-y:hidden;
+    display:flex;flex-direction:row;
+    padding:0;border-right:none;
+    border-bottom:1px solid var(--border);
+  }
+  .tpl-card{
+    min-width:130px;max-width:160px;
+    border-bottom:none;border-right:1px solid var(--border);
+    border-left:none!important;border-top:3px solid transparent;
+    padding:10px;
+  }
+  .tpl-card.active{border-top-color:var(--accent);background:var(--bg3)}
+  .tpl-desc,.tpl-tags{display:none}
+  #mainWrap{padding:14px}
+  #formBox{padding:14px 16px}
+  .btn-row{flex-direction:column}
+  #btnClear{text-align:center}
+}
 </style>
 </head>
 <body>
 
-<!-- ══ Sticky Header ══ -->
-<div class="sticky-hdr" id="stickyHdr">
-  <div id="dbWarn">⚠️ 此頁面必須搭配 db.js 使用，缺少該檔案將無法讀取或寫入任何資料。目前以 DEMO 模式運行。</div>
-  <div class="topbar">
-    <div class="tb-l">
-      <span style="font-size:21px;">🤖</span>
-      <div>
-        <p class="tb-path">TeachingResources / AI 提示詞工具</p>
-        <h1 class="tb-title">AI 提示詞產生器 · 學校版</h1>
+<!-- ══ HEADER ══ -->
+<header id="stickyHdr">
+  <div class="hdr-inner">
+    <div class="hdr-logo">
+      <div class="hdr-logo-icon">🏫</div>
+      <div class="hdr-titles">
+        <div class="hdr-breadcrumb">TeachingResources / AI 提示調工具</div>
+        <div class="hdr-main-title">AI 提示詞產生器 · 學校版</div>
       </div>
     </div>
-    <div class="tb-r">
-      <span id="dmoBadge">DEMO</span>
-      <span class="conn-dot" id="connDot" style="background:#f59e0b;"></span>
-      <span id="connTxt">連接中…</span>
-    </div>
+    <div class="hdr-demo">DEMO 模式</div>
   </div>
-  <div class="cat-toolbar" id="catToolbar"></div>
-</div>
+</header>
 
-<div class="wrap">
-  <!-- Sidebar -->
-  <aside class="sidebar">
-    <div class="tpl-list" id="tplList"></div>
-  </aside>
+<!-- ══ LAYOUT ══ -->
+<div id="layout">
 
-  <!-- Main -->
-  <main class="main-area">
-    <div class="welcome" id="welcome">
-      <div class="wi">🏫</div>
-      <div class="wt">選擇一個學校範本開始</div>
-      <div class="ws">從左側選擇你需要的文書範本，填入相關資料，即可生成一條完整、專業的 AI 提示詞，直接貼至任何 AI 工具使用。</div>
-      <div class="w-tips">
-        <span class="w-tip">📧 家校通訊</span>
-        <span class="w-tip">📋 會議記錄</span>
-        <span class="w-tip">📊 學生報告</span>
-        <span class="w-tip">📢 學校通告</span>
-        <span class="w-tip">🔍 教學分析</span>
-        <span class="w-tip">✍️ 其他文書</span>
+  <!-- SIDEBAR -->
+  <nav id="sidebar"></nav>
+
+  <!-- MAIN -->
+  <main id="mainWrap">
+
+    <!-- Welcome -->
+    <div id="welcome">
+      <div class="w-icon">✨</div>
+      <h2>選擇左方範本開始</h2>
+      <p>選擇一個範本，填寫相關資料，即可生成專業的 AI 提示詞</p>
+    </div>
+
+    <!-- Template area -->
+    <div id="mainArea" style="display:none">
+      <div id="tplHdr">
+        <div id="tplHdrIcon"></div>
+        <div class="tplHdr-texts">
+          <h2 id="tplHdrTitle"></h2>
+          <p  id="tplHdrDesc"></p>
+          <div id="tplHdrTags"></div>
+        </div>
+      </div>
+      <div id="formBox"></div>
+
+      <!-- Output -->
+      <div id="obox">
+        <h3>✦ 生成的提示詞</h3>
+        <div id="oContent"></div>
+        <div class="o-actions">
+          <button class="o-btn" onclick="copyOut()">📋 複製</button>
+          <button class="o-btn" onclick="closeOut()">✕ 關閉</button>
+        </div>
       </div>
     </div>
 
-    <div id="mainArea" class="hidden">
-      <div class="fbox">
-        <div class="fhd">
-          <div class="fhd-ic" id="fhdIc">📨</div>
-          <div>
-            <div class="fhd-nm" id="fhdNm">範本名稱</div>
-            <div class="fhd-ds" id="fhdDs">描述</div>
-            <span class="tg" id="fhdTg" style="margin-top:6px;display:inline-block;"></span>
-          </div>
-        </div>
-        <div class="fbody" id="fbody"></div>
-        <div class="fft">
-          <button class="gen-btn" id="genBtn" onclick="generate()">
-            <span>✨</span><span>產生提示詞</span>
-          </button>
-          <button class="rst-btn" onclick="resetForm()">清除</button>
-        </div>
-      </div>
-
-      <div class="obox hidden" id="obox">
-        <!-- Thinking -->
-        <div id="stThinking" class="hidden">
-          <div class="thinking-wrap">
-            <div class="th-ic">🧠</div>
-            <div class="th-lbl">Thinking<span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
-            <div class="th-sub">正在分析你的需求，請稍候…</div>
-            <div class="th-steps">
-              <div class="th-step" id="sp1"><span class="sdot"></span><span>分析輸入結構與語意…</span></div>
-              <div class="th-step" id="sp2"><span class="sdot"></span><span>匹配最佳提示詞框架…</span></div>
-              <div class="th-step" id="sp3"><span class="sdot"></span><span>套用六大提示詞原則…</span></div>
-              <div class="th-step" id="sp4"><span class="sdot"></span><span>優化輸出格式與細節…</span></div>
-            </div>
-          </div>
-        </div>
-        <!-- Error -->
-        <div id="stError" class="hidden">
-          <div class="err-hd">
-            <span style="font-size:18px;">⚠️</span>
-            <div>
-              <div class="err-hd-t">Request Processing Failed</div>
-              <div class="err-hd-c" id="errCode">ERR_0000 / MATCH_CONFLICT</div>
-            </div>
-          </div>
-          <div class="err-body">
-            <div class="err-desc">系統偵測到處理請求時發生節點衝突，本次請求已被安全中止。技術詳情如下：</div>
-            <div class="err-reasons" id="errReasons"></div>
-            <div class="err-acts">
-              <button class="retry-btn" onclick="generate()">↺ 重試</button>
-              <button class="dis-btn" onclick="dismissErr()">返回編輯</button>
-            </div>
-          </div>
-        </div>
-        <!-- Result -->
-        <div id="stResult" class="hidden">
-          <div class="res-hd">
-            <div class="res-hd-l">
-              <div class="rh-dot"></div>
-              <span class="rh-lbl">提示詞已生成</span>
-            </div>
-            <button class="copy-btn inv" id="copyBtn" onclick="doCopy()">
-              <span>📋</span><span>複製</span>
-            </button>
-          </div>
-          <div class="res-body" id="resBody"></div>
-          <div class="res-ft">
-            <span id="resWc"></span>
-            <span>可直接貼至任何 AI 工具使用</span>
-          </div>
-        </div>
-      </div>
-    </div>
   </main>
 </div>
 
 <script>
-/* ══ CATEGORIES ══ */
-const CATS = [
-  {id:'home',  ic:'📧', nm:'家校通訊'},
-  {id:'meet',  ic:'📋', nm:'會議記錄'},
-  {id:'report',ic:'📊', nm:'學生報告'},
-  {id:'notice',ic:'📢', nm:'學校通告'},
-  {id:'teach', ic:'🔍', nm:'教學分析'},
-  {id:'other', ic:'✍️', nm:'其他文書'},
-];
+/* ══════════════════════════════════════════
+   DATA
+══════════════════════════════════════════ */
+const TEMPLATES = [
+  {
+    id:'general', icon:'📋',
+    name:'家長一般聯絡信',
+    desc:'通知學生在校學習、生活或行為情況',
+    tags:['家校'],
+    fields:[
+      {id:'student', label:'學生姓名及班別', type:'text',
+       placeholder:'例：張志明・2D班', required:true},
+      {id:'content', label:'通知內容', type:'textarea',
+       placeholder:'描述需要通知家長的事項…', required:true},
+      {id:'tone',    label:'語氣', type:'select',
+       options:['正式嚴肅','親切友好','溫和關心'], required:true}
+    ],
+    prompt: v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封給家長的一般聯絡信。
+學生：${v.student}
+通知內容：${v.content}
 
-/* ══ TEMPLATES ══ */
-const T = [
-  /* ── 家校通訊 ── */
-  {id:'h1',cat:'home',ic:'📩',nm:'家長一般聯絡信',ds:'通知學生在校學習、生活或行為情況',tg:'家校',
-   flds:[
-    {id:'student',lb:'學生姓名及班別',tp:'text',ph:'例：陳大文 · 3A班',req:1},
-    {id:'topic',lb:'聯絡主題',tp:'text',ph:'例：課堂表現、學習態度、社交情況',req:1},
-    {id:'details',lb:'具體情況說明',tp:'textarea',ph:'描述學生的具體表現或需告知家長的事項…',req:1},
-    {id:'action',lb:'建議家長跟進行動',tp:'text',ph:'例：在家多作溫習、與孩子討論課堂態度',req:0},
-    {id:'tone',lb:'語氣',tp:'select',opts:['正式有禮','親切友好','需要緊急跟進'],req:1},
-   ],
-   gen(f){return`你是一位富有愛心且專業的班主任，擅長與家長保持良好溝通，能以清晰、有禮的方式撰寫家長聯絡信。\n\n請幫我撰寫一封給【${f.student}】家長的聯絡電郵：\n\n━━━ 聯絡資料 ━━━\n學生姓名及班別：${f.student}\n聯絡主題：${f.topic}\n具體情況：${f.details}${f.action?'\n建議家長跟進：'+f.action:''}\n語氣要求：${f.tone}\n\n━━━ 格式及限制 ━━━\n• 電郵結構完整：稱謂、開場、正文、結語及教師署名\n• 語氣保持【${f.tone}】，專業有禮，以學生最佳利益為出發點\n• 避免使用可能令家長感到指責的措辭，採用建設性表達方式\n• 字數控制在 150–250 字以內\n• 教師姓名、學校名稱等不確定資料以 [請填寫] 標示，絕對不可憑空捏造\n• 最後單獨列出一個主旨行建議`}
+要求：
+- 開頭有適當稱謂
+- 內容清晰具體
+- 結尾表達家校合作意願
+- 繁體中文，約 200 字`
   },
-  {id:'h2',cat:'home',ic:'📚',nm:'功課未完成通知',ds:'提醒家長學生欠交或未能按時完成功課',tg:'家校',
-   flds:[
-    {id:'student',lb:'學生姓名及班別',tp:'text',ph:'例：李小明 · 4B班',req:1},
-    {id:'subject',lb:'科目',tp:'text',ph:'例：中文科、數學科、英文科',req:1},
-    {id:'homework',lb:'欠交功課詳情',tp:'textarea',ph:'描述欠交的功課名稱、次數及日期…',req:1},
-    {id:'deadline',lb:'補交截止日期',tp:'text',ph:'例：本週五、下星期一',req:1},
-    {id:'impact',lb:'對學習的影響',tp:'text',ph:'例：影響學期成績、落後同班進度',req:0},
-   ],
-   gen(f){return`你是一位負責任的科任教師，擅長以不帶批判、鼓勵改善的方式聯絡家長，共同協助學生建立良好學習習慣。\n\n請幫我撰寫一封通知【${f.student}】家長有關功課未完成情況的電郵：\n\n━━━ 通知資料 ━━━\n學生姓名及班別：${f.student}\n科目：${f.subject}\n欠交功課詳情：${f.homework}\n補交截止日期：${f.deadline}${f.impact?'\n對學習的影響：'+f.impact:''}\n\n━━━ 格式及限制 ━━━\n• 語氣有禮、關切，以支持學生學習為主調，避免過度批評\n• 清楚說明欠交情況及補交截止日期\n• 鼓勵家長與孩子一同建立功課習慣\n• 字數控制在 150–200 字\n• 包含主旨行建議\n• 教師姓名、學校名稱以 [請填寫] 標示，不可捏造`}
-  },
-  {id:'h3',cat:'home',ic:'🗓️',nm:'出席率關注信',ds:'通知家長學生出席率偏低需要正視',tg:'家校',
-   flds:[
-    {id:'student',lb:'學生姓名及班別',tp:'text',ph:'例：黃美心 · 5C班',req:1},
-    {id:'attendance',lb:'出席率及缺席資料',tp:'textarea',ph:'例：本學期出席率為72%，共缺席12天…',req:1},
-    {id:'threshold',lb:'學校要求出席率',tp:'text',ph:'例：不低於80%',req:1},
-    {id:'concern',lb:'關注原因',tp:'text',ph:'例：影響學業進度、或有轉介社工跟進需要',req:1},
-    {id:'action',lb:'建議行動',tp:'text',ph:'例：請家長致電說明原因、安排約見',req:0},
-   ],
-   gen(f){return`你是一位關心學生的班主任，明白出席率對學生學習的重要性，同時了解家庭背景各有不同，能以同理心撰寫關注信。\n\n請幫我撰寫一封給【${f.student}】家長的出席率關注信：\n\n━━━ 關注信資料 ━━━\n學生姓名及班別：${f.student}\n出席率及缺席資料：${f.attendance}\n學校要求出席率：${f.threshold}\n關注原因：${f.concern}${f.action?'\n建議行動：'+f.action:''}\n\n━━━ 格式及限制 ━━━\n• 語氣關切而非指責，表達學校對學生的關心\n• 清楚列出出席率數據及學校標準\n• 說明出席率偏低對學生的潛在影響\n• 清楚提出希望家長採取的具體行動\n• 字數 200–280 字\n• 包含主旨行建議\n• 不確定資料以 [請填寫] 標示，不可捏造`}
-  },
-  {id:'h4',cat:'home',ic:'🤝',nm:'學生行為跟進信',ds:'就學生在校行為問題聯絡家長協力解決',tg:'家校',
-   flds:[
-    {id:'student',lb:'學生姓名及班別',tp:'text',ph:'例：張志明 · 2D班',req:1},
-    {id:'incident',lb:'事件描述',tp:'textarea',ph:'描述事件的情況、時間及涉及人員…',req:1},
-    {id:'response',lb:'學校已採取的措施',tp:'text',ph:'例：已與學生進行輔導面談、給予口頭警告',req:1},
-    {id:'request',lb:'希望家長配合事項',tp:'text',ph:'例：在家與孩子討論行為後果、安排約見',req:1},
-    {id:'tone',lb:'語氣',tp:'select',opts:['正式嚴肅','關懷協作','需要緊急約見'],req:1},
-   ],
-   gen(f){return`你是一位富有經驗的教育工作者，明白處理學生行為問題需要家校合作，能以建設性的方式與家長溝通，共同支援學生成長。\n\n請幫我撰寫一封給【${f.student}】家長有關行為跟進的信件：\n\n━━━ 跟進信資料 ━━━\n學生姓名及班別：${f.student}\n事件描述：${f.incident}\n學校已採取的措施：${f.response}\n希望家長配合事項：${f.request}\n語氣要求：${f.tone}\n\n━━━ 格式及限制 ━━━\n• 語氣【${f.tone}】，以家校合作為基調，不過度負面或標籤學生\n• 客觀描述事件，說明學校立場及已採取措施\n• 清楚提出希望家長配合的具體行動\n• 重申學校對學生成長的關心\n• 字數 200–300 字\n• 包含主旨行建議\n• 不確定資料以 [請填寫] 標示，不可捏造`}
-  },
-  {id:'h5',cat:'home',ic:'👨‍👩‍👦',nm:'家長會邀請信',ds:'邀請家長出席家長教師懇談會或個別面談',tg:'家校',
-   flds:[
-    {id:'event_type',lb:'活動類型',tp:'select',opts:['全體家長會','個別家長教師面談','緊急約見'],req:1},
-    {id:'date_time',lb:'日期及時間',tp:'text',ph:'例：2025年4月10日（四）下午3時至5時',req:1},
-    {id:'venue',lb:'地點',tp:'text',ph:'例：學校禮堂、各班課室',req:1},
-    {id:'agenda',lb:'議程或會面目的',tp:'text',ph:'例：討論學生學業進度、介紹新學期課程',req:1},
-    {id:'rsvp',lb:'回覆要求',tp:'text',ph:'例：請於4月5日前填妥回條交回',req:1},
-   ],
-   gen(f){return`你是一位學校行政秘書，擅長撰寫正式、清晰的家長邀請信，讓家長感到受重視並清楚了解出席安排。\n\n請撰寫一封【${f.event_type}】邀請信：\n\n━━━ 邀請信資料 ━━━\n活動類型：${f.event_type}\n日期及時間：${f.date_time}\n地點：${f.venue}\n議程或會面目的：${f.agenda}\n回覆要求：${f.rsvp}\n\n━━━ 格式及限制 ━━━\n• 格式完整：學校信頭 [請填寫]、稱謂、正文、結語及簽署\n• 語氣正式有禮，讓家長感到受重視\n• 清楚說明日期、時間、地點及議程\n• 回覆要求清晰，包含截止日期\n• 字數 200–280 字\n• 不確定資料以 [請填寫] 標示，不可捏造`}
-  },
-  {id:'h6',cat:'home',ic:'🌟',nm:'學生表現嘉許信',ds:'向家長表揚學生的優秀表現或顯著進步',tg:'家校',
-   flds:[
-    {id:'student',lb:'學生姓名及班別',tp:'text',ph:'例：吳嘉明 · 6A班',req:1},
-    {id:'achievement',lb:'嘉許事由',tp:'textarea',ph:'描述學生的突出表現、進步或成就…',req:1},
-    {id:'impact',lb:'對班級或學校的影響',tp:'text',ph:'例：為班級帶來正能量、成為同學榜樣',req:0},
-    {id:'encouragement',lb:'鼓勵內容',tp:'text',ph:'例：期望繼續努力、已獲選參加校隊',req:0},
-   ],
-   gen(f){return`你是一位充滿熱忱的教師，深信正向回饋能激勵學生持續進步，擅長撰寫真誠、具體的嘉許信，讓家長和學生都感到鼓舞。\n\n請幫我撰寫一封給【${f.student}】家長的嘉許信：\n\n━━━ 嘉許信資料 ━━━\n學生姓名及班別：${f.student}\n嘉許事由：${f.achievement}${f.impact?'\n對班級的影響：'+f.impact:''}${f.encouragement?'\n鼓勵內容：'+f.encouragement:''}\n\n━━━ 格式及限制 ━━━\n• 語氣真誠溫暖，具體描述學生的優秀表現，避免空洞讚美\n• 表達學校對學生的認可，讓家長感到自豪\n• 鼓勵學生繼續努力，傳遞正能量\n• 字數 150–220 字\n• 包含主旨行建議\n• 不確定資料以 [請填寫] 標示，不可捏造`}
-  },
+  {
+    id:'homework', icon:'📝',
+    name:'功課未完成通知',
+    desc:'提醒家長學生欠交或未能按時完成功課',
+    tags:['家校'],
+    fields:[
+      {id:'student', label:'學生姓名及班別', type:'text',
+       placeholder:'例：張志明・2D班', required:true},
+      {id:'detail',  label:'欠交功課詳情', type:'textarea',
+       placeholder:'描述欠交的科目、次數、日期…', required:true},
+      {id:'tone',    label:'語氣', type:'select',
+       options:['正式嚴肅','親切友好','溫和關心'], required:true}
+    ],
+    prompt: v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封功課未完成通知信給家長。
+學生：${v.student}
+欠交功課詳情：${v.detail}
 
-  /* ── 會議記錄 ── */
-  {id:'m1',cat:'meet',ic:'🏫',nm:'教職員會議記錄',ds:'整理教職員定期會議要點、決議及跟進行動',tg:'記錄',
-   flds:[
-    {id:'meeting_topic',lb:'會議主題',tp:'text',ph:'例：2024-25學年第二學期工作安排',req:1},
-    {id:'attendees',lb:'出席人員',tp:'text',ph:'例：校長、副校長、各科組主任',req:1},
-    {id:'key_points',lb:'主要討論重點',tp:'textarea',ph:'簡列討論過的議題及重點內容…',req:1},
-    {id:'decisions',lb:'決議事項',tp:'textarea',ph:'會議中達成的決定或共識…',req:1},
-    {id:'action_items',lb:'跟進行動及負責人',tp:'text',ph:'例：李主任負責整理課程文件（截止3月15日）',req:0},
-   ],
-   gen(f){return`你是一位專業的學校行政秘書，擅長將教職員會議要點整理成格式清晰、易於存檔及跟進的會議記錄。\n\n請根據以下資料，撰寫一份完整的教職員會議記錄：\n\n━━━ 會議資料 ━━━\n會議主題：${f.meeting_topic}\n出席人員：${f.attendees}\n主要討論重點：${f.key_points}\n決議事項：${f.decisions}${f.action_items?'\n跟進行動：'+f.action_items:''}\n\n━━━ 格式及限制 ━━━\n• 格式：會議基本資料（主題、日期 [請填寫]、地點 [請填寫]、出席人員、主席）→ 討論事項（逐點列出）→ 決議事項 → 跟進行動（負責人及截止日期）→ 下次會議日期 [請填寫]\n• 語氣正式、客觀、第三身\n• 決議事項清晰列出，便於日後查閱\n• 若有不確定細節，以 [請填寫] 標示，不可捏造`}
+要求：
+- 客觀說明情況
+- 強調按時完成功課的重要性
+- 請家長協助跟進
+- 繁體中文，約 200 字`
   },
-  {id:'m2',cat:'meet',ic:'👨‍👩‍👧',nm:'家長教師面談記錄',ds:'記錄個別家長教師面談的內容及跟進事項',tg:'記錄',
-   flds:[
-    {id:'student',lb:'學生姓名及班別',tp:'text',ph:'例：陳小雨 · 3B班',req:1},
-    {id:'attendees',lb:'出席人員',tp:'text',ph:'例：班主任李老師、家長陳先生及太太',req:1},
-    {id:'discussion',lb:'討論內容',tp:'textarea',ph:'描述雙方討論的主要事項…',req:1},
-    {id:'agreements',lb:'雙方共識及承諾',tp:'text',ph:'例：家長同意每晚檢查功課、學校安排額外支援',req:1},
-    {id:'followup',lb:'後續跟進',tp:'text',ph:'例：一個月後再次約見、轉介輔導主任',req:0},
-   ],
-   gen(f){return`你是一位專業的班主任，了解家長教師面談記錄需要準確記錄雙方的討論和承諾，以便日後跟進和維護家校關係。\n\n請為以下家長教師面談撰寫會議記錄：\n\n━━━ 面談資料 ━━━\n學生姓名及班別：${f.student}\n出席人員：${f.attendees}\n討論內容：${f.discussion}\n雙方共識及承諾：${f.agreements}${f.followup?'\n後續跟進：'+f.followup:''}\n\n━━━ 格式及限制 ━━━\n• 格式：基本資料（學生、日期 [請填寫]、地點 [請填寫]、出席人員）→ 面談目的 → 討論內容（逐點）→ 雙方共識及承諾（分「學校承諾」和「家長承諾」兩欄）→ 後續跟進安排 → 雙方簽署欄 [請填寫]\n• 語氣中立、客觀，準確反映雙方意見\n• 承諾部分需清晰具體，包含時限（如適用）\n• 不確定資料以 [請填寫] 標示，不可捏造`}
-  },
-  {id:'m3',cat:'meet',ic:'🧩',nm:'學生個案會議記錄',ds:'記錄多專業團隊就學生個案召開的會議',tg:'記錄',
-   flds:[
-    {id:'student',lb:'學生姓名及班別',tp:'text',ph:'例：林家浩 · 4C班',req:1},
-    {id:'team',lb:'出席專業人員',tp:'text',ph:'例：班主任、輔導主任、社工、心理學家',req:1},
-    {id:'background',lb:'個案背景摘要',tp:'textarea',ph:'簡述學生的主要狀況或轉介原因…',req:1},
-    {id:'assessment',lb:'各方評估意見',tp:'textarea',ph:'不同專業人員的觀察和評估…',req:1},
-    {id:'plan',lb:'支援計劃',tp:'text',ph:'例：轉介評估、安排抽離式輔導、設定學習目標',req:1},
-   ],
-   gen(f){return`你是一位熟悉學校支援系統的教育工作者，了解多專業團隊個案會議的專業要求，能撰寫符合保密原則、格式嚴謹的個案會議記錄。\n\n請為以下學生個案撰寫多專業團隊會議記錄：\n\n━━━ 個案資料 ━━━\n學生姓名及班別：${f.student}\n出席專業人員：${f.team}\n個案背景摘要：${f.background}\n各方評估意見：${f.assessment}\n議定支援計劃：${f.plan}\n\n━━━ 格式及限制 ━━━\n• 格式：會議基本資料（保密聲明、日期 [請填寫]、出席人員）→ 個案概覽 → 各專業評估意見（逐人列出）→ 討論要點 → 議定支援計劃（負責人及時間表）→ 下次跟進日期 [請填寫]\n• 語氣專業、客觀，使用適當的教育及輔導專業用語\n• 加入保密提示，說明記錄只供相關專業人員閱覽\n• 不確定資料以 [請填寫] 標示，絕不捏造任何診斷或評估`}
-  },
-  {id:'m4',cat:'meet',ic:'📐',nm:'科組／部門會議記錄',ds:'整理學科組或行政部門會議的內容及決議',tg:'記錄',
-   flds:[
-    {id:'dept',lb:'科組或部門',tp:'text',ph:'例：中文科組、德育及公民教育組',req:1},
-    {id:'meeting_no',lb:'會議編號',tp:'text',ph:'例：2024-25學年第3次會議',req:0},
-    {id:'agenda',lb:'議程',tp:'textarea',ph:'列出會議各議程項目…',req:1},
-    {id:'discussion',lb:'討論摘要',tp:'textarea',ph:'各議程的討論要點及意見…',req:1},
-    {id:'decisions',lb:'決議及跟進',tp:'text',ph:'達成的決議及所需跟進工作',req:1},
-   ],
-   gen(f){return`你是一位學校科組的行政秘書，擅長將會議內容整理成格式標準、易於存檔的會議記錄。\n\n請為【${f.dept}】撰寫一份會議記錄：\n\n━━━ 會議資料 ━━━\n科組或部門：${f.dept}${f.meeting_no?'\n會議編號：'+f.meeting_no:''}\n議程：${f.agenda}\n討論摘要：${f.discussion}\n決議及跟進：${f.decisions}\n\n━━━ 格式及限制 ━━━\n• 格式：會議基本資料 → 出席/缺席名單 [請填寫] → 各議程討論記錄（按議程編號）→ 決議事項 → 行動計劃（負責人及截止日期）→ 下次會議安排 [請填寫]\n• 語氣正式、清晰，使用第三身\n• 議程討論需按順序完整記錄\n• 不確定資料以 [請填寫] 標示，不可捏造`}
-  },
+  {
+    id:'attendance', icon:'📅',
+    name:'出席率關注信',
+    desc:'通知家長學生出席率偏低需要正視',
+    tags:['家校'],
+    fields:[
+      {id:'student', label:'學生姓名及班別', type:'text',
+       placeholder:'例：張志明・2D班', required:true},
+      {id:'detail',  label:'出席率詳情', type:'textarea',
+       placeholder:'描述缺席次數、日期、影響…', required:true},
+      {id:'tone',    label:'語氣', type:'select',
+       options:['正式嚴肅','親切友好','溫和關心'], required:true}
+    ],
+    prompt: v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封出席率關注信給家長。
+學生：${v.student}
+出席率詳情：${v.detail}
 
-  /* ── 學生報告 ── */
-  {id:'r1',cat:'report',ic:'📝',nm:'學期報告評語',ds:'撰寫全面具體且建設性的學生成績單評語',tg:'報告',
-   flds:[
-    {id:'student',lb:'學生姓名',tp:'text',ph:'例：陳大明',req:1},
-    {id:'subject',lb:'科目',tp:'text',ph:'例：中文科、全科總評',req:1},
-    {id:'strengths',lb:'學生的優點及強項',tp:'textarea',ph:'描述學生在學習上的優秀表現…',req:1},
-    {id:'areas',lb:'需要改善的地方',tp:'text',ph:'例：專注力、主動發問、功課質素',req:1},
-    {id:'grade',lb:'成績水平',tp:'select',opts:['優秀','良好','達標','需要支援'],req:1},
-    {id:'word_limit',lb:'字數要求',tp:'select',opts:['50字以內','80字以內','120字以內'],req:1},
-   ],
-   gen(f){return`你是一位富有教學經驗的教師，擅長撰寫具體、平衡且建設性的學生評語，能準確反映學生的學習表現，同時給予鼓勵和明確的改善方向。\n\n請為【${f.student}】撰寫【${f.subject}】學期報告評語：\n\n━━━ 學生資料 ━━━\n學生姓名：${f.student}\n科目：${f.subject}\n學生優點及強項：${f.strengths}\n需要改善的地方：${f.areas}\n成績水平：${f.grade}\n字數要求：${f.word_limit}\n\n━━━ 格式及限制 ━━━\n• 嚴格控制在【${f.word_limit}】以內\n• 評語需具體，引用實際的學習表現或行為特徵，避免空洞用語（如「表現不錯」）\n• 先說優點，再以建設性方式提出改善空間\n• 語氣正面積極，以鼓勵為主\n• 成績水平為【${f.grade}】，評語語氣需配合\n• 嚴格根據提供的資料撰寫，不可捏造未提及的表現`}
+要求：
+- 清楚表達關注
+- 說明出席率對學習的影響
+- 請家長確保學生準時上學
+- 繁體中文，約 200 字`
   },
-  {id:'r2',cat:'report',ic:'🧠',nm:'學習困難評估紀錄',ds:'記錄學生學習上的困難並建議支援策略',tg:'報告',
-   flds:[
-    {id:'student',lb:'學生姓名及班別',tp:'text',ph:'例：李小芳 · 3A班',req:1},
-    {id:'areas',lb:'困難範疇',tp:'text',ph:'例：閱讀理解、數學計算、書寫、專注力',req:1},
-    {id:'observations',lb:'具體課堂觀察及表現',tp:'textarea',ph:'描述教師在課堂上的具體觀察…',req:1},
-    {id:'strategies',lb:'已嘗試的支援策略',tp:'text',ph:'例：座位調整、縮短功課量、額外時間',req:1},
-    {id:'recommendation',lb:'建議進一步支援',tp:'text',ph:'例：轉介教育心理學家、申請特殊考試安排',req:1},
-   ],
-   gen(f){return`你是一位熟悉融合教育及學習多樣性的教育工作者，擅長撰寫客觀、準確的學習困難評估紀錄，以支援學生獲得適切的支援。\n\n請為【${f.student}】撰寫學習困難評估紀錄：\n\n━━━ 評估資料 ━━━\n困難範疇：${f.areas}\n具體課堂觀察：${f.observations}\n已嘗試的支援策略：${f.strategies}\n建議進一步支援：${f.recommendation}\n\n━━━ 格式及限制 ━━━\n• 格式：學生基本資料 [請填寫] → 轉介或評估原因 → 學習困難觀察（按範疇分類）→ 已實施的支援策略及效果 → 建議 → 備注\n• 語氣客觀、專業，以學生的需要為中心，避免標籤性語言\n• 觀察需具體描述（「學生在閱讀15分鐘後出現…」），非籠統評語\n• 所有評估需基於實際觀察，不可捏造診斷\n• 不確定資料以 [請填寫] 標示`}
-  },
-  {id:'r3',cat:'report',ic:'💬',nm:'學生行為及情緒報告',ds:'評估學生的行為模式及情緒健康狀況',tg:'報告',
-   flds:[
-    {id:'student',lb:'學生姓名及班別',tp:'text',ph:'例：鄭子豪 · 2C班',req:1},
-    {id:'observations',lb:'行為及情緒觀察',tp:'textarea',ph:'描述學生在課堂、課間的行為及情緒表現…',req:1},
-    {id:'triggers',lb:'可能的誘發因素',tp:'text',ph:'例：課業壓力、家庭變化、朋輩關係',req:0},
-    {id:'interventions',lb:'已實施的介入措施',tp:'text',ph:'例：班主任輔導面談、課室內冷靜空間',req:1},
-    {id:'risk_level',lb:'關注程度',tp:'select',opts:['一般關注','需要密切監察','需要緊急介入'],req:1},
-   ],
-   gen(f){return`你是一位具備學生輔導知識的教師，了解學生行為及情緒健康的重要性，能以專業、保密的方式記錄學生的情況，以便跨專業跟進。\n\n請為【${f.student}】撰寫行為及情緒觀察報告：\n\n━━━ 報告資料 ━━━\n行為及情緒觀察：${f.observations}${f.triggers?'\n可能的誘發因素：'+f.triggers:''}\n已實施的介入措施：${f.interventions}\n關注程度：${f.risk_level}\n\n━━━ 格式及限制 ━━━\n• 格式：基本資料 [請填寫] → 觀察期間 [請填寫] → 行為觀察描述 → 情緒觀察描述 → 可能誘發因素 → 已實施措施及效果 → 關注程度評估（【${f.risk_level}】）→ 建議跟進 → 保密聲明\n• 使用行為描述性語言（「觀察到…」「學生表現出…」），避免主觀判斷\n• 關注程度【${f.risk_level}】需在報告中有清晰說明和理據\n• 不確定資料以 [請填寫] 標示，絕不捏造診斷`}
-  },
-  {id:'r4',cat:'report',ic:'🏆',nm:'學生成就優秀表現紀錄',ds:'正式記錄學生的傑出表現或成就以作存檔',tg:'報告',
-   flds:[
-    {id:'student',lb:'學生姓名及班別',tp:'text',ph:'例：吳嘉琪 · 5B班',req:1},
-    {id:'achievement',lb:'成就或表現',tp:'textarea',ph:'描述學生的具體表現、得獎情況或傑出事跡…',req:1},
-    {id:'context',lb:'背景說明',tp:'text',ph:'例：代表學校參加比賽、在困難中展現毅力',req:0},
-    {id:'impact',lb:'影響及意義',tp:'text',ph:'例：為學校贏得獎項、成為同學榜樣',req:0},
-   ],
-   gen(f){return`你是一位學校副校長，了解正式記錄學生成就的重要性，能撰寫清晰、有力的成就紀錄，以作學生檔案及推薦信的重要參考。\n\n請為【${f.student}】撰寫成就及優秀表現紀錄：\n\n━━━ 紀錄資料 ━━━\n成就或表現：${f.achievement}${f.context?'\n背景說明：'+f.context:''}${f.impact?'\n影響及意義：'+f.impact:''}\n\n━━━ 格式及限制 ━━━\n• 格式：學生基本資料 [請填寫] → 成就描述（具體、詳盡）→ 背景及難度說明 → 影響及意義 → 教師/學校意見 → 日期及簽署 [請填寫]\n• 語氣正式、積極，以事實為基礎，配合適度的正面評價\n• 成就描述需具體（「在XX比賽中獲得XX獎」），避免模糊用語\n• 嚴格根據提供的資料撰寫，不可捏造未提及的細節`}
-  },
+  {
+    id:'behaviour', icon:'💛',
+    name:'學生行為跟進信',
+    desc:'就學生在校行為問題聯絡家長協力解決',
+    tags:['家校'],
+    fields:[
+      {id:'student',  label:'學生姓名及班別', type:'text',
+       placeholder:'例：張志明・2D班', required:true},
+      {id:'incident', label:'事件描述', type:'textarea',
+       placeholder:'描述事件的情況、時間及涉及人員…', required:true},
+      {id:'action',   label:'學校已採取的措施', type:'text',
+       placeholder:'例：已與學生進行輔導面談、給予口頭警告', required:true},
+      {id:'request',  label:'希望家長配合事項', type:'text',
+       placeholder:'例：在家與孩子討論行為後果、安排約見', required:true},
+      {id:'tone',     label:'語氣', type:'select',
+       options:['正式嚴肅','親切友好','溫和關心'], required:true}
+    ],
+    prompt: v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封學生行為跟進信給家長。
+學生：${v.student}
+事件描述：${v.incident}
+學校已採取的措施：${v.action}
+希望家長配合事項：${v.request}
 
-  /* ── 學校通告 ── */
-  {id:'n1',cat:'notice',ic:'🎯',nm:'活動通知',ds:'通知學生或家長學校舉辦的活動詳情',tg:'通告',
-   flds:[
-    {id:'event_name',lb:'活動名稱',tp:'text',ph:'例：創意繪畫比賽、家長義工日',req:1},
-    {id:'audience',lb:'對象',tp:'text',ph:'例：全體學生及家長、小三至小六學生',req:1},
-    {id:'date_time',lb:'日期及時間',tp:'text',ph:'例：2025年5月10日（六）上午9時至下午1時',req:1},
-    {id:'venue',lb:'地點',tp:'text',ph:'例：學校禮堂',req:1},
-    {id:'details',lb:'活動詳情及注意事項',tp:'textarea',ph:'活動流程、參加方式、所需物品等…',req:1},
-    {id:'rsvp',lb:'報名或回覆要求',tp:'text',ph:'例：請於5月5日前填妥附上的回條',req:0},
-   ],
-   gen(f){return`你是一位學校活動統籌，擅長撰寫清晰、令學生和家長期待的活動通知，確保所有重要資訊都準確傳達。\n\n請撰寫【${f.event_name}】的活動通知：\n\n━━━ 活動資料 ━━━\n對象：${f.audience}\n日期及時間：${f.date_time}\n地點：${f.venue}\n活動詳情：${f.details}${f.rsvp?'\n報名或回覆要求：'+f.rsvp:''}\n\n━━━ 格式及限制 ━━━\n• 格式：學校信頭 [請填寫] → 標題 → 活動簡介（目的及亮點）→ 活動詳情（日期、時間、地點）→ 活動流程概覽 → 注意事項 → 報名或回覆指引 → 聯絡查詢 [請填寫]\n• 語氣熱情積極，讓收信者對活動感到期待\n• 關鍵資訊（日期、地點、截止日期）清楚突出\n• 字數 200–300 字\n• 不確定資料以 [請填寫] 標示，不可捏造`}
+要求：
+- 客觀描述事件，不帶批判語氣
+- 說明學校的處理方式
+- 清楚提出家長需配合的事項
+- 表達學校與家長共同支持學生的意願
+- 繁體中文，約 250 字`
   },
-  {id:'n2',cat:'notice',ic:'🌀',nm:'緊急停課通知',ds:'因颱風、疫情或突發事件緊急通知停課安排',tg:'通告',
-   flds:[
-    {id:'reason',lb:'停課原因',tp:'select',opts:['颱風警告（八號或以上）','惡劣天氣（黑色暴雨）','傳染病防控','突發校舍問題'],req:1},
-    {id:'date',lb:'停課日期',tp:'text',ph:'例：2025年9月1日（一）',req:1},
-    {id:'details',lb:'具體安排',tp:'textarea',ph:'描述停課安排、復課計劃及家長需知事項…',req:1},
-    {id:'channel',lb:'發布渠道',tp:'text',ph:'例：學校網站、WhatsApp群組、電話通知',req:0},
-   ],
-   gen(f){return`你是一位學校校長，需要在緊急情況下迅速發出清晰、準確的停課通知，確保家長和學生及時了解安排，消除不必要的憂慮。\n\n請就【${f.reason}】撰寫緊急停課通知：\n\n━━━ 通知資料 ━━━\n停課原因：${f.reason}\n停課日期：${f.date}\n具體安排：${f.details}${f.channel?'\n發布渠道：'+f.channel:''}\n\n━━━ 格式及限制 ━━━\n• 標題需清晰標示「緊急通知」或「停課通知」\n• 開頭即點出停課決定，不要在正文後才說明\n• 清楚說明：停課日期、復課安排、學生留在家中的指引\n• 語氣冷靜、權威，消除家長疑慮\n• 字數精簡，100–180 字，確保訊息易於快速閱讀\n• 包含發出通知的時間 [請填寫]\n• 不確定資料以 [請填寫] 標示，不可捏造`}
-  },
-  {id:'n3',cat:'notice',ic:'📋',nm:'政策規則更新通告',ds:'正式通知家長或學生學校政策或規則的調整',tg:'通告',
-   flds:[
-    {id:'policy',lb:'政策或規則名稱',tp:'text',ph:'例：手機使用政策、功課政策、校服規定',req:1},
-    {id:'changes',lb:'主要更改內容',tp:'textarea',ph:'新政策與舊政策的主要分別…',req:1},
-    {id:'reason',lb:'更改原因',tp:'text',ph:'例：回應家長意見、配合教育局指引、提升校園安全',req:1},
-    {id:'effective',lb:'生效日期',tp:'text',ph:'例：2025年2月1日起',req:1},
-    {id:'action',lb:'師生或家長需採取的行動',tp:'text',ph:'例：閱覽新版家長手冊、填寫確認回條',req:0},
-   ],
-   gen(f){return`你是一位學校副校長，負責向家長和學生清楚解釋學校政策的變更，能以尊重、透明的方式傳達政策調整的原因和影響。\n\n請撰寫【${f.policy}】更新通告：\n\n━━━ 通告資料 ━━━\n主要更改內容：${f.changes}\n更改原因：${f.reason}\n生效日期：${f.effective}${f.action?'\n所需行動：'+f.action:''}\n\n━━━ 格式及限制 ━━━\n• 格式：學校信頭 [請填寫] → 標題 → 更改背景（為何調整）→ 主要變更（建議以「原來 → 更新後」對比格式列出）→ 生效日期 → 受影響範圍 → 所需行動 → 查詢方式 [請填寫]\n• 語氣正式、透明，說明更改的理由，讓家長理解背景\n• 重要日期需突出標示\n• 字數 200–300 字\n• 不確定資料以 [請填寫] 標示，不可捏造`}
-  },
-  {id:'n4',cat:'notice',ic:'🚌',nm:'外出學習活動通知',ds:'通知家長學生外出參觀或旅行的詳情及所需同意',tg:'通告',
-   flds:[
-    {id:'activity',lb:'活動名稱',tp:'text',ph:'例：歷史博物館參觀、天文台考察',req:1},
-    {id:'students',lb:'參加對象',tp:'text',ph:'例：全體小五學生',req:1},
-    {id:'date_time',lb:'日期及時間',tp:'text',ph:'例：2025年4月15日（二）上午8時30分至下午3時',req:1},
-    {id:'venue',lb:'目的地及交通',tp:'text',ph:'例：香港科學館，乘搭地鐵前往',req:1},
-    {id:'cost',lb:'費用及所需物品',tp:'text',ph:'例：費用全免，請自備午膳及水，穿着校服',req:1},
-    {id:'consent',lb:'家長同意要求',tp:'text',ph:'例：請於4月8日前交回同意書',req:1},
-   ],
-   gen(f){return`你是一位負責任的科任教師，了解外出學習活動通知需要清晰傳達所有必要資訊，讓家長安心並完成必要的同意手續。\n\n請就【${f.activity}】撰寫外出學習活動通知：\n\n━━━ 活動資料 ━━━\n參加對象：${f.students}\n日期及時間：${f.date_time}\n目的地及交通：${f.venue}\n費用及所需物品：${f.cost}\n家長同意要求：${f.consent}\n\n━━━ 格式及限制 ━━━\n• 格式：學校信頭 [請填寫] → 活動介紹（目的及學習元素）→ 活動詳情（日期、時間、地點、交通）→ 費用及所需物品 → 注意事項及安全安排 → 家長同意書要求及截止日期 → 聯絡查詢 [請填寫]\n• 語氣正面，說明活動的教育價值\n• 安全及緊急聯絡安排需清楚說明\n• 字數 250–350 字\n• 不確定資料以 [請填寫] 標示，不可捏造`}
-  },
+  {
+    id:'meeting', icon:'👥',
+    name:'家長會邀請信',
+    desc:'邀請家長出席家長教師聯歡會或個別面談',
+    tags:['家校'],
+    fields:[
+      {id:'student',  label:'學生姓名及班別', type:'text',
+       placeholder:'例：張志明・2D班', required:true},
+      {id:'datetime', label:'會議日期及時間', type:'text',
+       placeholder:'例：2026年12月15日（一）下午2時', required:true},
+      {id:'purpose',  label:'會議目的', type:'textarea',
+       placeholder:'描述會議的主要目的或議題…', required:true},
+      {id:'tone',     label:'語氣', type:'select',
+       options:['正式嚴肅','親切友好','溫和關心'], required:true}
+    ],
+    prompt: v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封家長會邀請信。
+學生：${v.student}
+會議日期及時間：${v.datetime}
+會議目的：${v.purpose}
 
-  /* ── 教學分析 ── */
-  {id:'t1',cat:'teach',ic:'📉',nm:'班級成績分析報告',ds:'分析全班或科目的成績表現並提出教學建議',tg:'分析',
-   flds:[
-    {id:'subject',lb:'科目及班別',tp:'text',ph:'例：中文科 4B班',req:1},
-    {id:'period',lb:'評估期間',tp:'text',ph:'例：2024-25學年第一學期',req:1},
-    {id:'data',lb:'成績數據概覽',tp:'textarea',ph:'貼上或描述主要統計數字（平均分、各級人數、高低分等）…',req:1},
-    {id:'audience',lb:'報告對象',tp:'text',ph:'例：科組主任、副校長、科任教師',req:1},
-    {id:'focus',lb:'特別關注的問題',tp:'text',ph:'例：整體成績下滑、特定題型錯誤率高',req:0},
-   ],
-   gen(f){return`你是一位具豐富教學評估經驗的科主任，擅長分析班級成績數據並提出具針對性的教學改善建議。\n\n請就【${f.subject}】撰寫一份【${f.period}】班級成績分析報告，對象為【${f.audience}】：\n\n━━━ 分析資料 ━━━\n成績數據概覽：\n${f.data}${f.focus?'\n特別關注：'+f.focus:''}\n\n━━━ 格式及限制 ━━━\n• 格式：整體表現概覽 → 成績分佈分析（各等級人數）→ 強項分析 → 弱項分析（題型/學習點）→ ${f.focus?'針對「'+f.focus+'」的深入分析 → ':''} 教學建議 → 跟進計劃\n• 分析需基於提供的數據，結論必須有數據支撐\n• 教學建議需具體可行，針對觀察到的弱點\n• 若數據不足以支持某結論，請說明「需要補充數據」而非推測\n• 不確定資料以 [請填寫] 標示，不可捏造數字`}
+要求：
+- 清楚說明日期、時間及地點
+- 說明會議目的
+- 請家長確認出席並提供聯絡方式
+- 繁體中文，約 200 字`
   },
-  {id:'t2',cat:'teach',ic:'🪞',nm:'教學反思報告',ds:'反思課堂教學成效並提出改善建議',tg:'分析',
-   flds:[
-    {id:'lesson',lb:'課題名稱',tp:'text',ph:'例：小三中文「描寫文寫作」單元',req:1},
-    {id:'objective',lb:'教學目標',tp:'text',ph:'描述課節或單元的學習目標…',req:1},
-    {id:'strengths',lb:'成效及亮點',tp:'textarea',ph:'課節中達到預期效果的部分…',req:1},
-    {id:'challenges',lb:'挑戰或不足之處',tp:'textarea',ph:'課節中發現的問題或未達目標的部分…',req:1},
-    {id:'improvement',lb:'改善建議',tp:'text',ph:'下次如何改進這個課題的教學…',req:1},
-   ],
-   gen(f){return`你是一位具備反思能力的專業教師，了解教學反思是持續專業發展的重要環節，能以批判性但建設性的方式分析自身的教學實踐。\n\n請為【${f.lesson}】撰寫教學反思報告：\n\n━━━ 反思資料 ━━━\n教學目標：${f.objective}\n成效及亮點：${f.strengths}\n挑戰或不足之處：${f.challenges}\n改善建議：${f.improvement}\n\n━━━ 格式及限制 ━━━\n• 格式：課題及背景介紹 → 教學目標回顧 → 教學成效評估（達成 vs 未達成）→ 亮點分析（成效原因）→ 挑戰分析（問題根源）→ 學生學習表現觀察 → 改善計劃（下次如何調整）→ 專業學習反思\n• 語氣真誠、批判性，不迴避問題，直面挑戰\n• 改善建議需具體可行，非籠統想法\n• 嚴格根據提供的資料，不可捏造未提及的課堂情況\n• 整體字數 350–500 字`}
-  },
-  {id:'t3',cat:'teach',ic:'🗺️',nm:'課程／單元計劃',ds:'設計清晰完整的課程或學習單元計劃',tg:'分析',
-   flds:[
-    {id:'subject',lb:'科目及年級',tp:'text',ph:'例：小四常識科',req:1},
-    {id:'unit',lb:'單元名稱',tp:'text',ph:'例：第二單元：我們的健康',req:1},
-    {id:'duration',lb:'課節數及時間',tp:'text',ph:'例：5節課，每節40分鐘',req:1},
-    {id:'objectives',lb:'學習目標',tp:'textarea',ph:'學生完成本單元後能夠…',req:1},
-    {id:'activities',lb:'教學活動概覽',tp:'text',ph:'例：討論、閱讀、小組活動、探究實驗',req:1},
-    {id:'assessment',lb:'評估方式',tp:'text',ph:'例：課業、口頭問答、小測驗',req:0},
-   ],
-   gen(f){return`你是一位課程設計專家，熟悉本地課程框架及有效教學原則（建構主義、差異化教學），能設計目標清晰、活動多元且評估對齊的優質單元計劃。\n\n請為【${f.subject}】設計【${f.unit}】單元計劃：\n\n━━━ 計劃資料 ━━━\n課節數及時間：${f.duration}\n學習目標：${f.objectives}\n教學活動概覽：${f.activities}${f.assessment?'\n評估方式：'+f.assessment:''}\n\n━━━ 格式及限制 ━━━\n• 格式：單元概覽（科目、年級、單元名稱、課節數）→ 學習目標（以可觀察行為動詞表述）→ 各課節計劃（逐節說明教學活動、教師行動、學生活動、所需資源）→ 評估計劃（形成性及總結性）→ 差異化策略（高能力及需要支援學生）\n• 學習目標以 SMART 原則撰寫\n• 教學活動需涵蓋不同模式（講授、探究、合作學習）\n• ${f.assessment?'評估方式針對：'+f.assessment:'建議合適的形成性評估活動'}\n• 不確定資料以 [請填寫] 標示`}
-  },
-  {id:'t4',cat:'teach',ic:'📊',nm:'問卷調查結果分析',ds:'分析學生或家長問卷的結果並整理成報告',tg:'分析',
-   flds:[
-    {id:'survey_type',lb:'問卷類型',tp:'select',opts:['學生學習意見問卷','家長滿意度問卷','課外活動問卷','校風校規問卷'],req:1},
-    {id:'data',lb:'主要數據及結果',tp:'textarea',ph:'貼上問卷結果的主要數據或描述…',req:1},
-    {id:'respondents',lb:'回應人數及比例',tp:'text',ph:'例：共200份，回收率85%',req:1},
-    {id:'audience',lb:'報告對象',tp:'text',ph:'例：學校管理層、家長教師會',req:1},
-   ],
-   gen(f){return`你是一位學校質素保證專員，擅長分析問卷數據並以清晰易懂的方式向不同受眾呈現結果及建議。\n\n請就【${f.survey_type}】結果撰寫分析報告，對象為【${f.audience}】：\n\n━━━ 分析資料 ━━━\n主要數據及結果：\n${f.data}\n回應人數及比例：${f.respondents}\n\n━━━ 格式及限制 ━━━\n• 格式：調查概覽（目的、方法、回應率）→ 主要發現（按題目或類別分類）→ 正面發現（強項）→ 需要關注的發現 → 趨勢分析（如有對比數據）→ 建議行動 → 結語\n• 分析結論必須基於提供的數據，不可推測\n• 建議行動需具體對應問卷發現\n• 語氣客觀，回應率及數據需清楚呈現\n• 若數據不足，明確說明「需要更多數據」而非捏造\n• 不確定資料以 [請填寫] 標示`}
-  },
+  {
+    id:'praise', icon:'⭐',
+    name:'學生表現嘉許信',
+    desc:'向家長表揚學生的優秀表現或顯著進步',
+    tags:['家校'],
+    fields:[
+      {id:'student',     label:'學生姓名及班別', type:'text',
+       placeholder:'例：張志明・2D班', required:true},
+      {id:'achievement', label:'表現詳情', type:'textarea',
+       placeholder:'描述學生的優秀表現或進步…', required:true},
+      {id:'tone',        label:'語氣', type:'select',
+       options:['正式嚴肅','親切友好','溫和關心'], required:true}
+    ],
+    prompt: v=>`請以學校老師身份，用「${v.tone}」語氣，撰寫一封給家長的學生表現嘉許信。
+學生：${v.student}
+表現詳情：${v.achievement}
 
-  /* ── 其他文書 ── */
-  {id:'o1',cat:'other',ic:'🌟',nm:'學生推薦信',ds:'為學生申請中學、大學或獎學金撰寫推薦信',tg:'文書',
-   flds:[
-    {id:'student',lb:'學生姓名',tp:'text',ph:'例：陳大明',req:1},
-    {id:'purpose',lb:'推薦用途',tp:'text',ph:'例：申請本地Band 1中學、申請大學獎學金',req:1},
-    {id:'relationship',lb:'老師與學生的關係',tp:'text',ph:'例：班主任（3年）、科任老師（2年）',req:1},
-    {id:'strengths',lb:'學生主要優點及具體例子',tp:'textarea',ph:'描述學生的突出能力及你親身觀察的例子…',req:1},
-    {id:'recommender',lb:'推薦人姓名及職銜',tp:'text',ph:'例：李大明，XX小學副校長',req:1},
-   ],
-   gen(f){return`你是一位富有教育經驗的教師，擅長為學生撰寫有說服力、具體真實的推薦信，能有效突出學生的潛力及優勢，讓招生委員會留下深刻印象。\n\n請以【${f.recommender}】的身份，為【${f.student}】撰寫推薦信，用途為【${f.purpose}】：\n\n━━━ 推薦資料 ━━━\n推薦人與學生關係：${f.relationship}\n學生主要優點及具體例子：${f.strengths}\n\n━━━ 格式及限制 ━━━\n• 格式：學校信頭 [請填寫] → 稱謂 → 自我介紹及與學生關係 → 整體評價 → 具體能力及例子（2-3個不同範疇）→ 為何適合此申請 → 無保留推薦 → 聯絡方式 [請填寫]\n• 每個優點必須配合具體觀察例子，避免空泛讚美\n• 語氣真誠、具體，第一身陳述，字數 350–500 字\n• 嚴格根據提供的資料撰寫，不可捏造未提及的例子或成就`}
-  },
-  {id:'o2',cat:'other',ic:'🗂️',nm:'家長投訴正式回覆',ds:'代表學校正式回覆家長的投訴或關注事項',tg:'文書',
-   flds:[
-    {id:'complaint',lb:'家長投訴內容摘要',tp:'textarea',ph:'簡述家長的投訴或關注事項…',req:1},
-    {id:'investigation',lb:'學校的調查結果',tp:'textarea',ph:'描述學校調查的過程和結果…',req:1},
-    {id:'response',lb:'學校的立場及回應',tp:'text',ph:'例：接受意見並承諾改善、調查後認為程序恰當',req:1},
-    {id:'remedy',lb:'跟進或補救措施',tp:'text',ph:'例：已向相關教師提出提醒、加強監察機制',req:0},
-    {id:'tone',lb:'語氣',tp:'select',opts:['正式道歉並補救','解釋澄清','中立陳述調查結果'],req:1},
-   ],
-   gen(f){return`你是一位學校副校長，了解回覆家長投訴需要在維護學校聲譽和尊重家長感受之間取得平衡，能以專業、負責任的態度撰寫正式回覆。\n\n請撰寫回覆家長投訴的正式信件：\n\n━━━ 回覆資料 ━━━\n家長投訴內容：${f.complaint}\n調查結果：${f.investigation}\n學校立場及回應：${f.response}${f.remedy?'\n跟進或補救措施：'+f.remedy:''}\n語氣要求：${f.tone}\n\n━━━ 格式及限制 ━━━\n• 格式：學校信頭 [請填寫] → 感謝家長提出關注 → 調查過程說明 → 調查結果 → 學校立場及跟進措施 → 未來改善承諾 → 歡迎進一步溝通 → 署名 [請填寫]\n• 語氣【${f.tone}】，專業有禮，不過度辯解也不輕率認錯\n• 所有陳述必須基於提供的調查結果，不可捏造\n• 字數 250–350 字\n• 不確定資料以 [請填寫] 標示，不可捏造`}
-  },
-  {id:'o3',cat:'other',ic:'🎉',nm:'課外活動企劃書',ds:'為學校課外活動或大型活動設計完整企劃',tg:'文書',
-   flds:[
-    {id:'event_name',lb:'活動名稱',tp:'text',ph:'例：校際辯論隊訓練計劃、科學展覽',req:1},
-    {id:'objective',lb:'活動目的',tp:'text',ph:'例：培養學生批判思維、推廣STEM教育',req:1},
-    {id:'target',lb:'目標對象及人數',tp:'text',ph:'例：小五至小六學生，約60人',req:1},
-    {id:'schedule',lb:'活動日期及時間',tp:'text',ph:'例：每週三午膳，共12週（2025年2月至5月）',req:1},
-    {id:'resources',lb:'所需資源及預算',tp:'text',ph:'例：教練費用、材料費、場地安排',req:1},
-    {id:'kpi',lb:'成功指標',tp:'text',ph:'例：學生參與率達80%、參加比賽',req:0},
-   ],
-   gen(f){return`你是一位富有創意的教師及課外活動統籌，擅長設計目標清晰、吸引學生參與的課外活動，並能撰寫符合學校申請要求的完整企劃書。\n\n請為【${f.event_name}】撰寫活動企劃書：\n\n━━━ 企劃資料 ━━━\n活動目的：${f.objective}\n目標對象及人數：${f.target}\n活動日期及時間：${f.schedule}\n所需資源及預算：${f.resources}${f.kpi?'\n成功指標：'+f.kpi:''}\n\n━━━ 格式及限制 ━━━\n• 格式：活動概覽 → 教育目標及學習成果（與課程連繫）→ 目標對象及招募方式 → 活動計劃（逐節/逐階段說明）→ 資源及預算（逐項列出）→ 負責人員分工 → 成功指標及評估方式 → 風險預案 → 申請批准建議\n• 教育目標需清晰連繫課程發展目標\n• 預算需具體列出各項目，總額需明確\n• ${f.kpi?'成功指標圍繞：'+f.kpi:'建議合適的活動成效評估指標'}\n• 不確定資料以 [請填寫] 標示，不可捏造`}
-  },
-  {id:'o4',cat:'other',ic:'💰',nm:'教學資源申請書',ds:'向學校管理層申請教學設備或資源',tg:'文書',
-   flds:[
-    {id:'department',lb:'申請科組或部門',tp:'text',ph:'例：英文科組、圖書館',req:1},
-    {id:'item',lb:'申請項目',tp:'text',ph:'例：平板電腦30部、閱讀角書籍更新、STEM器材',req:1},
-    {id:'amount',lb:'申請金額',tp:'text',ph:'例：$30,000',req:1},
-    {id:'justification',lb:'申請理由及教學效益',tp:'textarea',ph:'為何需要這些資源，預期對教學有什麼幫助…',req:1},
-    {id:'curriculum',lb:'連繫的課程或計劃',tp:'text',ph:'例：配合校本STEM課程推行',req:0},
-   ],
-   gen(f){return`你是一位熟悉學校申請程序的科主任，擅長撰寫具說服力、以學生學習效益為主軸的資源申請書，能有效向校方爭取所需資源。\n\n請為【${f.department}】撰寫教學資源申請書：\n\n━━━ 申請資料 ━━━\n申請項目：${f.item}\n申請金額：${f.amount}\n申請理由及教學效益：${f.justification}${f.curriculum?'\n連繫的課程或計劃：'+f.curriculum:''}\n\n━━━ 格式及限制 ━━━\n• 格式：申請摘要 → 申請背景（現時教學需要）→ 申請詳情（項目說明）→ 費用明細（逐項列出）→ 預期教學效益 → 連繫學校發展方向 → 若不批准的潛在影響 → 申請批准建議\n• 以教學效益為主軸，突出對學生學習的正面影響\n• 費用明細需具體，如無法細列則以 [請補充明細] 提示\n• 不確定資料以 [請填寫] 標示，不可捏造`}
-  },
-  {id:'o5',cat:'other',ic:'🎙️',nm:'典禮／頒獎禮致辭',ds:'撰寫適合學校典禮或頒獎禮的校長教師致辭',tg:'文書',
-   flds:[
-    {id:'event',lb:'活動名稱',tp:'text',ph:'例：學期頒獎典禮、畢業典禮、開學禮',req:1},
-    {id:'audience',lb:'聽眾',tp:'text',ph:'例：全體師生及家長、畢業生及家長',req:1},
-    {id:'speaker',lb:'致辭者身份',tp:'text',ph:'例：校長、副校長、班主任',req:1},
-    {id:'duration',lb:'致辭時長',tp:'select',opts:['3分鐘','5分鐘','8分鐘','10分鐘'],req:1},
-    {id:'theme',lb:'主題或核心訊息',tp:'text',ph:'例：感恩、堅毅面對挑戰、繼往開來',req:1},
-    {id:'highlights',lb:'可提及的學年亮點',tp:'text',ph:'例：學校得獎、特別活動、師生成就',req:0},
-   ],
-   gen(f){const wc={'3分鐘':'350-450字','5分鐘':'600-750字','8分鐘':'950-1150字','10分鐘':'1200-1500字'};return`你是一位專業的學校演講撰稿人，了解學校典禮致辭需要在正式莊重、感情真摯和激勵人心之間取得平衡，擅長撰寫令師生家長都感動的致辭。\n\n請為【${f.event}】撰寫【${f.speaker}】的致辭：\n\n━━━ 致辭資料 ━━━\n活動名稱：${f.event}\n聽眾：${f.audience}\n致辭時長：${f.duration}\n主題或核心訊息：${f.theme}${f.highlights?'\n可提及的學年亮點：'+f.highlights:''}\n\n━━━ 格式及限制 ━━━\n• 長度：約${wc[f.duration]||'視時長而定'}\n• 結構：感人開場（故事、問題或金句）→ 回顧學年/活動意義 → 核心訊息（圍繞主題「${f.theme}」）→ 感謝各方 → 展望未來（激勵結語）\n• 語氣真摯、鼓舞人心，適合口語表達，避免書面腔調\n• 核心訊息【${f.theme}】需在致辭中重複強調\n• ${f.highlights?'自然融入學年亮點：'+f.highlights:''}\n• 末尾標示預估致辭時間\n• 需個人化細節以 [請填寫] 標示`}
-  },
-];
-
-const ERR_POOL=[
-  '偵測到輸入內容複雜度超出當前處理閾值，語意分析模組無法完成解析',
-  '自然語言推理引擎發生內部衝突，請求已被安全中止以防止輸出錯誤',
-  '系統負載異常，分配至本請求的運算資源不足，請稍後重試',
-  '內容安全過濾器觸發誤判，請求被標記為待人工審核狀態',
-  '語言模型上下文視窗溢出，輸入標記數量超出當前限制',
-  '分佈式節點同步失敗，無法確保輸出結果的一致性',
-  '本地快取索引發生損壞，無法取得必要的語義向量數據',
-  '請求優先級隊列異常，任務調度器發生意外中斷',
-  '熱詞偵測系統誤觸發，請求被臨時凍結等待系統解封',
-  '模型權重載入超時，推理引擎未能在規定時限內完成初始化',
-];
-
-let curCat='home', curTpl=null, twTimer=null, resText='';
-
-function updateHdrHeight(){
-  const h=document.getElementById('stickyHdr')?.offsetHeight||110;
-  document.documentElement.style.setProperty('--hdr-h',h+'px');
-}
-
-(function init(){
-  // db.js detection
-  const isDemo=!window.DB||!!window._noDb;
-  if(isDemo){
-    document.getElementById('dbWarn').style.display='';
-    document.getElementById('dmoBadge').style.display='';
-    document.getElementById('connTxt').textContent='DEMO 模式';
-    document.getElementById('connDot').style.background='#f59e0b';
-  } else {
-    document.getElementById('connDot').style.background='#22c55e';
-    document.getElementById('connTxt').textContent='db.js 已接駁';
+要求：
+- 具體描述學生的優秀表現或進步
+- 表達老師的讚賞與鼓勵
+- 請家長一同鼓勵孩子繼續努力
+- 溫暖正面的語氣
+- 繁體中文，約 200 字`
   }
-  renderCats();
-  renderTpls('home');
-  setTimeout(updateHdrHeight,80);
-  window.addEventListener('resize',updateHdrHeight);
-})();
+];
 
-function renderCats(){
-  document.getElementById('catToolbar').innerHTML=CATS.map(c=>
-    `<button class="cat-btn${c.id===curCat?' on':''}" onclick="selCat('${c.id}')">${c.ic} ${c.nm}</button>`
-  ).join('');
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let curTpl = null;
+
+/* ══════════════════════════════════════════
+   HEADER HEIGHT (fix: sticky coverage)
+══════════════════════════════════════════ */
+function updateHdrHeight(){
+  const h = document.getElementById('stickyHdr')?.offsetHeight || 95;
+  document.documentElement.style.setProperty('--hdr-h', h + 'px');
+  // keep sidebar sticky top in sync
+  const sb = document.getElementById('sidebar');
+  if(sb && window.innerWidth > 768){
+    sb.style.top    = h + 'px';
+    sb.style.height = `calc(100vh - ${h}px)`;
+  }
 }
 
-function selCat(id){curCat=id;renderCats();renderTpls(id);}
-
-function renderTpls(cat){
-  document.getElementById('tplList').innerHTML=T.filter(t=>t.cat===cat).map(t=>
-    `<div class="tc${curTpl&&curTpl.id===t.id?' on':''}" onclick="selTpl('${t.id}')">
-      <span class="tc-ic">${t.ic}</span>
-      <div class="tc-info">
-        <div class="tc-nm">${t.nm}</div>
-        <div class="tc-ds">${t.ds}</div>
-        <span class="tg tg-${t.tg}">${t.tg}</span>
-      </div>
-    </div>`
-  ).join('');
-}
-
-function selTpl(id){
-  if(twTimer){clearInterval(twTimer);twTimer=null;}
-  curTpl=T.find(t=>t.id===id);
-  if(!curTpl)return;
-  renderTpls(curCat);
-  document.getElementById('welcome').classList.add('hidden');
-  document.getElementById('mainArea').classList.remove('hidden');
-  document.getElementById('obox').classList.add('hidden');
-  showSt(null);
-  document.getElementById('fhdIc').textContent=curTpl.ic;
-  document.getElementById('fhdNm').textContent=curTpl.nm;
-  document.getElementById('fhdDs').textContent=curTpl.ds;
-  const tg=document.getElementById('fhdTg');
-  tg.textContent=curTpl.tg;tg.className=`tg tg-${curTpl.tg}`;
-  renderFlds(curTpl.flds);
-  if(window.innerWidth<=768) document.getElementById('mainArea').scrollIntoView({behavior:'smooth',block:'start'});
-}
-
-function renderFlds(flds){
-  document.getElementById('fbody').innerHTML=flds.map(f=>{
-    let inp='';
-    if(f.tp==='text') inp=`<input class="fi" type="text" id="f_${f.id}" placeholder="${f.ph||''}" ${f.req?'required':''}>`;
-    else if(f.tp==='textarea') inp=`<textarea class="fta" id="f_${f.id}" placeholder="${f.ph||''}" rows="3" ${f.req?'required':''}></textarea>`;
-    else if(f.tp==='select') inp=`<select class="fs" id="f_${f.id}">${f.opts.map(o=>`<option>${o}</option>`).join('')}</select>`;
-    return`<div class="fg"><label class="fl" for="f_${f.id}">${f.lb}${f.req?'<span class="fl-r">*</span>':'<span class="fl-o">（選填）</span>'}</label>${inp}</div>`;
-  }).join('');
-}
-
-function resetForm(){
-  if(!curTpl)return;
-  curTpl.flds.forEach(f=>{const el=document.getElementById('f_'+f.id);if(!el)return;if(f.tp==='select')el.selectedIndex=0;else el.value='';el.classList.remove('err');});
-  document.getElementById('obox').classList.add('hidden');
-  showSt(null);
-}
-
-function collectVals(){
-  const vals={};let ok=true;
-  curTpl.flds.forEach(f=>{
-    const el=document.getElementById('f_'+f.id);if(!el)return;
-    const v=el.value.trim();
-    if(f.req&&!v){el.classList.add('err');ok=false;}else{el.classList.remove('err');}
-    vals[f.id]=v;
-  });
-  return ok?vals:null;
-}
-
-function generate(){
-  if(!curTpl)return;
-  if(twTimer){clearInterval(twTimer);twTimer=null;}
-  ['sp1','sp2','sp3','sp4'].forEach(s=>{const e=document.getElementById(s);if(e)e.classList.remove('show');});
-  const vals=collectVals();if(!vals)return;
-  document.getElementById('obox').classList.remove('hidden');
-  showSt('Thinking');
-  document.getElementById('genBtn').disabled=true;
-  const n1=Math.floor(Math.random()*100)+1,n2=Math.floor(Math.random()*100)+1,isErr=(n1===n2);
-  ['sp1','sp2','sp3','sp4'].forEach((s,i)=>{setTimeout(()=>{const e=document.getElementById(s);if(e)e.classList.add('show');},300+i*480);});
+/* ══════════════════════════════════════════
+   SCROLL HELPER (fix: offset by header)
+══════════════════════════════════════════ */
+function scrollTo(elId, delay=60){
   setTimeout(()=>{
-    document.getElementById('genBtn').disabled=false;
-    ['sp1','sp2','sp3','sp4'].forEach(s=>{const e=document.getElementById(s);if(e)e.classList.remove('show');});
-    if(isErr)showErrState(n1,n2);else showResult(curTpl.gen(vals));
-  },3000+Math.random()*2000);
+    const el  = document.getElementById(elId);
+    const hh  = (document.getElementById('stickyHdr').offsetHeight || 95) + 10;
+    if(el) window.scrollTo({
+      top: el.getBoundingClientRect().top + window.pageYOffset - hh,
+      behavior:'smooth'
+    });
+  }, delay);
 }
 
-function showSt(st){
-  ['stThinking','stError','stResult'].forEach(id=>{const e=document.getElementById(id);if(e)e.classList.add('hidden');});
-  if(st){const e=document.getElementById('st'+st);if(e)e.classList.remove('hidden');}
+/* ══════════════════════════════════════════
+   INIT
+══════════════════════════════════════════ */
+function init(){
+  renderSidebar();
+  updateHdrHeight();                         // immediate
+  requestAnimationFrame(updateHdrHeight);    // after first paint
+  window.addEventListener('resize', updateHdrHeight);
 }
 
-function showErrState(n1,n2){
-  showSt('Error');
-  document.getElementById('errCode').textContent=`ERR_${String(n1).padStart(4,'0')} / MATCH_CONFLICT`;
-  const cnt=3+Math.floor(Math.random()*3);
-  const picked=[...ERR_POOL].sort(()=>Math.random()-.5).slice(0,cnt);
-  document.getElementById('errReasons').innerHTML=picked.map((r,i)=>
-    `<div class="err-r"><span class="err-rn">[E${String(i+1).padStart(2,'0')}]</span><span>${r}</span></div>`
-  ).join('');
-  document.getElementById('obox').scrollIntoView({behavior:'smooth',block:'nearest'});
+/* ══════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════ */
+function renderSidebar(){
+  document.getElementById('sidebar').innerHTML = TEMPLATES.map((t,i)=>`
+    <div class="tpl-card" id="tc_${t.id}" onclick="selTpl(${i})">
+      <div class="tpl-card-top">
+        <div class="tpl-icon">${t.icon}</div>
+        <div class="tpl-name">${t.name}</div>
+      </div>
+      <div class="tpl-desc">${t.desc}</div>
+      <div class="tpl-tags">${t.tags.map(tg=>`<span class="tag">${tg}</span>`).join('')}</div>
+    </div>
+  `).join('');
 }
 
-function dismissErr(){document.getElementById('obox').classList.add('hidden');showSt(null);}
+/* ══════════════════════════════════════════
+   SELECT TEMPLATE
+══════════════════════════════════════════ */
+function selTpl(idx){
+  curTpl = TEMPLATES[idx];
 
-function showResult(text){
-  resText=text;showSt('Result');
-  const body=document.getElementById('resBody'),cb=document.getElementById('copyBtn');
-  cb.classList.add('inv');body.textContent='';
-  document.getElementById('obox').scrollIntoView({behavior:'smooth',block:'nearest'});
-  let i=0;const cur=document.createElement('span');cur.className='cur';body.appendChild(cur);
-  if(twTimer)clearInterval(twTimer);
-  twTimer=setInterval(()=>{
-    if(i<text.length){cur.insertAdjacentText('beforebegin',text[i]);i++;body.scrollTop=body.scrollHeight;}
-    else{clearInterval(twTimer);twTimer=null;cur.remove();cb.classList.remove('inv');document.getElementById('resWc').textContent=`共 ${text.length} 個字符`;}
-  },12);
+  // sidebar highlight
+  document.querySelectorAll('.tpl-card').forEach(c=>c.classList.remove('active'));
+  document.getElementById(`tc_${curTpl.id}`)?.classList.add('active');
+
+  // header info
+  document.getElementById('tplHdrIcon').textContent  = curTpl.icon;
+  document.getElementById('tplHdrTitle').textContent = curTpl.name;
+  document.getElementById('tplHdrDesc').textContent  = curTpl.desc;
+  document.getElementById('tplHdrTags').innerHTML    =
+    curTpl.tags.map(t=>`<span class="tag">${t}</span>`).join('');
+
+  // build form fields
+  document.getElementById('formBox').innerHTML =
+    curTpl.fields.map(f=>`
+      <div>
+        <div class="field-label">${f.label}${f.required?'<span class="req">*</span>':''}</div>
+        ${renderField(f)}
+      </div>
+    `).join('') + `
+    <div class="btn-row">
+      <button id="btnGen"   onclick="generate()">✦ 產生提示詞</button>
+      <button id="btnClear" onclick="clearForm()">清除</button>
+    </div>`;
+
+  // show / hide
+  document.getElementById('welcome').style.display  = 'none';
+  document.getElementById('mainArea').style.display = 'block';
+  document.getElementById('obox').style.display     = 'none';
+
+  // scroll fix ── offset below sticky header
+  scrollTo('mainArea');
 }
 
-function doCopy(){
-  if(!resText)return;
-  const cb=document.getElementById('copyBtn');
-  const copy=()=>{cb.classList.add('ok');cb.innerHTML='<span>✓</span><span>已複製！</span>';setTimeout(()=>{cb.classList.remove('ok');cb.innerHTML='<span>📋</span><span>複製</span>';},2200);};
-  if(navigator.clipboard){navigator.clipboard.writeText(resText).then(copy).catch(()=>{fb();copy();});}else{fb();copy();}
-  function fb(){const ta=document.createElement('textarea');ta.value=resText;ta.style.cssText='position:fixed;opacity:0;';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);}
+function renderField(f){
+  if(f.type === 'text')
+    return `<input type="text" id="f_${f.id}" placeholder="${f.placeholder||''}">`;
+  if(f.type === 'textarea')
+    return `<textarea id="f_${f.id}" placeholder="${f.placeholder||''}"></textarea>`;
+  if(f.type === 'select')
+    return `<select id="f_${f.id}">${
+      f.options.map(o=>`<option>${o}</option>`).join('')
+    }</select>`;
+  return '';
 }
+
+/* ══════════════════════════════════════════
+   GENERATE
+══════════════════════════════════════════ */
+function generate(){
+  if(!curTpl) return;
+
+  const vals  = {};
+  let   valid = true;
+
+  curTpl.fields.forEach(f=>{
+    const el = document.getElementById('f_' + f.id);
+    if(!el) return;
+    const v = el.value.trim();
+    if(f.required && !v){
+      el.style.borderColor = '#f06';
+      el.classList.remove('err-shake');
+      void el.offsetWidth; // reflow
+      el.classList.add('err-shake');
+      valid = false;
+    } else {
+      el.style.borderColor = '';
+    }
+    vals[f.id] = v || el.value;
+  });
+
+  if(!valid){
+    alert('請填寫所有必填欄位（標有 * 號）');
+    return;
+  }
+
+  const prompt = curTpl.prompt(vals);
+  showOutput(prompt);
+}
+
+/* ══════════════════════════════════════════
+   OUTPUT
+══════════════════════════════════════════ */
+function showOutput(text){
+  const obox = document.getElementById('obox');
+  document.getElementById('oContent').textContent = text;
+  obox.style.display = 'block';
+  scrollTo('obox');
+}
+
+function closeOut(){
+  document.getElementById('obox').style.display = 'none';
+}
+
+function copyOut(){
+  const text = document.getElementById('oContent').textContent;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(text)
+      .then(()=>alert('✅ 已複製到剪貼簿！'))
+      .catch(()=>fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;opacity:0';
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+  alert('✅ 已複製到剪貼簿！');
+}
+
+/* ══════════════════════════════════════════
+   CLEAR
+══════════════════════════════════════════ */
+function clearForm(){
+  if(!curTpl) return;
+  curTpl.fields.forEach(f=>{
+    const el = document.getElementById('f_' + f.id);
+    if(!el) return;
+    el.value = el.tagName === 'SELECT' ? (el.options[0]?.value || '') : '';
+    el.style.borderColor = '';
+  });
+  document.getElementById('obox').style.display = 'none';
+}
+
+/* ══════════════════════════════════════════
+   START
+══════════════════════════════════════════ */
+init();
 </script>
 </body>
 </html>
