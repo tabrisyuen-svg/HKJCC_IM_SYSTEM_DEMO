@@ -4,48 +4,142 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>報告生成器</title>
+
+  <!-- ⚠️ DB依賴：../db.js 載入後自動切換真實數據，缺少時降級 DEMO 模式 -->
+  <script src="../Theme/theme.js"></script>
+  <script src="../db.js" onerror="console.warn('[Report] db.js 未找到，使用 DEMO 數據')"></script>
+
   <script src="https://cdn.tailwindcss.com"></script>
+
   <style>
-    * { box-sizing: border-box; }
-    body { background: #f8f7f4; font-family: 'Segoe UI', system-ui, sans-serif; }
-    .dot-bg {
-      background-image: radial-gradient(circle, #d1cfc8 1px, transparent 1px);
-      background-size: 22px 22px;
-    }
-    .glass {
-      background: rgba(255,255,255,0.85);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(200,200,200,0.4);
-    }
-    .module-card {
-      transition: all 0.2s ease;
-      cursor: pointer;
-      border: 1.5px solid #e5e3de;
-      background: white;
-    }
-    .module-card:hover { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.08); }
-    .module-card.selected { border-color: #6366f1; background: #f5f3ff; }
-    .module-card.selected .mod-icon { background: #6366f1; color: white; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
-    .section-block { border-left: 3px solid #6366f1; padding-left: 12px; margin-bottom: 20px; }
-    .preview-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .preview-table th { background: #f1f0ed; color: #555; font-weight: 600; padding: 8px 10px; text-align: left; border-bottom: 1px solid #e5e3de; }
-    .preview-table td { padding: 7px 10px; border-bottom: 1px solid #f0eeea; color: #333; }
-    .preview-table tr:last-child td { border-bottom: none; }
-    .preview-table tr:hover td { background: #fafaf8; }
-    .progress-bar { height: 6px; border-radius: 999px; background: #e5e3de; overflow: hidden; }
-    .progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6366f1, #818cf8); }
-    .export-btn { transition: all 0.18s ease; }
-    .export-btn:hover { transform: translateY(-1px); }
-    .step-dot { width: 8px; height: 8px; border-radius: 50%; background: #6366f1; display: inline-block; margin-right: 6px; }
-    @media print { .no-print { display: none !important; } }
-    .fade-in { animation: fadeIn 0.3s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-    .tag-green { background: #dcfce7; color: #16a34a; }
-    .tag-yellow { background: #fef9c3; color: #ca8a04; }
-    .tag-red { background: #fee2e2; color: #dc2626; }
-    .tag-blue { background: #dbeafe; color: #2563eb; }
-    .tag-purple { background: #ede9fe; color: #7c3aed; }
+/* ═══════════════════════════════════════════════════
+   報告生成器 · Report Builder
+   依賴：Tailwind CDN（版面/間距）+ 本地色票變數（深淺色模式）
+   theme.js 於 <html> 設定 data-theme="dark"|"light"
+═══════════════════════════════════════════════════ */
+:root, :root[data-theme="light"]{
+  --rpt-bg:            #f8f7f4;
+  --rpt-dot:           #d1cfc8;
+  --rpt-glass-bg:      rgba(255,255,255,0.85);
+  --rpt-glass-border:  rgba(200,200,200,0.4);
+  --rpt-card-bg:       #ffffff;
+  --rpt-card-border:   #e5e3de;
+  --rpt-card-selected: #f5f3ff;
+  --rpt-text-1:        #1f2937;
+  --rpt-text-2:        #374151;
+  --rpt-text-3:        #6b7280;
+  --rpt-text-4:        #9ca3af;
+  --rpt-text-5:        #d1d5db;
+  --rpt-th-bg:         #f1f0ed;
+  --rpt-th-fg:         #555555;
+  --rpt-td-border:     #f0eeea;
+  --rpt-row-hover:     #fafaf8;
+  --rpt-input-bg:      #ffffff;
+  --rpt-input-border:  #e5e7eb;
+  --rpt-icon-off-bg:   #f3f4f6;
+  --rpt-icon-off-fg:   #6b7280;
+}
+
+:root[data-theme="dark"]{
+  --rpt-bg:            #1c1c1e;
+  --rpt-dot:           #3a3a3c;
+  --rpt-glass-bg:      rgba(44,44,46,0.85);
+  --rpt-glass-border:  rgba(255,255,255,0.08);
+  --rpt-card-bg:       #2c2c2e;
+  --rpt-card-border:   #3a3a3c;
+  --rpt-card-selected: #302c4a;
+  --rpt-text-1:        #f5f5f7;
+  --rpt-text-2:        #d1d1d6;
+  --rpt-text-3:        #aeaeb2;
+  --rpt-text-4:        #8e8e93;
+  --rpt-text-5:        #636366;
+  --rpt-th-bg:         #262628;
+  --rpt-th-fg:         #aeaeb2;
+  --rpt-td-border:     #333335;
+  --rpt-row-hover:     #262628;
+  --rpt-input-bg:      #2c2c2e;
+  --rpt-input-border:  #3a3a3c;
+  --rpt-icon-off-bg:   #3a3a3c;
+  --rpt-icon-off-fg:   #8e8e93;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--rpt-bg);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: var(--rpt-text-1);
+  transition: background .2s;
+}
+.dot-bg {
+  background-image: radial-gradient(circle, var(--rpt-dot) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.glass {
+  background: var(--rpt-glass-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--rpt-glass-border);
+}
+.module-card {
+  transition: all 0.2s ease;
+  cursor: pointer;
+  border: 1.5px solid var(--rpt-card-border);
+  background: var(--rpt-card-bg);
+}
+.module-card:hover { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.08); }
+.module-card.selected { border-color: #6366f1; background: var(--rpt-card-selected); }
+.module-card.selected .mod-icon { background: #6366f1; color: white; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.section-block { border-left: 3px solid #6366f1; padding-left: 12px; margin-bottom: 20px; }
+.preview-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.preview-table th { background: var(--rpt-th-bg); color: var(--rpt-th-fg); font-weight: 600; padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--rpt-card-border); }
+.preview-table td { padding: 7px 10px; border-bottom: 1px solid var(--rpt-td-border); color: var(--rpt-text-1); }
+.preview-table tr:last-child td { border-bottom: none; }
+.preview-table tr:hover td { background: var(--rpt-row-hover); }
+.progress-bar { height: 6px; border-radius: 999px; background: var(--rpt-card-border); overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6366f1, #818cf8); }
+.export-btn { transition: all 0.18s ease; }
+.export-btn:hover { transform: translateY(-1px); }
+.step-dot { width: 8px; height: 8px; border-radius: 50%; background: #6366f1; display: inline-block; margin-right: 6px; }
+@media print { .no-print { display: none !important; } }
+.fade-in { animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.tag-green  { background: #dcfce7; color: #16a34a; }
+.tag-yellow { background: #fef9c3; color: #ca8a04; }
+.tag-red    { background: #fee2e2; color: #dc2626; }
+.tag-blue   { background: #dbeafe; color: #2563eb; }
+.tag-purple { background: #ede9fe; color: #7c3aed; }
+:root[data-theme="dark"] .tag-green  { background: rgba(52,199,89,.16);  color:#34d058; }
+:root[data-theme="dark"] .tag-yellow { background: rgba(255,214,10,.16); color:#ffd60a; }
+:root[data-theme="dark"] .tag-red    { background: rgba(255,69,58,.16);  color:#ff6961; }
+:root[data-theme="dark"] .tag-blue   { background: rgba(10,132,255,.18); color:#5eb1ff; }
+:root[data-theme="dark"] .tag-purple { background: rgba(191,90,242,.18); color:#d291ff; }
+
+/* ── Tailwind 灰階 utility 於深色模式的覆寫 ──
+   本頁直接以 Tailwind class 寫色，非走 theme.css 變數，故逐一覆寫 */
+:root[data-theme="dark"] .text-gray-800 { color: var(--rpt-text-1) !important; }
+:root[data-theme="dark"] .text-gray-700 { color: var(--rpt-text-2) !important; }
+:root[data-theme="dark"] .text-gray-600 { color: var(--rpt-text-2) !important; }
+:root[data-theme="dark"] .text-gray-500 { color: var(--rpt-text-3) !important; }
+:root[data-theme="dark"] .text-gray-400 { color: var(--rpt-text-4) !important; }
+:root[data-theme="dark"] .text-gray-300 { color: var(--rpt-text-5) !important; }
+:root[data-theme="dark"] .bg-white      { background: var(--rpt-card-bg) !important; }
+:root[data-theme="dark"] .bg-gray-100   { background: var(--rpt-icon-off-bg) !important; color: var(--rpt-icon-off-fg) !important; }
+:root[data-theme="dark"] .border-gray-200 { border-color: var(--rpt-input-border) !important; }
+:root[data-theme="dark"] .border-gray-100 { border-color: var(--rpt-input-border) !important; }
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select { background: var(--rpt-input-bg) !important; color: var(--rpt-text-1) !important; }
+
+:root[data-theme="dark"] .bg-indigo-50  { background: rgba(99,102,241,.14) !important; }
+:root[data-theme="dark"] .bg-emerald-50 { background: rgba(16,185,129,.14) !important; }
+:root[data-theme="dark"] .bg-amber-50   { background: rgba(245,158,11,.14) !important; }
+:root[data-theme="dark"] .bg-purple-50  { background: rgba(168,85,247,.14) !important; }
+
+/* ── DB 狀態徽章 ── */
+.db-live{background:rgba(52,199,89,.15);color:#16a34a;}
+.db-demo{background:rgba(255,159,10,.15);color:#ca8a04;}
+:root[data-theme="dark"] .db-live{background:rgba(52,199,89,.18);color:#34d058;}
+:root[data-theme="dark"] .db-demo{background:rgba(255,159,10,.18);color:#ffb340;}
   </style>
 </head>
 <body class="dot-bg min-h-screen">
@@ -62,15 +156,16 @@
       </div>
     </div>
     <div class="flex items-center gap-2">
+      <span id="modeChip" class="badge db-demo">● DEMO</span>
       <span class="badge bg-indigo-100 text-indigo-700">預覽模式</span>
       <span id="selected-count" class="badge bg-gray-100 text-gray-500">已選 0 個模組</span>
     </div>
   </div>
 
-  <div class="max-w-7xl mx-auto px-4 py-6 flex flex-col lg:flex-row gap-5">
+  <div class="max-w-7xl mx-auto px-4 py-6 flex flex-col md:flex-row gap-5">
 
     <!-- Left: Module Selector -->
-    <div class="lg:w-72 flex-shrink-0 no-print">
+    <div class="md:w-72 flex-shrink-0 no-print">
       <div class="glass rounded-2xl p-5 shadow-sm mb-4">
         <div class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">選擇報告模組</div>
 
@@ -84,11 +179,11 @@
         <div class="mb-5 grid grid-cols-2 gap-2">
           <div>
             <label class="text-xs text-gray-500 font-medium block mb-1">開始日期</label>
-            <input type="date" value="2024-09-01" class="w-full border border-gray-200 rounded-lg px-2 py-2 text-xs text-gray-700 focus:outline-none focus:border-indigo-400 bg-white"/>
+            <input id="date-start" type="date" value="2024-09-01" class="w-full border border-gray-200 rounded-lg px-2 py-2 text-xs text-gray-700 focus:outline-none focus:border-indigo-400 bg-white"/>
           </div>
           <div>
             <label class="text-xs text-gray-500 font-medium block mb-1">結束日期</label>
-            <input type="date" value="2025-01-31" class="w-full border border-gray-200 rounded-lg px-2 py-2 text-xs text-gray-700 focus:outline-none focus:border-indigo-400 bg-white"/>
+            <input id="date-end" type="date" value="2025-01-31" class="w-full border border-gray-200 rounded-lg px-2 py-2 text-xs text-gray-700 focus:outline-none focus:border-indigo-400 bg-white"/>
           </div>
         </div>
 
@@ -176,13 +271,13 @@
 
         <div class="mt-4 pt-4 border-t border-gray-100">
           <div class="text-xs text-gray-400 mb-2 font-medium">班別篩選</div>
-          <select class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 focus:outline-none focus:border-indigo-400 bg-white">
-            <option>全部班別</option>
-            <option>1A班</option>
-            <option>1B班</option>
-            <option>2A班</option>
-            <option>2B班</option>
-            <option>3A班</option>
+          <select id="class-filter" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 focus:outline-none focus:border-indigo-400 bg-white">
+            <option value="all">全部班別</option>
+            <option value="1A">1A班</option>
+            <option value="1B">1B班</option>
+            <option value="2A">2A班</option>
+            <option value="2B">2B班</option>
+            <option value="3A">3A班</option>
           </select>
         </div>
       </div>
@@ -261,17 +356,9 @@
           <div class="overflow-x-auto">
             <table class="preview-table">
               <thead>
-                <tr>
-                  <th>學號</th><th>姓名</th><th>班別</th><th>性別</th><th>家長聯絡</th><th>狀態</th>
-                </tr>
+                <tr><th>學號</th><th>姓名</th><th>班別</th><th>性別</th><th>家長聯絡</th><th>狀態</th></tr>
               </thead>
-              <tbody>
-                <tr><td>2024001</td><td>陳家明</td><td>1A</td><td>男</td><td>已登記</td><td><span class="badge tag-green">在讀</span></td></tr>
-                <tr><td>2024002</td><td>李小燕</td><td>1A</td><td>女</td><td>已登記</td><td><span class="badge tag-green">在讀</span></td></tr>
-                <tr><td>2024003</td><td>張偉強</td><td>1B</td><td>男</td><td>已登記</td><td><span class="badge tag-green">在讀</span></td></tr>
-                <tr><td>2024004</td><td>王美玲</td><td>2A</td><td>女</td><td>未登記</td><td><span class="badge tag-yellow">待更新</span></td></tr>
-                <tr><td>2024005</td><td>劉志偉</td><td>2B</td><td>男</td><td>已登記</td><td><span class="badge tag-red">休學</span></td></tr>
-              </tbody>
+              <tbody id="tbody-basic"></tbody>
             </table>
           </div>
           <div class="text-xs text-gray-300 mt-2 text-right">顯示前 5 筆 ／ 共 128 筆</div>
@@ -291,33 +378,7 @@
               <thead>
                 <tr><th>學號</th><th>姓名</th><th>出席天數</th><th>缺席</th><th>遲到</th><th>出席率</th><th>狀態</th></tr>
               </thead>
-              <tbody>
-                <tr>
-                  <td>2024001</td><td>陳家明</td><td>83</td><td>2</td><td>1</td>
-                  <td><div class="flex items-center gap-2"><div class="progress-bar w-20"><div class="progress-fill" style="width:97.6%"></div></div><span class="text-xs">97.6%</span></div></td>
-                  <td><span class="badge tag-green">優秀</span></td>
-                </tr>
-                <tr>
-                  <td>2024002</td><td>李小燕</td><td>80</td><td>5</td><td>0</td>
-                  <td><div class="flex items-center gap-2"><div class="progress-bar w-20"><div class="progress-fill" style="width:94.1%"></div></div><span class="text-xs">94.1%</span></div></td>
-                  <td><span class="badge tag-green">良好</span></td>
-                </tr>
-                <tr>
-                  <td>2024003</td><td>張偉強</td><td>72</td><td>13</td><td>4</td>
-                  <td><div class="flex items-center gap-2"><div class="progress-bar w-20"><div class="progress-fill" style="width:84.7%"></div></div><span class="text-xs">84.7%</span></div></td>
-                  <td><span class="badge tag-yellow">注意</span></td>
-                </tr>
-                <tr>
-                  <td>2024004</td><td>王美玲</td><td>65</td><td>20</td><td>2</td>
-                  <td><div class="flex items-center gap-2"><div class="progress-bar w-20"><div class="progress-fill" style="width:76.5%;background:linear-gradient(90deg,#f59e0b,#fbbf24)"></div></div><span class="text-xs">76.5%</span></div></td>
-                  <td><span class="badge tag-red">警告</span></td>
-                </tr>
-                <tr>
-                  <td>2024005</td><td>劉志偉</td><td>85</td><td>0</td><td>0</td>
-                  <td><div class="flex items-center gap-2"><div class="progress-bar w-20"><div class="progress-fill" style="width:100%"></div></div><span class="text-xs">100%</span></div></td>
-                  <td><span class="badge tag-green">完美</span></td>
-                </tr>
-              </tbody>
+              <tbody id="tbody-attendance"></tbody>
             </table>
           </div>
         </div>
@@ -336,13 +397,7 @@
               <thead>
                 <tr><th>學號</th><th>姓名</th><th>中文</th><th>英文</th><th>數學</th><th>常識</th><th>平均</th><th>等級</th></tr>
               </thead>
-              <tbody>
-                <tr><td>2024001</td><td>陳家明</td><td>88</td><td>92</td><td>95</td><td>86</td><td><strong>90.3</strong></td><td><span class="badge tag-green">A</span></td></tr>
-                <tr><td>2024002</td><td>李小燕</td><td>75</td><td>80</td><td>72</td><td>78</td><td><strong>76.3</strong></td><td><span class="badge tag-blue">B</span></td></tr>
-                <tr><td>2024003</td><td>張偉強</td><td>65</td><td>70</td><td>68</td><td>62</td><td><strong>66.3</strong></td><td><span class="badge tag-yellow">C</span></td></tr>
-                <tr><td>2024004</td><td>王美玲</td><td>82</td><td>85</td><td>79</td><td>88</td><td><strong>83.5</strong></td><td><span class="badge tag-blue">B+</span></td></tr>
-                <tr><td>2024005</td><td>劉志偉</td><td>55</td><td>60</td><td>58</td><td>52</td><td><strong>56.3</strong></td><td><span class="badge tag-red">D</span></td></tr>
-              </tbody>
+              <tbody id="tbody-grade"></tbody>
             </table>
           </div>
         </div>
@@ -361,11 +416,7 @@
               <thead>
                 <tr><th>學號</th><th>姓名</th><th>已完成</th><th>進行中</th><th>逾期</th><th>完成率</th></tr>
               </thead>
-              <tbody>
-                <tr><td>2024001</td><td>陳家明</td><td>22</td><td>2</td><td>0</td><td><div class="flex items-center gap-2"><div class="progress-bar w-20"><div class="progress-fill" style="width:91.7%"></div></div><span class="text-xs">91.7%</span></div></td></tr>
-                <tr><td>2024002</td><td>李小燕</td><td>18</td><td>4</td><td>2</td><td><div class="flex items-center gap-2"><div class="progress-bar w-20"><div class="progress-fill" style="width:75%"></div></div><span class="text-xs">75%</span></div></td></tr>
-                <tr><td>2024003</td><td>張偉強</td><td>14</td><td>5</td><td>5</td><td><div class="flex items-center gap-2"><div class="progress-bar w-20"><div class="progress-fill" style="width:58.3%;background:linear-gradient(90deg,#f59e0b,#fbbf24)"></div></div><span class="text-xs">58.3%</span></div></td></tr>
-              </tbody>
+              <tbody id="tbody-task"></tbody>
             </table>
           </div>
         </div>
@@ -383,10 +434,7 @@
               <thead>
                 <tr><th>學號</th><th>姓名</th><th>已達節點</th><th>進行中</th><th>未開始</th><th>整體進度</th></tr>
               </thead>
-              <tbody>
-                <tr><td>2024001</td><td>陳家明</td><td>8</td><td>2</td><td>1</td><td><div class="flex items-center gap-2"><div class="progress-bar w-20"><div class="progress-fill" style="width:80%"></div></div><span class="text-xs">80%</span></div></td></tr>
-                <tr><td>2024002</td><td>李小燕</td><td>6</td><td>3</td><td>2</td><td><div class="flex items-center gap-2"><div class="progress-bar w-20"><div class="progress-fill" style="width:63%"></div></div><span class="text-xs">63%</span></div></td></tr>
-              </tbody>
+              <tbody id="tbody-milestone"></tbody>
             </table>
           </div>
         </div>
@@ -404,11 +452,7 @@
               <thead>
                 <tr><th>學號</th><th>姓名</th><th>對話次數</th><th>最後互動</th><th>AI 建議摘要</th></tr>
               </thead>
-              <tbody>
-                <tr><td>2024001</td><td>陳家明</td><td>12</td><td>2025-01-20</td><td class="text-xs text-gray-500">建議加強英文寫作練習，整體表現優秀。</td></tr>
-                <tr><td>2024002</td><td>李小燕</td><td>8</td><td>2025-01-18</td><td class="text-xs text-gray-500">數學基礎需要鞏固，建議額外練習。</td></tr>
-                <tr><td>2024003</td><td>張偉強</td><td>3</td><td>2025-01-10</td><td class="text-xs text-gray-500">出席率偏低影響學習，建議家長溝通。</td></tr>
-              </tbody>
+              <tbody id="tbody-ai"></tbody>
             </table>
           </div>
         </div>
@@ -426,11 +470,7 @@
               <thead>
                 <tr><th>學號</th><th>姓名</th><th>操行評級</th><th>正面記錄</th><th>事件記錄</th><th>評語</th></tr>
               </thead>
-              <tbody>
-                <tr><td>2024001</td><td>陳家明</td><td><span class="badge tag-green">A</span></td><td>3</td><td>0</td><td class="text-xs text-gray-500">積極參與課堂，表現良好。</td></tr>
-                <tr><td>2024002</td><td>李小燕</td><td><span class="badge tag-blue">B+</span></td><td>1</td><td>1</td><td class="text-xs text-gray-500">整體表現不錯，偶有小紛爭。</td></tr>
-                <tr><td>2024003</td><td>張偉強</td><td><span class="badge tag-yellow">C</span></td><td>0</td><td>4</td><td class="text-xs text-gray-500">需要加強紀律，建議輔導跟進。</td></tr>
-              </tbody>
+              <tbody id="tbody-behaviour"></tbody>
             </table>
           </div>
         </div>
@@ -450,75 +490,249 @@
     <span id="toast-msg">操作成功</span>
   </div>
 
-  <script>
-    const moduleMap = {
-      basic: 'section-basic',
-      attendance: 'section-attendance',
-      grade: 'section-grade',
-      task: 'section-task',
-      milestone: 'section-milestone',
-      ai: 'section-ai',
-      behaviour: 'section-behaviour'
-    };
+<script>
+/* ══════════════════════════════════════════════════
+   DB INTERFACE · 報告生成器 Report Builder
+   ⚠️ 此頁面設計為配合 ../db.js 使用
+   · db.js 存在且提供 window.DB.getReportModule() → 自動切換真實數據
+   · 未偵測到                                    → 使用下方 DEMO 數據
+   ──────────────────────────────────────────────────
+   db.js 實裝規範（供日後對接）：
+     window.DB = {
+       getReportModule: async (moduleKey, filters) => Row[],
+     };
+     // filters = { start, end, cls }
+     // moduleKey ∈ basic | attendance | grade | task | milestone | ai | behaviour
+   資料表參考：
+     rpt_students   → 學生基本資料      rpt_attendance → 出席記錄
+     rpt_grades     → 成績              rpt_tasks      → 任務完成率
+     rpt_milestones → 學習節點          rpt_ai_logs    → AI 教練互動
+     rpt_behaviour  → 行為記錄
+══════════════════════════════════════════════════ */
+const RPT_DB = {
+  hasDB: () => typeof window.DB !== 'undefined' && typeof window.DB.getReportModule === 'function',
 
-    function toggleModule(card) {
-      const checkbox = card.querySelector('.mod-check');
-      checkbox.checked = !checkbox.checked;
-      updateCard(card, checkbox.checked);
+  updateStatus() {
+    const chip = document.getElementById('modeChip');
+    if (this.hasDB()) {
+      chip.textContent = '● LIVE';
+      chip.classList.remove('db-demo');
+      chip.classList.add('db-live');
+    } else {
+      chip.textContent = '● DEMO';
+      chip.classList.remove('db-live');
+      chip.classList.add('db-demo');
     }
+  },
 
-    function syncCheck(checkbox) {
-      const card = checkbox.closest('.module-card');
-      updateCard(card, checkbox.checked);
-      event.stopPropagation();
-    }
-
-    function updateCard(card, checked) {
-      const module = card.dataset.module;
-      const icon = card.querySelector('.mod-icon');
-      if (checked) {
-        card.classList.add('selected');
-        icon.classList.remove('bg-gray-100', 'text-gray-500');
-        icon.classList.add('bg-indigo-600', 'text-white');
-        const sec = document.getElementById(moduleMap[module]);
-        if (sec) { sec.style.display = ''; sec.classList.add('fade-in'); }
-      } else {
-        card.classList.remove('selected');
-        icon.classList.remove('bg-indigo-600', 'text-white');
-        icon.classList.add('bg-gray-100', 'text-gray-500');
-        const sec = document.getElementById(moduleMap[module]);
-        if (sec) sec.style.display = 'none';
+  async getModule(key, demoData) {
+    if (this.hasDB()) {
+      try {
+        const data = await window.DB.getReportModule(key, getFilters());
+        if (data?.length) return data;
+      } catch (err) {
+        console.warn(`[Report] DB.getReportModule(${key}) failed, fallback DEMO:`, err);
       }
-      updateCounts();
     }
+    return demoData;
+  }
+};
 
-    function updateCounts() {
-      const selected = document.querySelectorAll('.module-card.selected').length;
-      document.getElementById('selected-count').textContent = `已選 ${selected} 個模組`;
-      document.getElementById('modules-badge').textContent = `${selected} 個模組`;
-    }
+/* ══ DEMO DATA ══════════════════════════════════
+   db.js 未接駁時的備用數據（5 名樣本學生）
+═══════════════════════════════════════════════ */
+const DEMO_BASIC = [
+  { no:'2024001', name:'陳家明', cls:'1A', gender:'男', parent:'已登記', status:'在讀',  statusTag:'green'  },
+  { no:'2024002', name:'李小燕', cls:'1A', gender:'女', parent:'已登記', status:'在讀',  statusTag:'green'  },
+  { no:'2024003', name:'張偉強', cls:'1B', gender:'男', parent:'已登記', status:'在讀',  statusTag:'green'  },
+  { no:'2024004', name:'王美玲', cls:'2A', gender:'女', parent:'未登記', status:'待更新', statusTag:'yellow' },
+  { no:'2024005', name:'劉志偉', cls:'2B', gender:'男', parent:'已登記', status:'休學',  statusTag:'red'    },
+];
 
-    // Report title sync
-    document.getElementById('report-title-input').addEventListener('input', function() {
-      document.getElementById('report-title-display').textContent = this.value || '未命名報告';
-    });
+const DEMO_ATTENDANCE = [
+  { no:'2024001', name:'陳家明', present:83, absent:2,  late:1, rate:97.6, tag:'優秀', tagColor:'green'  },
+  { no:'2024002', name:'李小燕', present:80, absent:5,  late:0, rate:94.1, tag:'良好', tagColor:'green'  },
+  { no:'2024003', name:'張偉強', present:72, absent:13, late:4, rate:84.7, tag:'注意', tagColor:'yellow' },
+  { no:'2024004', name:'王美玲', present:65, absent:20, late:2, rate:76.5, tag:'警告', tagColor:'red'    },
+  { no:'2024005', name:'劉志偉', present:85, absent:0,  late:0, rate:100,  tag:'完美', tagColor:'green'  },
+];
 
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      t.style.opacity = '1';
-      setTimeout(() => t.style.opacity = '0', 2800);
-    }
+const DEMO_GRADES = [
+  { no:'2024001', name:'陳家明', chi:88, eng:92, math:95, gs:86, avg:90.3, grade:'A',  gradeColor:'green'  },
+  { no:'2024002', name:'李小燕', chi:75, eng:80, math:72, gs:78, avg:76.3, grade:'B',  gradeColor:'blue'   },
+  { no:'2024003', name:'張偉強', chi:65, eng:70, math:68, gs:62, avg:66.3, grade:'C',  gradeColor:'yellow' },
+  { no:'2024004', name:'王美玲', chi:82, eng:85, math:79, gs:88, avg:83.5, grade:'B+', gradeColor:'blue'   },
+  { no:'2024005', name:'劉志偉', chi:55, eng:60, math:58, gs:52, avg:56.3, grade:'D',  gradeColor:'red'    },
+];
 
-    function exportExcel() {
-      showToast('✅ Excel 報告已開始生成，稍後下載...');
-    }
+const DEMO_TASKS = [
+  { no:'2024001', name:'陳家明', done:22, ongoing:2, overdue:0, rate:91.7 },
+  { no:'2024002', name:'李小燕', done:18, ongoing:4, overdue:2, rate:75   },
+  { no:'2024003', name:'張偉強', done:14, ongoing:5, overdue:5, rate:58.3 },
+];
 
-    function exportPDF() {
-      showToast('✅ PDF 報告已開始生成，稍後下載...');
-    }
+const DEMO_MILESTONES = [
+  { no:'2024001', name:'陳家明', done:8, ongoing:2, notStarted:1, progress:80 },
+  { no:'2024002', name:'李小燕', done:6, ongoing:3, notStarted:2, progress:63 },
+];
 
-    updateCounts();
-  </script>
+const DEMO_AI = [
+  { no:'2024001', name:'陳家明', chats:12, last:'2025-01-20', note:'建議加強英文寫作練習，整體表現優秀。' },
+  { no:'2024002', name:'李小燕', chats:8,  last:'2025-01-18', note:'數學基礎需要鞏固，建議額外練習。'     },
+  { no:'2024003', name:'張偉強', chats:3,  last:'2025-01-10', note:'出席率偏低影響學習，建議家長溝通。'   },
+];
+
+const DEMO_BEHAVIOUR = [
+  { no:'2024001', name:'陳家明', grade:'A',  gradeColor:'green',  positive:3, incident:0, note:'積極參與課堂，表現良好。'     },
+  { no:'2024002', name:'李小燕', grade:'B+', gradeColor:'blue',   positive:1, incident:1, note:'整體表現不錯，偶有小紛爭。'   },
+  { no:'2024003', name:'張偉強', grade:'C',  gradeColor:'yellow', positive:0, incident:4, note:'需要加強紀律，建議輔導跟進。' },
+];
+
+const DEMO_MAP = {
+  basic: DEMO_BASIC, attendance: DEMO_ATTENDANCE, grade: DEMO_GRADES,
+  task: DEMO_TASKS, milestone: DEMO_MILESTONES, ai: DEMO_AI, behaviour: DEMO_BEHAVIOUR
+};
+
+const moduleMap = {
+  basic: 'section-basic', attendance: 'section-attendance', grade: 'section-grade',
+  task: 'section-task', milestone: 'section-milestone', ai: 'section-ai', behaviour: 'section-behaviour'
+};
+
+/* ══ FILTERS ══ */
+function getFilters() {
+  return {
+    start: document.getElementById('date-start').value,
+    end:   document.getElementById('date-end').value,
+    cls:   document.getElementById('class-filter').value,
+  };
+}
+
+/* ══ RENDER FUNCTIONS（每個模組一組 row renderer）══ */
+const ROW_RENDERERS = {
+  basic: rows => rows.map(r => `
+    <tr>
+      <td>${r.no}</td><td>${r.name}</td><td>${r.cls}</td><td>${r.gender}</td>
+      <td>${r.parent}</td><td><span class="badge tag-${r.statusTag}">${r.status}</span></td>
+    </tr>`).join(''),
+
+  attendance: rows => rows.map(r => `
+    <tr>
+      <td>${r.no}</td><td>${r.name}</td><td>${r.present}</td><td>${r.absent}</td><td>${r.late}</td>
+      <td><div class="flex items-center gap-2"><div class="progress-bar w-20"><div class="progress-fill" style="width:${r.rate}%${r.rate<80?';background:linear-gradient(90deg,#f59e0b,#fbbf24)':''}"></div></div><span class="text-xs">${r.rate}%</span></div></td>
+      <td><span class="badge tag-${r.tagColor}">${r.tag}</span></td>
+    </tr>`).join(''),
+
+  grade: rows => rows.map(r => `
+    <tr>
+      <td>${r.no}</td><td>${r.name}</td><td>${r.chi}</td><td>${r.eng}</td><td>${r.math}</td><td>${r.gs}</td>
+      <td><strong>${r.avg}</strong></td><td><span class="badge tag-${r.gradeColor}">${r.grade}</span></td>
+    </tr>`).join(''),
+
+  task: rows => rows.map(r => `
+    <tr>
+      <td>${r.no}</td><td>${r.name}</td><td>${r.done}</td><td>${r.ongoing}</td><td>${r.overdue}</td>
+      <td><div class="flex items-center gap-2"><div class="progress-bar w-20"><div class="progress-fill" style="width:${r.rate}%${r.rate<70?';background:linear-gradient(90deg,#f59e0b,#fbbf24)':''}"></div></div><span class="text-xs">${r.rate}%</span></div></td>
+    </tr>`).join(''),
+
+  milestone: rows => rows.map(r => `
+    <tr>
+      <td>${r.no}</td><td>${r.name}</td><td>${r.done}</td><td>${r.ongoing}</td><td>${r.notStarted}</td>
+      <td><div class="flex items-center gap-2"><div class="progress-bar w-20"><div class="progress-fill" style="width:${r.progress}%"></div></div><span class="text-xs">${r.progress}%</span></div></td>
+    </tr>`).join(''),
+
+  ai: rows => rows.map(r => `
+    <tr>
+      <td>${r.no}</td><td>${r.name}</td><td>${r.chats}</td><td>${r.last}</td>
+      <td class="text-xs text-gray-500">${r.note}</td>
+    </tr>`).join(''),
+
+  behaviour: rows => rows.map(r => `
+    <tr>
+      <td>${r.no}</td><td>${r.name}</td><td><span class="badge tag-${r.gradeColor}">${r.grade}</span></td>
+      <td>${r.positive}</td><td>${r.incident}</td><td class="text-xs text-gray-500">${r.note}</td>
+    </tr>`).join(''),
+};
+
+const renderedModules = new Set();
+
+async function loadAndRenderModule(key) {
+  const tbody = document.getElementById('tbody-' + key);
+  if (!tbody) return;
+  tbody.innerHTML = `<tr><td colspan="8" class="text-center text-gray-400 py-4 text-xs">載入中…</td></tr>`;
+  const rows = await RPT_DB.getModule(key, DEMO_MAP[key]);
+  tbody.innerHTML = ROW_RENDERERS[key](rows);
+  renderedModules.add(key);
+}
+
+/* ══ MODULE TOGGLE ══ */
+function toggleModule(card) {
+  const checkbox = card.querySelector('.mod-check');
+  checkbox.checked = !checkbox.checked;
+  updateCard(card, checkbox.checked);
+}
+
+function syncCheck(checkbox) {
+  const card = checkbox.closest('.module-card');
+  updateCard(card, checkbox.checked);
+  event.stopPropagation();
+}
+
+function updateCard(card, checked) {
+  const module = card.dataset.module;
+  const icon = card.querySelector('.mod-icon');
+  const sec = document.getElementById(moduleMap[module]);
+  if (checked) {
+    card.classList.add('selected');
+    icon.classList.remove('bg-gray-100', 'text-gray-500');
+    icon.classList.add('bg-indigo-600', 'text-white');
+    if (sec) { sec.style.display = ''; sec.classList.add('fade-in'); }
+    loadAndRenderModule(module);
+  } else {
+    card.classList.remove('selected');
+    icon.classList.remove('bg-indigo-600', 'text-white');
+    icon.classList.add('bg-gray-100', 'text-gray-500');
+    if (sec) sec.style.display = 'none';
+  }
+  updateCounts();
+}
+
+function updateCounts() {
+  const selected = document.querySelectorAll('.module-card.selected').length;
+  document.getElementById('selected-count').textContent = `已選 ${selected} 個模組`;
+  document.getElementById('modules-badge').textContent = `${selected} 個模組`;
+}
+
+/* 篩選條件變更 → 重新載入已勾選模組（模擬重新查詢 DB） */
+function onFilterChange() {
+  document.querySelectorAll('.module-card.selected').forEach(card => {
+    loadAndRenderModule(card.dataset.module);
+  });
+}
+document.getElementById('date-start').addEventListener('change', onFilterChange);
+document.getElementById('date-end').addEventListener('change', onFilterChange);
+document.getElementById('class-filter').addEventListener('change', onFilterChange);
+
+/* Report title sync */
+document.getElementById('report-title-input').addEventListener('input', function() {
+  document.getElementById('report-title-display').textContent = this.value || '未命名報告';
+});
+
+/* ══ TOAST / EXPORT ══ */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.style.opacity = '1';
+  setTimeout(() => t.style.opacity = '0', 2800);
+}
+function exportExcel() { showToast('✅ Excel 報告已開始生成，稍後下載...'); }
+function exportPDF()   { showToast('✅ PDF 報告已開始生成，稍後下載...'); }
+
+/* ══ BOOTSTRAP ══ */
+(async () => {
+  RPT_DB.updateStatus();
+  updateCounts();
+  await Promise.all(['basic', 'attendance', 'grade'].map(loadAndRenderModule));
+})();
+</script>
 </body>
 </html>
