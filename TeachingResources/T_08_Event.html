@@ -2,24 +2,20 @@
 <html lang="zh-HK">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>T-08 · Events</title>
-
-<!-- ════════════════════════════════════════════════
-     theme.css  —  Dark Native Toolbar UI
-     T-08 · Events  ·  (extract to theme.css in production)
-════════════════════════════════════════════════ -->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>活動管理 · T-08</title>
+<link rel="stylesheet" href="../Theme/theme.css">
+<script src="../Theme/theme.js"></script>
+<!-- ⚠️ DB依賴：../db.js 載入後自動切換真實數據，缺少時降級 DEMO 模式 -->
+<script src="../db.js" onerror="console.warn('[T-08] db.js 未找到，使用 DEMO 數據')"></script>
 <style>
-/* ── Design tokens ──────────────────────────── */
-:root {
-  --dark:   #f2f2f7;
-  --card:   #ffffff;
-  --card2:  #f2f2f7;
-  --muted:  #8e8e93;
-  --cg:     #34c759;
-  --shadow: rgba(0,0,0,.06);
-
-  /* Toolbar chrome */
+/* ═══════════════════════════════════════════════════
+   T-08 · 活動管理 Events
+   依賴 theme.css → --dark --card --card2 --border --text --muted --cg --co --cr --shadow
+   本地補充：--tb-* --fb-* --c-school/trip/comp/ceremony/other --rp --rc --rb
+═══════════════════════════════════════════════════ */
+:root{
+  /* Toolbar chrome（本地補充） */
   --tb-bg:        #1c1c1e;
   --tb-fg:        #ffffff;
   --tb-btn-bg:    #3a3a3c;
@@ -29,650 +25,443 @@
   --tb-accent:    #d4ff6e;
   --tb-sep:       rgba(255,255,255,.08);
 
-  /* Filter bar */
+  /* Filter bar（本地補充） */
   --fb-bg:      #2c2c2e;
   --fb-sep:     rgba(255,255,255,.06);
   --fb-chip:    #3a3a3c;
   --fb-chip-fg: rgba(235,235,245,.65);
 
-  /* Type colours */
+  /* 活動類型色（本地補充） */
   --c-school:   #0a84ff;
   --c-trip:     #30d158;
   --c-comp:     #ff9f0a;
   --c-ceremony: #bf5af2;
   --c-other:    #636366;
 
-  /* Radii */
+  /* 狀態色（本地補充，theme.css 若已有 --co/--cr 會被覆寫） */
+  --co: #ff9500;
+  --cr: #ff3b30;
+
+  /* Radii（本地補充） */
   --rp: 999px;
   --rc: 14px;
   --rb:  8px;
 }
 
-/* ── Reset ──────────────────────────────────── */
-*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
 
-html, body {
-  height: 100%;
-  overflow: hidden;
+html,body{height:100%;overflow:hidden;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang HK','Helvetica Neue',sans-serif;
+  background:var(--dark,#f2f2f7);
+  color:var(--text,#1c1c1e);
+  -webkit-font-smoothing:antialiased;
 }
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang HK', 'Helvetica Neue', sans-serif;
-  background: var(--dark);
-  color: #1c1c1e;
-  -webkit-font-smoothing: antialiased;
-}
-
-.page-wrap {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
+.page-wrap{display:flex;flex-direction:column;height:100%;}
 
 /* ════════════════════════════════════════════
    TOOLBAR
 ════════════════════════════════════════════ */
-.toolbar {
-  flex-shrink: 0;
-  background: var(--tb-bg);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 16px;
+.toolbar{
+  flex-shrink:0;
+  background:var(--tb-bg,#1c1c1e);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 16px;
   padding-top:   calc(env(safe-area-inset-top,   0px) + 10px);
   padding-left:  calc(env(safe-area-inset-left,  0px) + 16px);
   padding-right: calc(env(safe-area-inset-right, 0px) + 16px);
-  border-bottom: 1px solid var(--tb-sep);
+  border-bottom:1px solid var(--tb-sep,rgba(255,255,255,.08));
 }
 
-.tb-left  { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-.tb-right { display: flex; align-items: center; gap: 6px; }
+.tb-left{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.tb-right{display:flex;align-items:center;gap:6px;}
 
-.tb-logo {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .1em;
-  color: var(--tb-accent);
-  padding: 3px 9px;
-  background: rgba(212,255,110,.1);
-  border-radius: var(--rp);
-  white-space: nowrap;
+.tb-logo{
+  font-size:11px;font-weight:800;letter-spacing:.1em;
+  color:var(--tb-accent,#d4ff6e);
+  padding:3px 9px;background:rgba(212,255,110,.1);
+  border-radius:var(--rp,999px);white-space:nowrap;
 }
 
-.tb-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--tb-fg);
-  white-space: nowrap;
+.tb-title{font-size:14px;font-weight:600;color:var(--tb-fg,#fff);white-space:nowrap;}
+
+.view-toggle{
+  display:flex;background:var(--tb-btn-bg,#3a3a3c);
+  border-radius:var(--rp,999px);padding:3px;gap:2px;
 }
 
-.view-toggle {
-  display: flex;
-  background: var(--tb-btn-bg);
-  border-radius: var(--rp);
-  padding: 3px;
-  gap: 2px;
+.vt-btn{
+  padding:4px 11px;border-radius:var(--rp,999px);
+  font-size:11px;font-weight:600;cursor:pointer;border:none;
+  background:transparent;color:var(--tb-btn-fg,rgba(235,235,245,.6));
+  transition:background .15s,color .15s;white-space:nowrap;
 }
+.vt-btn.active{background:var(--tb-btn-on,#fff);color:var(--tb-btn-on-fg,#1c1c1e);}
 
-.vt-btn {
-  padding: 4px 11px;
-  border-radius: var(--rp);
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  border: none;
-  background: transparent;
-  color: var(--tb-btn-fg);
-  transition: background .15s, color .15s;
-  white-space: nowrap;
+.tb-add{
+  padding:5px 13px;border-radius:var(--rp,999px);
+  font-size:12px;font-weight:700;cursor:pointer;border:none;
+  background:var(--tb-accent,#d4ff6e);color:#1a1a1a;
+  white-space:nowrap;transition:opacity .15s;
 }
-.vt-btn.active { background: var(--tb-btn-on); color: var(--tb-btn-on-fg); }
+.tb-add:hover{opacity:.82;}
 
-.tb-add {
-  padding: 5px 13px;
-  border-radius: var(--rp);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  border: none;
-  background: var(--tb-accent);
-  color: #1a1a1a;
-  white-space: nowrap;
-  transition: opacity .15s;
+.db-tag{
+  font-size:10px;font-weight:700;padding:2px 8px;
+  border-radius:var(--rp,999px);letter-spacing:.05em;flex-shrink:0;
 }
-.tb-add:hover { opacity: .82; }
+.db-live{background:rgba(52,199,89,.18);color:var(--cg,#34c759);}
+.db-demo{background:rgba(255,149,0,.18);color:var(--co,#ff9500);}
 
-.db-tag {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: var(--rp);
-  letter-spacing: .05em;
-  flex-shrink: 0;
-}
-.db-live { background: rgba(52,199,89,.18);  color: #34c759; }
-.db-demo { background: rgba(255,149,0,.18);  color: #ff9500; }
+/* ── 連線狀態 dot（桌面才顯示，與 D-01 一致） ── */
+.db-st{display:none;align-items:center;gap:5px;}
+.db-dot{width:7px;height:7px;border-radius:50%;background:var(--co,#ff9500);transition:background .3s;}
+.db-txt{font-size:11px;color:rgba(255,255,255,.5);white-space:nowrap;}
 
 /* ════════════════════════════════════════════
-   FILTER BAR  —  full-width toolbar strip
+   FILTER BAR — full-width toolbar strip
 ════════════════════════════════════════════ */
-.filter-bar {
-  flex-shrink: 0;
-  background: var(--fb-bg);
-  border-bottom: 1px solid var(--fb-sep);
-}
+.filter-bar{flex-shrink:0;background:var(--fb-bg,#2c2c2e);border-bottom:1px solid var(--fb-sep,rgba(255,255,255,.06));}
 
-.filter-scroll {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
+.filter-scroll{
+  display:flex;align-items:center;gap:6px;padding:8px 16px;
   padding-left:  calc(env(safe-area-inset-left,  0px) + 16px);
   padding-right: calc(env(safe-area-inset-right, 0px) + 16px);
-  overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;
 }
-.filter-scroll::-webkit-scrollbar { display: none; }
+.filter-scroll::-webkit-scrollbar{display:none;}
 
-.f-chip {
-  flex-shrink: 0;
-  padding: 4px 12px;
-  border-radius: var(--rp);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .02em;
-  cursor: pointer;
-  border: none;
-  background: var(--fb-chip);
-  color: var(--fb-chip-fg);
-  transition: background .15s, color .15s;
+.f-chip{
+  flex-shrink:0;padding:4px 12px;border-radius:var(--rp,999px);
+  font-size:11px;font-weight:700;letter-spacing:.02em;cursor:pointer;border:none;
+  background:var(--fb-chip,#3a3a3c);color:var(--fb-chip-fg,rgba(235,235,245,.65));
+  transition:background .15s,color .15s;
 }
-.f-chip.a-all      { background: #fff;              color: #1c1c1e; }
-.f-chip.a-school   { background: var(--c-school);   color: #fff; }
-.f-chip.a-trip     { background: var(--c-trip);     color: #fff; }
-.f-chip.a-comp     { background: var(--c-comp);     color: #1a1a1a; }
-.f-chip.a-ceremony { background: var(--c-ceremony); color: #fff; }
-.f-chip.a-other    { background: var(--c-other);    color: #fff; }
+.f-chip.a-all{background:var(--tb-btn-on,#fff);color:var(--tb-btn-on-fg,#1c1c1e);}
+.f-chip.a-school{background:var(--c-school,#0a84ff);color:#fff;}
+.f-chip.a-trip{background:var(--c-trip,#30d158);color:#fff;}
+.f-chip.a-comp{background:var(--c-comp,#ff9f0a);color:#1a1a1a;}
+.f-chip.a-ceremony{background:var(--c-ceremony,#bf5af2);color:#fff;}
+.f-chip.a-other{background:var(--c-other,#636366);color:#fff;}
 
 /* ════════════════════════════════════════════
    SPLIT LAYOUT
 ════════════════════════════════════════════ */
-.layout {
-  flex: 1;
-  overflow: hidden;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 280px 1fr;
-}
+.layout{flex:1;overflow:hidden;min-height:0;display:grid;grid-template-columns:280px 1fr;}
 
 /* ════════════════════════════════════════════
    SIDEBAR
 ════════════════════════════════════════════ */
-.sidebar {
-  background: var(--card);
-  border-right: 1px solid rgba(0,0,0,.07);
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+.sidebar{
+  background:var(--card,#fff);
+  border-right:1px solid var(--border,rgba(0,0,0,.08));
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
 }
 
-.event-item {
-  padding: 11px 14px 11px 11px;
-  border-left: 3px solid transparent;
-  border-bottom: 1px solid rgba(0,0,0,.04);
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  cursor: pointer;
-  transition: background .12s;
+.event-item{
+  padding:11px 14px 11px 11px;border-left:3px solid transparent;
+  border-bottom:1px solid var(--border,rgba(0,0,0,.06));
+  display:flex;align-items:flex-start;gap:10px;cursor:pointer;
+  transition:background .12s;-webkit-tap-highlight-color:transparent;
 }
-.event-item:hover  { background: rgba(0,0,0,.025); }
-.event-item.active { background: rgba(10,132,255,.06); border-left-color: var(--c-school); }
+.event-item:hover{background:var(--card2,#f2f2f7);}
+.event-item.active{background:rgba(10,132,255,.06);border-left-color:var(--c-school,#0a84ff);}
 
-.ei-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
-.ei-body { flex: 1; min-width: 0; }
+.ei-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.ei-body{flex:1;min-width:0;}
 
-.ei-name {
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 3px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.ei-name{
+  font-size:13px;font-weight:600;margin-bottom:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  color:var(--text,#1c1c1e);
 }
 
-.ei-meta {
-  font-size: 10px;
-  color: var(--muted);
-  display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-  margin-bottom: 4px;
+.ei-meta{
+  font-size:10px;color:var(--muted,#8e8e93);
+  display:flex;gap:7px;flex-wrap:wrap;margin-bottom:4px;
 }
-.ei-warn { color: #ff9500; }
-.ei-err  { color: #ff3b30; }
+.ei-warn{color:var(--co,#ff9500);}
+.ei-err{color:var(--cr,#ff3b30);}
 
-/* Type badge */
-.type-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: var(--rp);
-  font-size: 10px;
-  font-weight: 700;
-}
-.badge-school   { background: rgba(10,132,255,.12);  color: var(--c-school); }
-.badge-trip     { background: rgba(48,209,88,.12);   color: var(--c-trip); }
-.badge-comp     { background: rgba(255,159,10,.12);  color: var(--c-comp); }
-.badge-ceremony { background: rgba(191,90,242,.12);  color: var(--c-ceremony); }
-.badge-other    { background: rgba(99,99,102,.12);   color: var(--c-other); }
+.type-badge{display:inline-block;padding:2px 8px;border-radius:var(--rp,999px);font-size:10px;font-weight:700;}
+.badge-school{background:rgba(10,132,255,.12);color:var(--c-school,#0a84ff);}
+.badge-trip{background:rgba(48,209,88,.12);color:var(--c-trip,#30d158);}
+.badge-comp{background:rgba(255,159,10,.12);color:var(--c-comp,#ff9f0a);}
+.badge-ceremony{background:rgba(191,90,242,.12);color:var(--c-ceremony,#bf5af2);}
+.badge-other{background:rgba(99,99,102,.12);color:var(--c-other,#636366);}
 
-/* Dot colours */
-.dot-school   { background: var(--c-school); }
-.dot-trip     { background: var(--c-trip); }
-.dot-comp     { background: var(--c-comp); }
-.dot-ceremony { background: var(--c-ceremony); }
-.dot-other    { background: var(--c-other); }
+.dot-school{background:var(--c-school,#0a84ff);}
+.dot-trip{background:var(--c-trip,#30d158);}
+.dot-comp{background:var(--c-comp,#ff9f0a);}
+.dot-ceremony{background:var(--c-ceremony,#bf5af2);}
+.dot-other{background:var(--c-other,#636366);}
 
 /* ════════════════════════════════════════════
    MAIN / DETAIL
 ════════════════════════════════════════════ */
-.main {
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  min-width: 0;
-  padding: 20px;
-  padding-right: calc(env(safe-area-inset-right, 0px) + 20px);
+.main{
+  overflow-y:auto;-webkit-overflow-scrolling:touch;min-width:0;
+  padding:20px;
+  padding-right:calc(env(safe-area-inset-right,0px) + 20px);
 }
 
-.mob-back {
-  display: none;
-  align-items: center;
-  gap: 5px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--c-school);
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0 0 14px;
+.mob-back{
+  display:none;align-items:center;gap:5px;
+  font-size:13px;font-weight:600;color:var(--c-school,#0a84ff);
+  background:none;border:none;cursor:pointer;padding:0 0 14px;
+  -webkit-tap-highlight-color:transparent;
 }
 
-.detail-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-}
+.detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+.detail-name{font-size:20px;font-weight:700;margin:6px 0 8px;color:var(--text,#1c1c1e);}
 
-.detail-name { font-size: 20px; font-weight: 700; margin: 6px 0 8px; }
+.detail-meta-row{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted,#8e8e93);}
+.detail-meta-row strong{color:var(--text,#1c1c1e);}
+.detail-note{font-size:11px;color:var(--muted,#8e8e93);margin-top:6px;}
 
-.detail-meta-row {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-size: 12px;
-  color: var(--muted);
-}
-.detail-meta-row strong { color: #1c1c1e; }
-.detail-note { font-size: 11px; color: var(--muted); margin-top: 6px; }
+.action-row{display:flex;gap:6px;flex-wrap:wrap;}
 
-.action-row { display: flex; gap: 6px; flex-wrap: wrap; }
-
-.act-btn {
-  padding: 6px 13px;
-  border-radius: var(--rp);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  border: none;
-  transition: opacity .15s;
-}
-.act-btn:hover { opacity: .8; }
-.act-pdf { background: #ff3b30; color: #fff; }
-.act-csv { background: var(--cg);    color: #fff; }
+.act-btn{padding:6px 13px;border-radius:var(--rp,999px);font-size:12px;font-weight:600;cursor:pointer;border:none;transition:opacity .15s;}
+.act-btn:hover{opacity:.8;}
+.act-pdf{background:var(--cr,#ff3b30);color:#fff;}
+.act-csv{background:var(--cg,#34c759);color:#fff;}
 
 /* Stats */
-.stats-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-
-.stat-box {
-  flex: 1;
-  min-width: 80px;
-  background: var(--card);
-  border-radius: var(--rc);
-  padding: 11px 13px;
-  border: 1px solid rgba(0,0,0,.06);
-  box-shadow: 0 1px 3px var(--shadow);
+.stats-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+.stat-box{
+  flex:1;min-width:80px;background:var(--card,#fff);
+  border-radius:var(--rc,14px);padding:11px 13px;
+  border:1px solid var(--border,rgba(0,0,0,.08));
+  box-shadow:0 1px 3px var(--shadow,rgba(0,0,0,.06));
 }
-
-.sval { font-size: 20px; font-weight: 700; margin-bottom: 2px; }
-.slbl { font-size: 10px; color: var(--muted); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-
-.vg { color: var(--cg); }
-.vo { color: #ff9500; }
-.vb { color: var(--c-school); }
-.vr { color: #ff3b30; }
+.sval{font-size:20px;font-weight:700;margin-bottom:2px;color:var(--text,#1c1c1e);}
+.slbl{font-size:10px;color:var(--muted,#8e8e93);font-weight:600;letter-spacing:.04em;text-transform:uppercase;}
+.vg{color:var(--cg,#34c759);}
+.vo{color:var(--co,#ff9500);}
+.vb{color:var(--c-school,#0a84ff);}
+.vr{color:var(--cr,#ff3b30);}
 
 /* Card */
-.card {
-  background: var(--card);
-  border-radius: var(--rc);
-  border: 1px solid rgba(0,0,0,.06);
-  padding: 16px;
-  margin-bottom: 12px;
-  box-shadow: 0 1px 3px var(--shadow);
+.card{
+  background:var(--card,#fff);border-radius:var(--rc,14px);
+  border:1px solid var(--border,rgba(0,0,0,.08));
+  padding:16px;margin-bottom:12px;
+  box-shadow:0 1px 3px var(--shadow,rgba(0,0,0,.06));
 }
-
-.card-title {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .07em;
-  color: var(--muted);
-  text-transform: uppercase;
-  margin-bottom: 12px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.card-title{
+  font-size:11px;font-weight:700;letter-spacing:.07em;
+  color:var(--muted,#8e8e93);text-transform:uppercase;
+  margin-bottom:12px;display:flex;align-items:center;gap:6px;
 }
 
 /* Table */
-.ox { overflow-x: auto; }
+.ox{overflow-x:auto;}
+.stu-table{width:100%;border-collapse:collapse;}
+.stu-table th{
+  font-size:10px;font-weight:700;color:var(--muted,#8e8e93);
+  text-transform:uppercase;letter-spacing:.05em;
+  padding:6px 8px;text-align:left;border-bottom:2px solid var(--card2,#f2f2f7);
+}
+.stu-table td{padding:8px;font-size:12px;border-bottom:1px solid var(--card2,#f2f2f7);vertical-align:middle;color:var(--text,#1c1c1e);}
+.stu-table tr:last-child td{border-bottom:none;}
+.stu-table tbody tr:hover td{background:var(--dark,#f2f2f7);}
+.stu-nm{font-weight:600;}
+.stu-cls{color:var(--muted,#8e8e93);}
 
-.stu-table { width: 100%; border-collapse: collapse; }
-.stu-table th {
-  font-size: 10px; font-weight: 700; color: var(--muted);
-  text-transform: uppercase; letter-spacing: .05em;
-  padding: 6px 8px; text-align: left;
-  border-bottom: 2px solid var(--card2);
-}
-.stu-table td {
-  padding: 8px; font-size: 12px;
-  border-bottom: 1px solid var(--card2);
-  vertical-align: middle;
-}
-.stu-table tr:last-child td { border-bottom: none; }
-.stu-table tbody tr:hover td { background: var(--dark); }
-.stu-nm  { font-weight: 600; }
-.stu-cls { color: var(--muted); }
-
-/* Status pill buttons */
-.stt-btn {
-  padding: 2px 10px;
-  border-radius: var(--rp);
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  border: none;
-  transition: opacity .15s;
-}
-.stt-btn:hover { opacity: .75; }
-.sb-submitted { background: rgba(52,199,89,.15);  color: #34c759; }
-.sb-pending   { background: rgba(255,149,0,.15);  color: #ff9500; }
-.fb-paid      { background: rgba(10,132,255,.12); color: #0a84ff; }
-.fb-unpaid    { background: rgba(255,59,48,.12);  color: #ff3b30; }
-.fb-na        { background: var(--card2); color: var(--muted); pointer-events: none; }
+.stt-btn{padding:2px 10px;border-radius:var(--rp,999px);font-size:11px;font-weight:700;cursor:pointer;border:none;transition:opacity .15s;}
+.stt-btn:hover{opacity:.75;}
+.sb-submitted{background:rgba(52,199,89,.15);color:var(--cg,#34c759);}
+.sb-pending{background:rgba(255,149,0,.15);color:var(--co,#ff9500);}
+.fb-paid{background:rgba(10,132,255,.12);color:var(--c-school,#0a84ff);}
+.fb-unpaid{background:rgba(255,59,48,.12);color:var(--cr,#ff3b30);}
+.fb-na{background:var(--card2,#f2f2f7);color:var(--muted,#8e8e93);pointer-events:none;}
 
 /* ════════════════════════════════════════════
    CALENDAR
 ════════════════════════════════════════════ */
-.cal-wrap {
-  background: var(--card);
-  border-radius: var(--rc);
-  border: 1px solid rgba(0,0,0,.06);
-  overflow: hidden;
-  margin-bottom: 14px;
-  box-shadow: 0 1px 3px var(--shadow);
+.cal-wrap{
+  background:var(--card,#fff);border-radius:var(--rc,14px);
+  border:1px solid var(--border,rgba(0,0,0,.08));overflow:hidden;
+  margin-bottom:14px;box-shadow:0 1px 3px var(--shadow,rgba(0,0,0,.06));
 }
-
-.cal-toolbar {
-  background: var(--tb-bg);
-  color: var(--tb-fg);
-  padding: 11px 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.cal-toolbar{
+  background:var(--tb-bg,#1c1c1e);color:var(--tb-fg,#fff);
+  padding:11px 14px;display:flex;align-items:center;justify-content:space-between;
 }
-.cal-title { font-size: 14px; font-weight: 700; }
-.cal-nav { display: flex; gap: 5px; }
-
-.cal-nav-btn {
-  background: var(--tb-btn-bg);
-  color: var(--tb-fg);
-  border: none;
-  border-radius: var(--rb);
-  width: 28px; height: 28px;
-  cursor: pointer;
-  font-size: 15px;
-  display: flex; align-items: center; justify-content: center;
-  transition: background .15s;
+.cal-title{font-size:14px;font-weight:700;}
+.cal-nav{display:flex;gap:5px;}
+.cal-nav-btn{
+  background:var(--tb-btn-bg,#3a3a3c);color:var(--tb-fg,#fff);
+  border:none;border-radius:var(--rb,8px);width:28px;height:28px;cursor:pointer;
+  font-size:15px;display:flex;align-items:center;justify-content:center;transition:background .15s;
 }
-.cal-nav-btn:hover { background: #4a4a4e; }
+.cal-nav-btn:hover{background:#4a4a4e;}
 
-.cal-grid { display: grid; grid-template-columns: repeat(7,1fr); }
-
-.cal-dow {
-  padding: 7px 2px; text-align: center;
-  font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: .04em;
-  background: var(--card2); border-bottom: 1px solid rgba(0,0,0,.05);
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);}
+.cal-dow{
+  padding:7px 2px;text-align:center;font-size:10px;font-weight:700;
+  color:var(--muted,#8e8e93);letter-spacing:.04em;
+  background:var(--card2,#f2f2f7);border-bottom:1px solid var(--border,rgba(0,0,0,.06));
 }
-
-.cal-day {
-  min-height: 64px; padding: 5px;
-  border-right: 1px solid rgba(0,0,0,.05);
-  border-bottom: 1px solid rgba(0,0,0,.05);
-  transition: background .12s;
+.cal-day{
+  min-height:64px;padding:5px;
+  border-right:1px solid var(--border,rgba(0,0,0,.06));
+  border-bottom:1px solid var(--border,rgba(0,0,0,.06));
+  transition:background .12s;
 }
-.cal-day:hover { background: var(--dark); }
-.cal-day.other { background: rgba(0,0,0,.015); }
-.cal-day.other .cal-num { color: rgba(0,0,0,.2); }
+.cal-day:hover{background:var(--dark,#f2f2f7);}
+.cal-day.other{background:var(--card2,#f2f2f7);}
+.cal-day.other .cal-num{color:var(--muted,#8e8e93);opacity:.5;}
 
-.cal-num {
-  font-size: 11px; font-weight: 600; margin-bottom: 3px;
-  width: 20px; height: 20px;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: 50%;
+.cal-num{
+  font-size:11px;font-weight:600;margin-bottom:3px;
+  width:20px;height:20px;display:flex;align-items:center;justify-content:center;
+  border-radius:50%;color:var(--text,#1c1c1e);
 }
-.cal-day.today .cal-num { background: #1c1c1e; color: #fff; }
+.cal-day.today .cal-num{background:var(--text,#1c1c1e);color:var(--card,#fff);}
 
-.cal-ev-pill {
-  font-size: 9px; font-weight: 600;
-  padding: 1px 5px; border-radius: 4px; margin-bottom: 2px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  cursor: pointer; display: block;
+.cal-ev-pill{
+  font-size:9px;font-weight:600;padding:1px 5px;border-radius:4px;margin-bottom:2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;display:block;
 }
-.cep-school   { background: rgba(10,132,255,.13);  color: var(--c-school); }
-.cep-trip     { background: rgba(48,209,88,.13);   color: var(--c-trip); }
-.cep-comp     { background: rgba(255,159,10,.13);  color: var(--c-comp); }
-.cep-ceremony { background: rgba(191,90,242,.13);  color: var(--c-ceremony); }
-.cep-other    { background: rgba(99,99,102,.13);   color: var(--c-other); }
-.cal-more { font-size: 9px; color: var(--muted); padding: 0 3px; }
+.cep-school{background:rgba(10,132,255,.13);color:var(--c-school,#0a84ff);}
+.cep-trip{background:rgba(48,209,88,.13);color:var(--c-trip,#30d158);}
+.cep-comp{background:rgba(255,159,10,.13);color:var(--c-comp,#ff9f0a);}
+.cep-ceremony{background:rgba(191,90,242,.13);color:var(--c-ceremony,#bf5af2);}
+.cep-other{background:rgba(99,99,102,.13);color:var(--c-other,#636366);}
+.cal-more{font-size:9px;color:var(--muted,#8e8e93);padding:0 3px;}
 
-/* Cal month event list */
-.cal-ev-row {
-  display: flex; align-items: center; gap: 11px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--card2);
-  cursor: pointer;
-}
-.cal-ev-row:last-child { border-bottom: none; }
+.cal-ev-row{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--card2,#f2f2f7);cursor:pointer;}
+.cal-ev-row:last-child{border-bottom:none;}
+.cal-ev-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.ci-school{background:rgba(10,132,255,.13);}
+.ci-trip{background:rgba(48,209,88,.13);}
+.ci-comp{background:rgba(255,159,10,.13);}
+.ci-ceremony{background:rgba(191,90,242,.13);}
+.ci-other{background:rgba(99,99,102,.13);}
 
-.cal-ev-icon {
-  width: 34px; height: 34px; border-radius: 9px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 17px; flex-shrink: 0;
-}
-.ci-school   { background: rgba(10,132,255,.13); }
-.ci-trip     { background: rgba(48,209,88,.13); }
-.ci-comp     { background: rgba(255,159,10,.13); }
-.ci-ceremony { background: rgba(191,90,242,.13); }
-.ci-other    { background: rgba(99,99,102,.13); }
+.cal-ev-info{flex:1;min-width:0;}
+.cal-ev-nm{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text,#1c1c1e);}
+.cal-ev-sub{font-size:11px;color:var(--muted,#8e8e93);}
+.cal-no-ev{font-size:13px;color:var(--muted,#8e8e93);}
 
-.cal-ev-info { flex: 1; min-width: 0; }
-.cal-ev-nm  { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cal-ev-sub { font-size: 11px; color: var(--muted); }
-.cal-no-ev  { font-size: 13px; color: var(--muted); }
-
-/* Empty */
-.empty { text-align: center; padding: 60px 20px; color: var(--muted); }
-.empty-icon { font-size: 36px; margin-bottom: 10px; }
-.empty p { font-size: 13px; }
+.empty{text-align:center;padding:60px 20px;color:var(--muted,#8e8e93);}
+.empty-icon{font-size:36px;margin-bottom:10px;}
+.empty p{font-size:13px;}
 
 /* ════════════════════════════════════════════
    MODAL
 ════════════════════════════════════════════ */
-.overlay {
-  display: none;
-  position: fixed; inset: 0;
-  background: rgba(0,0,0,.5);
-  z-index: 100;
-  align-items: flex-end; justify-content: center;
-}
-.overlay.open { display: flex; }
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;align-items:flex-end;justify-content:center;}
+.overlay.open{display:flex;}
+@media(min-width:480px){.overlay{align-items:center;padding:20px;}}
 
-@media (min-width: 480px) {
-  .overlay { align-items: center; padding: 20px; }
+.modal{
+  background:var(--card,#fff);border-radius:20px 20px 0 0;padding:24px;
+  padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));
+  width:100%;max-width:440px;box-shadow:0 -4px 30px rgba(0,0,0,.18);
+  max-height:90vh;overflow-y:auto;
 }
+@media(min-width:480px){.modal{border-radius:20px;padding-bottom:24px;}}
 
-.modal {
-  background: var(--card);
-  border-radius: 20px 20px 0 0;
-  padding: 24px;
-  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-  width: 100%; max-width: 440px;
-  box-shadow: 0 -4px 30px rgba(0,0,0,.18);
-  max-height: 90vh; overflow-y: auto;
-}
-@media (min-width: 480px) {
-  .modal { border-radius: 20px; padding-bottom: 24px; }
+.modal-title{font-size:16px;font-weight:700;margin-bottom:3px;color:var(--text,#1c1c1e);}
+.modal-sub{font-size:12px;color:var(--muted,#8e8e93);margin-bottom:18px;}
+.form-group{margin-bottom:11px;}
+
+.form-label{
+  font-size:10px;font-weight:700;color:var(--muted,#8e8e93);
+  margin-bottom:5px;display:block;letter-spacing:.05em;text-transform:uppercase;
 }
 
-.modal-title { font-size: 16px; font-weight: 700; margin-bottom: 3px; }
-.modal-sub   { font-size: 12px; color: var(--muted); margin-bottom: 18px; }
-.form-group  { margin-bottom: 11px; }
+.form-ctrl{
+  width:100%;padding:9px 12px;border:1.5px solid var(--border,rgba(0,0,0,.1));
+  border-radius:10px;font-size:13px;outline:none;
+  transition:border-color .2s,background .2s;font-family:inherit;
+  background:var(--card2,#f2f2f7);color:var(--text,#1c1c1e);
+  -webkit-appearance:none;appearance:none;
+}
+.form-ctrl:focus{border-color:var(--tb-btn-bg,#3a3a3c);background:var(--card,#fff);}
+textarea.form-ctrl{resize:vertical;}
 
-.form-label {
-  font-size: 10px; font-weight: 700; color: var(--muted);
-  margin-bottom: 5px; display: block;
-  letter-spacing: .05em; text-transform: uppercase;
+select.form-ctrl{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238e8e93'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;background-size:10px 6px;padding-right:32px;
 }
 
-.form-ctrl {
-  width: 100%;
-  padding: 9px 12px;
-  border: 1.5px solid rgba(0,0,0,.1);
-  border-radius: 10px;
-  font-size: 13px; outline: none;
-  transition: border-color .2s, background .2s;
-  font-family: inherit;
-  background: var(--card2); color: #1c1c1e;
-  -webkit-appearance: none; appearance: none;
-}
-.form-ctrl:focus { border-color: #3a3a3c; background: var(--card); }
-textarea.form-ctrl { resize: vertical; }
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.modal-actions{display:flex;gap:8px;margin-top:16px;}
 
-select.form-ctrl {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238e8e93'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-  background-size: 10px 6px;
-  padding-right: 32px;
-}
-
-.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
-.modal-actions { display: flex; gap: 8px; margin-top: 16px; }
-
-.modal-btn {
-  padding: 10px 0; border-radius: 10px;
-  font-size: 13px; font-weight: 600;
-  cursor: pointer; border: none;
-  transition: opacity .15s;
-}
-.modal-btn:hover { opacity: .82; }
-.mbc { flex: 1; background: var(--card2); color: var(--muted); }
-.mbs { flex: 2; background: #1c1c1e; color: #fff; }
+.modal-btn{padding:10px 0;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:opacity .15s;}
+.modal-btn:hover{opacity:.82;}
+.mbc{flex:1;background:var(--card2,#f2f2f7);color:var(--muted,#8e8e93);}
+.mbs{flex:2;background:var(--text,#1c1c1e);color:var(--card,#fff);}
 
 /* ════════════════════════════════════════════
    TOAST
 ════════════════════════════════════════════ */
-.toast {
-  position: fixed;
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  left: 50%;
-  transform: translateX(-50%) translateY(70px);
-  background: rgba(28,28,30,.92);
-  color: #fff;
-  padding: 9px 16px;
-  border-radius: var(--rp);
-  font-size: 13px; font-weight: 500;
-  opacity: 0;
-  transition: transform .28s, opacity .28s;
-  z-index: 200; pointer-events: none;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  white-space: nowrap;
+.toast{
+  position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;
+  transform:translateX(-50%) translateY(70px);
+  background:rgba(28,28,30,.92);color:#fff;
+  padding:9px 16px;border-radius:var(--rp,999px);
+  font-size:13px;font-weight:500;opacity:0;
+  transition:transform .28s,opacity .28s;z-index:200;pointer-events:none;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);white-space:nowrap;
 }
-.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
 
 /* ════════════════════════════════════════════
-   Mobile  ≤ 700 px
+   桌面版（≥769px）
 ════════════════════════════════════════════ */
-@media (max-width: 700px) {
-  html, body { height: auto; overflow: visible; }
-
-  .page-wrap {
-    display: block;
-    height: auto;
-    min-height: 100vh;
-  }
-
-  .toolbar {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-  }
-
-  /* JS sets --fb-top after measuring toolbar */
-  .filter-bar {
-    position: sticky;
-    top: var(--fb-top, 50px);
-    z-index: 40;
-  }
-
-  .layout { display: block; overflow: visible; }
-  .sidebar { overflow-y: visible; }
-
-  /* Pane switching */
-  .main { display: none; overflow-y: visible; }
-  body.mob-det .sidebar { display: none; }
-  body.mob-det .main    { display: block; }
-
-  .mob-back { display: flex; }
-  .tb-title { display: none; }
-
-  .main {
-    padding: 12px;
-    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    padding-left:   calc(12px + env(safe-area-inset-left,   0px));
-    padding-right:  calc(12px + env(safe-area-inset-right,  0px));
-  }
-
-  .stats-row  { gap: 7px; }
-  .stat-box   { min-width: 68px; padding: 9px 10px; }
-  .sval       { font-size: 18px; }
-  .detail-name { font-size: 17px; }
-  .cal-day    { min-height: 50px; }
-  .form-row   { grid-template-columns: 1fr; }
+@media(min-width:769px){
+  .db-st{display:flex;}
 }
 
-@media (max-width: 380px) {
-  .filter-scroll {
-    padding-left: 12px;
-    padding-right: 12px;
+/* ════════════════════════════════════════════
+   手機捲動修正（與 D-01 一致）
+   · theme.css 可能有全域 overflow:hidden / height:100%
+   · 此區塊於手機強制解鎖捲動並改為單欄顯示
+════════════════════════════════════════════ */
+@media(max-width:768px){
+  html,body{height:auto !important;overflow-x:hidden !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch;}
+
+  .page-wrap{display:block;height:auto;min-height:100vh;}
+
+  .toolbar{position:sticky;top:0;z-index:50;}
+  .filter-bar{position:sticky;top:var(--fb-top,50px);z-index:40;}
+
+  .layout{display:block;overflow:visible;}
+  .sidebar{overflow-y:visible;height:auto;}
+
+  .main{display:none;overflow-y:visible;height:auto;}
+  body.mob-det .sidebar{display:none;}
+  body.mob-det .main{display:block;}
+
+  .mob-back{display:flex;}
+  .tb-title{display:none;}
+
+  .main{
+    padding:12px;
+    padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));
+    padding-left:  calc(12px + env(safe-area-inset-left,0px));
+    padding-right: calc(12px + env(safe-area-inset-right,0px));
   }
+
+  .stats-row{gap:7px;}
+  .stat-box{min-width:68px;padding:9px 10px;}
+  .sval{font-size:18px;}
+  .detail-name{font-size:17px;}
+  .cal-day{min-height:50px;}
+  .form-row{grid-template-columns:1fr;}
 }
+
+@media(max-width:380px){
+  .filter-scroll{padding-left:12px;padding-right:12px;}
+}
+
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:var(--border,rgba(0,0,0,.1));border-radius:2px;}
 </style>
 </head>
 <body>
@@ -686,7 +475,11 @@ select.form-ctrl {
       <span class="tb-title">活動管理 · Events</span>
     </div>
     <div class="tb-right">
-      <span class="db-tag db-demo" id="dbTag">DEMO</span>
+      <span class="db-tag db-demo" id="modeChip">DEMO</span>
+      <div class="db-st">
+        <div class="db-dot" id="dbDot"></div>
+        <span class="db-txt" id="dbTxt">檢查連線…</span>
+      </div>
       <div class="view-toggle">
         <button class="vt-btn active" id="vt-list" onclick="setView('list')">📋 列表</button>
         <button class="vt-btn"        id="vt-cal"  onclick="setView('cal')">📅 日曆</button>
@@ -782,76 +575,82 @@ select.form-ctrl {
 
 <div class="toast" id="toast"></div>
 
-<!-- ════════════════════════════════════════════════
-     theme.js  —  token bridge
-     (extract to theme.js in production)
-════════════════════════════════════════════════ -->
 <script>
-/* === theme.js === */
-window.THEME = window.THEME || {
-  /**
-   * Override design tokens at runtime.
-   * Example: THEME.applyTokens({ '--cg': '#007aff', '--tb-accent': '#fff' })
-   */
-  applyTokens(tokens = {}) {
-    const root = document.documentElement;
-    Object.entries(tokens).forEach(([k, v]) => root.style.setProperty(k, v));
+/* ══════════════════════════════════════════════════
+   DB INTERFACE · T-08
+   ⚠️ 此頁面設計為配合 ../db.js 使用
+   · db.js 存在且設定 window.DB → 自動切換真實數據
+   · 未偵測到 window.DB       → 使用下方 DEMO 數據
+   ──────────────────────────────────────────────────
+   db.js 實裝規範（供日後對接）：
+     window.DB = {
+       getEvents:         async () => Event[],
+       saveEvent:         async (event) => void,
+       updateParticipant: async (eventId, participantIndex, patch) => void,
+       deleteEvent:       async (eventId) => void,
+     };
+   資料表參考：
+     t08_events        → 活動主表
+     t08_participants  → 活動參與名單 / 回條 / 繳費狀態
+══════════════════════════════════════════════════ */
+const T08_DB = {
+  hasDB: () => typeof window.DB !== 'undefined' && typeof window.DB.getEvents === 'function',
+
+  /* ── 連線狀態 UI ── */
+  updateStatus() {
+    const dot  = document.getElementById('dbDot');
+    const txt  = document.getElementById('dbTxt');
+    const chip = document.getElementById('modeChip');
+    if (this.hasDB()) {
+      dot.style.background = 'var(--cg, #34C759)';
+      txt.textContent = '資料庫已連線';
+      chip.textContent = 'LIVE';
+      chip.classList.remove('db-demo');
+      chip.classList.add('db-live');
+    } else {
+      dot.style.background = 'var(--co, #FF9500)';
+      txt.textContent = 'Demo 模式';
+      chip.textContent = 'DEMO';
+      chip.classList.remove('db-live');
+      chip.classList.add('db-demo');
+    }
+  },
+
+  /* ── 活動列表 ──
+     實裝：window.DB.getEvents()，回傳格式需對應 DEMO_EVENTS 結構 */
+  async getEvents() {
+    if (this.hasDB()) {
+      try {
+        const data = await window.DB.getEvents();
+        if (data?.length) return data;
+      } catch (err) {
+        console.warn('[T-08] DB.getEvents() failed, fallback DEMO:', err);
+      }
+    }
+    return DEMO_EVENTS;
+  },
+
+  /* ── 新增活動 ── */
+  async saveEvent(ev) {
+    if (this.hasDB() && typeof window.DB.saveEvent === 'function') {
+      try { await window.DB.saveEvent(ev); }
+      catch (err) { console.warn('[T-08] DB.saveEvent() failed:', err); }
+    }
+  },
+
+  /* ── 更新參與者回條 / 繳費狀態 ── */
+  async updateParticipant(eid, idx, patch) {
+    if (this.hasDB() && typeof window.DB.updateParticipant === 'function') {
+      try { await window.DB.updateParticipant(eid, idx, patch); }
+      catch (err) { console.warn('[T-08] DB.updateParticipant() failed:', err); }
+    }
   }
 };
-</script>
 
-<!-- ════════════════════════════════════════════════
-     db.js  —  database interface shim
-     (extract to db.js in production)
-
-     Connect a live DB by assigning methods to window.DB
-     *before* this page loads. Example:
-
-       window.DB = {
-         getEvents:         async () => fetch('/api/events').then(r=>r.json()),
-         saveEvent:         async (ev) => fetch('/api/events',{ method:'POST', body:JSON.stringify(ev) }),
-         updateParticipant: async (eid, idx, patch) => fetch(`/api/events/${eid}/p/${idx}`,{ method:'PATCH', body:JSON.stringify(patch) }),
-       };
-
-     If not connected → falls back to built-in demo data.
-════════════════════════════════════════════════ -->
-<script>
-/* === db.js === */
-window.DB = window.DB || {
-  getEvents:         null,   // async () => Event[]
-  saveEvent:         null,   // async (event) => void
-  updateParticipant: null,   // async (eventId, participantIndex, patch) => void
-  deleteEvent:       null,   // async (eventId) => void
-};
-
-const DB_LIVE = typeof window.DB.getEvents === 'function';
-</script>
-
-<!-- ════════════════════════════════════════════════
-     app.js  —  main application logic
-════════════════════════════════════════════════ -->
-<script>
-/* === app.js === */
-
-// ── Constants ───────────────────────────────────────────────────
-const TYPE_LABEL = {
-  school: '學校活動', trip: '校外考察',
-  comp: '比賽', ceremony: '典禮', other: '其他'
-};
-const TYPE_ICON = {
-  school: '🏫', trip: '🚌', comp: '🏆', ceremony: '🎓', other: '📌'
-};
-const FILTERS = [
-  { id: 'all',      label: '全部'    },
-  { id: 'school',   label: '學校活動' },
-  { id: 'trip',     label: '校外考察' },
-  { id: 'comp',     label: '比賽'    },
-  { id: 'ceremony', label: '典禮'    },
-  { id: 'other',    label: '其他'    },
-];
-const MONTH_NAMES = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
-
-// ── Demo data ────────────────────────────────────────────────────
+/* ══ DEMO DATA ══════════════════════════════════
+   db.js 未接駁時的備用數據
+   實裝後此區塊仍保留作 fallback / 離線備份
+═══════════════════════════════════════════════ */
 const DEMO_STUDENTS = [
   { id:'s1',  name:'陳大文', cls:'2A' }, { id:'s2',  name:'林小燕', cls:'2A' },
   { id:'s3',  name:'黃俊傑', cls:'1B' }, { id:'s4',  name:'張雅詩', cls:'1A' },
@@ -900,47 +699,43 @@ const DEMO_EVENTS = [
   },
 ];
 
-// ── State ─────────────────────────────────────────────────────────
-let EVENTS        = [];
+/* 運行時活躍數據（DB 接駁後可被覆寫） */
+let EVENTS = [];
+
+const TYPE_LABEL = {
+  school: '學校活動', trip: '校外考察',
+  comp: '比賽', ceremony: '典禮', other: '其他'
+};
+const TYPE_ICON = { school:'🏫', trip:'🚌', comp:'🏆', ceremony:'🎓', other:'📌' };
+const FILTERS = [
+  { id:'all',      label:'全部'    },
+  { id:'school',   label:'學校活動' },
+  { id:'trip',     label:'校外考察' },
+  { id:'comp',     label:'比賽'    },
+  { id:'ceremony', label:'典禮'    },
+  { id:'other',    label:'其他'    },
+];
+const MONTH_NAMES = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+
+/* ══ STATE ══ */
 let currentView   = 'list';
 let currentFilter = 'all';
 let currentEid    = null;
 let calYear       = 2026;
 let calMonth      = 9;  // 0-indexed → October
 
-// ── DB integration ────────────────────────────────────────────────
+/* ══ INIT ══ */
 async function initData() {
-  if (DB_LIVE) {
-    try {
-      EVENTS = await window.DB.getEvents();
-      const tag = document.getElementById('dbTag');
-      tag.textContent = 'LIVE';
-      tag.classList.replace('db-demo', 'db-live');
-    } catch (err) {
-      console.warn('[T-08] DB.getEvents() failed, using demo data:', err);
-      EVENTS = DEMO_EVENTS;
-    }
-  } else {
-    EVENTS = DEMO_EVENTS;
-  }
+  T08_DB.updateStatus();
+  EVENTS = await T08_DB.getEvents();
   currentEid = EVENTS[0]?.id ?? null;
   updateFbTop();
   renderAll();
 }
 
-async function dbSave(ev) {
-  if (DB_LIVE && window.DB.saveEvent)
-    await window.DB.saveEvent(ev).catch(e => console.warn('[T-08] saveEvent:', e));
-}
-
-async function dbPatch(eid, idx, patch) {
-  if (DB_LIVE && window.DB.updateParticipant)
-    await window.DB.updateParticipant(eid, idx, patch).catch(e => console.warn('[T-08] updateParticipant:', e));
-}
-
-// ── Layout helpers ────────────────────────────────────────────────
+/* ── Layout helpers ── */
 function updateFbTop() {
-  if (window.innerWidth <= 700) {
+  if (window.innerWidth <= 768) {
     const h = document.getElementById('toolbar').offsetHeight;
     document.documentElement.style.setProperty('--fb-top', h + 'px');
   }
@@ -948,15 +743,15 @@ function updateFbTop() {
 
 window.addEventListener('resize', () => {
   updateFbTop();
-  if (window.innerWidth > 700) document.body.classList.remove('mob-det');
+  if (window.innerWidth > 768) document.body.classList.remove('mob-det');
 });
 
-// ── Helpers ───────────────────────────────────────────────────────
+/* ── Helpers ── */
 const filteredEvents = () =>
   EVENTS.filter(e => currentFilter === 'all' || e.type === currentFilter)
         .sort((a, b) => a.date.localeCompare(b.date));
 
-// ── Render: Filters ───────────────────────────────────────────────
+/* ── Render: Filters ── */
 function renderFilters() {
   document.getElementById('filterRow').innerHTML = FILTERS.map(f =>
     `<button class="f-chip${currentFilter===f.id?` a-${f.id}`:''}" onclick="setFilter('${f.id}')">${f.label}</button>`
@@ -969,7 +764,7 @@ function setFilter(id) {
   renderSidebar();
 }
 
-// ── Render: Sidebar ───────────────────────────────────────────────
+/* ── Render: Sidebar ── */
 function renderSidebar() {
   const list = document.getElementById('eventList');
   const evs  = filteredEvents();
@@ -1001,7 +796,7 @@ function selectEvent(id) {
   currentEid = id;
   renderSidebar();
   renderDetail();
-  if (window.innerWidth <= 700) {
+  if (window.innerWidth <= 768) {
     document.body.classList.add('mob-det');
     window.scrollTo(0, 0);
   }
@@ -1017,13 +812,13 @@ function mobileBack() {
   window.scrollTo(0, 0);
 }
 
-// ── Render: Dispatch ──────────────────────────────────────────────
+/* ── Render: Dispatch ── */
 function renderMain() {
   if (currentView === 'cal') { renderCalendar(); return; }
   renderDetail();
 }
 
-// ── Render: Detail ────────────────────────────────────────────────
+/* ── Render: Detail ── */
 function renderDetail() {
   const area = document.getElementById('mainContent');
   const e = EVENTS.find(x => x.id === currentEid);
@@ -1103,7 +898,7 @@ function toggleSlip(eid, idx) {
   const e = EVENTS.find(x => x.id === eid);
   const p = e.participants[idx];
   p.slip = p.slip === 'submitted' ? 'pending' : 'submitted';
-  dbPatch(eid, idx, { slip: p.slip });
+  T08_DB.updateParticipant(eid, idx, { slip: p.slip });
   renderParticipants(e);
   renderSidebar();
   showToast('回條狀態已更新');
@@ -1113,13 +908,13 @@ function toggleFee(eid, idx) {
   const e = EVENTS.find(x => x.id === eid);
   const p = e.participants[idx];
   p.paid = p.paid === 'paid' ? 'unpaid' : 'paid';
-  dbPatch(eid, idx, { paid: p.paid });
+  T08_DB.updateParticipant(eid, idx, { paid: p.paid });
   renderParticipants(e);
   renderSidebar();
   showToast('繳費狀態已更新');
 }
 
-// ── Render: Calendar ──────────────────────────────────────────────
+/* ── Render: Calendar ── */
 function renderCalendar() {
   const area  = document.getElementById('mainContent');
   const today = new Date();
@@ -1187,13 +982,13 @@ function calNav(dir) {
   renderCalendar();
 }
 
-// ── View toggle ───────────────────────────────────────────────────
+/* ── View toggle ── */
 function setView(v) {
   currentView = v;
   document.getElementById('vt-list').classList.toggle('active', v === 'list');
   document.getElementById('vt-cal').classList.toggle('active',  v === 'cal');
   renderMain();
-  if (window.innerWidth <= 700) {
+  if (window.innerWidth <= 768) {
     if (v === 'cal') {
       document.body.classList.add('mob-det');
     } else {
@@ -1203,7 +998,7 @@ function setView(v) {
   }
 }
 
-// ── Add Event ─────────────────────────────────────────────────────
+/* ── Add Event ── */
 function openAddModal() {
   ['fName','fLocation','fTeacher','fNote'].forEach(id => { document.getElementById(id).value = ''; });
   document.getElementById('fFee').value  = '0';
@@ -1238,14 +1033,14 @@ function saveEvent() {
 
   EVENTS.unshift(ev);
   currentEid = ev.id;
-  dbSave(ev);
+  T08_DB.saveEvent(ev);
   closeModal('addOverlay');
   renderSidebar();
   renderMain();
   showToast('活動已建立 ✓');
 }
 
-// ── Export ────────────────────────────────────────────────────────
+/* ── Export ── */
 function exportCSV(eid) {
   const e = EVENTS.find(x => x.id === eid);
   let csv = `活動名稱,${e.name}\n日期,${e.date}\n地點,${e.location}\n\n姓名,班別,回條,繳費\n`;
@@ -1260,7 +1055,7 @@ function exportCSV(eid) {
   showToast('Excel 匯出完成 ✓');
 }
 
-// ── Utils ─────────────────────────────────────────────────────────
+/* ── Utils ── */
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
 function showToast(msg) {
@@ -1285,8 +1080,15 @@ function renderAll() {
   renderMain();
 }
 
-// ── Bootstrap ─────────────────────────────────────────────────────
-initData();
+/* ══ BOOTSTRAP ══ */
+(async () => {
+  await initData();
+
+  /* Mobile：初始顯示列表，不顯示詳情 */
+  if (window.innerWidth <= 768) {
+    document.body.classList.remove('mob-det');
+  }
+})();
 </script>
 </body>
 </html>
