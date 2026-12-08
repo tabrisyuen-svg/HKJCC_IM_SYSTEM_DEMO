@@ -14,8 +14,13 @@
    依賴 theme.css → --dark --card --card2 --border --text --muted --cg --co --cr --shadow
    本地補充：--tb-* --fb-* --c-school/trip/comp/ceremony/other --rp --rc --rb
 ═══════════════════════════════════════════════════ */
-:root{
-  /* Toolbar chrome（本地補充） */
+/* ═══════════════════════════════════════
+   Toolbar / Filter-bar 色票
+   theme.js 在 <html> 設 data-theme="dark"|"light"
+   這裡依該屬性切換，而非寫死深色
+═══════════════════════════════════════ */
+:root,
+:root[data-theme="dark"]{
   --tb-bg:        #1c1c1e;
   --tb-fg:        #ffffff;
   --tb-btn-bg:    #3a3a3c;
@@ -25,24 +30,44 @@
   --tb-accent:    #d4ff6e;
   --tb-sep:       rgba(255,255,255,.08);
 
-  /* Filter bar（本地補充） */
   --fb-bg:      #2c2c2e;
   --fb-sep:     rgba(255,255,255,.06);
   --fb-chip:    #3a3a3c;
   --fb-chip-fg: rgba(235,235,245,.65);
+}
 
-  /* 活動類型色（本地補充） */
+:root[data-theme="light"]{
+  --tb-bg:        #ffffff;
+  --tb-fg:        #1c1c1e;
+  --tb-btn-bg:    #e5e5ea;
+  --tb-btn-fg:    rgba(60,60,67,.6);
+  --tb-btn-on:    #1c1c1e;
+  --tb-btn-on-fg: #ffffff;
+  --tb-accent:    #6b8f1f;   /* 淺色底下用較暗的螢光綠避免刺眼 */
+  --tb-sep:       rgba(0,0,0,.08);
+
+  --fb-bg:      #f2f2f7;
+  --fb-sep:     rgba(0,0,0,.06);
+  --fb-chip:    #e5e5ea;
+  --fb-chip-fg: rgba(60,60,67,.65);
+}
+
+/* ═══════════════════════════════════════
+   其他本地補充色票（不隨深淺模式變化）
+═══════════════════════════════════════ */
+:root{
+  /* 活動類型色 */
   --c-school:   #0a84ff;
   --c-trip:     #30d158;
   --c-comp:     #ff9f0a;
   --c-ceremony: #bf5af2;
   --c-other:    #636366;
 
-  /* 狀態色（本地補充，theme.css 若已有 --co/--cr 會被覆寫） */
+  /* 狀態色（theme.css 若已有 --co/--cr 會被覆寫） */
   --co: #ff9500;
   --cr: #ff3b30;
 
-  /* Radii（本地補充） */
+  /* Radii */
   --rp: 999px;
   --rc: 14px;
   --rb:  8px;
