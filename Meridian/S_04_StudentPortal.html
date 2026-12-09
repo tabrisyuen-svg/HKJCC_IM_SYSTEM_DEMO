@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>學生門戶 · S-04</title>
+<link rel="stylesheet" href="../Theme/theme.css">
+<script src="../Theme/theme.js"></script>
+<!-- ⚠️ DB依賴：../db.js 載入後自動切換真實數據，缺少時降級 DEMO 模式 -->
+<script src="../db.js" onerror="console.warn('[S-04] db.js 未找到，使用 DEMO 數據')"></script>
+<style>
+/* ═══════════════════════════════════════════════════
+   S-04 · 學生登入與活動／選科填報門戶
+   依賴 theme.css → --dark --card --card2 --border --text --muted --cg --cb --cy --co
+   本地補充：--yellow --d-red --d-purple --d-blue --d-teal --d-lime --d-orange
+═══════════════════════════════════════════════════ */
+:root{
+  --yellow:#F5C518;--d-red:#EF4444;--d-purple:#8B5CF6;
+  --d-blue:#3B82F6;--d-teal:#06B6D4;--d-lime:#22C55E;--d-orange:#F59E0B;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dark,#f2f2f7);color:var(--text,#1c1c1e);-webkit-overflow-scrolling:touch;}
+
+/* ══ 頂部標題列（沿用 D-01 .phdr 語言）══ */
+.phdr{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:11px 16px;background:var(--card,#fff);
+  border-bottom:1px solid var(--border,#e5e5ea);gap:10px;
+  position:sticky;top:0;z-index:30;
+}
+.phdr-l h1{font-size:16px;font-weight:800;margin:0 0 2px;}
+.phdr-l h1 em{color:var(--yellow);font-style:normal;}
+.phdr-l p{font-size:11px;color:var(--muted,#8e8e93);margin:0;}
+.phdr-r{display:flex;align-items:center;gap:7px;flex-shrink:0;}
+.badge-demo{background:var(--yellow);color:#000;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;}
+.db-st{display:none;align-items:center;gap:5px;}
+.db-dot{width:7px;height:7px;border-radius:50%;background:var(--d-orange);transition:background .3s;}
+.db-txt{font-size:11px;color:var(--muted,#8e8e93);}
+
+/* ══ DEMO 演示控制列（最頂部，琥珀色醒目）══ */
+.demo-bar{
+  background:rgba(245,158,11,.1);border-bottom:1px solid rgba(245,158,11,.3);
+  padding:9px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  position:sticky;top:0;z-index:31;
+}
+.demo-label{font-size:11px;font-weight:800;color:var(--d-orange);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;}
+.demo-btn{
+  padding:7px 13px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;
+  border:1px solid rgba(245,158,11,.35);background:var(--card,#fff);color:var(--muted,#8e8e93);
+  transition:all .15s;-webkit-tap-highlight-color:transparent;white-space:nowrap;
+}
+.demo-btn:active{transform:scale(.96);}
+.demo-btn.active{background:var(--d-orange);color:#fff;border-color:var(--d-orange);}
+.demo-hint{margin-left:auto;font-size:11px;color:var(--muted,#8e8e93);display:none;}
+@media(min-width:769px){.demo-hint{display:inline;}}
+
+/* ══ 系統聯動架構說明面板（可收合）══ */
+.link-panel{background:var(--card,#fff);border-bottom:1px solid var(--border,#e5e5ea);}
+.link-toggle{
+  padding:11px 16px;display:flex;align-items:center;gap:8px;cursor:pointer;
+  font-size:13px;font-weight:700;color:var(--d-blue);-webkit-tap-highlight-color:transparent;
+}
+.link-toggle .arr{margin-left:auto;transition:transform .2s;color:var(--muted,#8e8e93);}
+.link-toggle.open .arr{transform:rotate(180deg);}
+.link-body{display:none;padding:0 16px 16px;}
+.link-body.open{display:block;animation:fadeSlide .15s ease;}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.link-grid{display:grid;grid-template-columns:1fr;gap:10px;}
+@media(min-width:769px){.link-grid{grid-template-columns:repeat(4,1fr);}}
+.link-card{background:var(--card2,#f2f2f7);border:1px solid var(--border,#e5e5ea);border-radius:10px;padding:12px;}
+.link-card .ico{font-size:18px;margin-bottom:4px;}
+.link-card h4{font-size:12px;font-weight:700;margin:0 0 4px;color:var(--text,#1c1c1e);}
+.link-card p{font-size:11px;color:var(--muted,#8e8e93);margin:0;line-height:1.55;}
+.link-card .tgt{font-size:10px;font-weight:700;color:var(--cg,#34c759);margin-top:7px;display:block;font-family:monospace;}
+
+/* ══ 登入畫面 ══ */
+.login-wrap{display:flex;justify-content:center;padding:36px 16px;}
+.login-card{background:var(--card,#fff);border:1px solid var(--border,#e5e5ea);border-radius:16px;padding:28px 24px;max-width:380px;width:100%;text-align:center;}
+.login-card .licon{font-size:38px;margin-bottom:8px;}
+.login-card h2{font-size:17px;font-weight:800;margin:0 0 4px;}
+.login-card p.sub{font-size:12px;color:var(--muted,#8e8e93);margin:0 0 20px;}
+.id-form{text-align:left;}
+.id-form input{
+  width:100%;background:var(--card2,#f2f2f7);border:1px solid var(--border,#e5e5ea);
+  border-radius:8px;padding:10px 12px;color:var(--text,#1c1c1e);font-size:13px;outline:none;margin-bottom:9px;
+}
+.id-form input:focus{border-color:var(--cg,#34c759);}
+.id-form button{
+  width:100%;padding:11px;border-radius:9px;background:var(--cg,#34c759);color:#fff;
+  font-weight:700;font-size:13.5px;border:none;cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent;
+}
+.id-form button:active{transform:scale(.97);}
+.demo-login-hint{
+  margin-top:12px;font-size:11px;color:var(--d-orange);background:rgba(245,158,11,.1);
+  border:1px dashed rgba(245,158,11,.35);border-radius:8px;padding:8px 10px;line-height:1.6;
+}
+
+/* ══ APP 主畫面 ══ */
+#appScreen{display:none;}
+
+/* 個人概覽卡（沿用 D-01 .pphdr 漸層語言） */
+.pcard{
+  background:linear-gradient(135deg,#2CC4B0,#1a8a7a);
+  padding:18px 20px;display:flex;align-items:center;gap:14px;
+  position:relative;overflow:hidden;color:#fff;
+}
+.pcard::before{content:'';position:absolute;right:-16px;top:-16px;width:95px;height:95px;border-radius:50%;background:rgba(245,197,24,.14);}
+.pav{width:58px;height:58px;border-radius:50%;border:2.5px solid var(--yellow);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;background:rgba(0,0,0,.18);flex-shrink:0;}
+.ptitle{flex:1;min-width:0;}
+.ptitle h2{font-size:16px;font-weight:800;margin:0 0 2px;}
+.ptitle h3{font-size:11px;color:rgba(255,255,255,.65);margin:0 0 8px;}
+.pbadges{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;}
+.bdg{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+.bc{background:var(--yellow);color:#000;}
+.bi{background:rgba(255,255,255,.18);color:#fff;}
+.by{background:rgba(255,255,255,.12);color:rgba(255,255,255,.85);}
+.bs{background:rgba(239,68,68,.22);color:#FCA5A5;border:1px solid rgba(239,68,68,.4);}
+.bo{background:rgba(52,199,89,.22);color:#86EFAC;border:1px solid rgba(52,199,89,.35);}
+.pstats{display:flex;gap:8px;flex-wrap:wrap;}
+.pstat{background:rgba(255,255,255,.15);border-radius:8px;padding:6px 11px;min-width:92px;}
+.pstat b{font-size:15px;display:block;line-height:1.2;}
+.pstat span{font-size:10px;color:rgba(255,255,255,.7);}
+.plogout{position:absolute;right:16px;top:16px;font-size:11px;color:rgba(255,255,255,.85);background:rgba(0,0,0,.18);padding:5px 10px;border-radius:20px;cursor:pointer;}
+
+/* 區塊標題 */
+.sec-title{padding:16px 16px 4px;display:flex;align-items:center;gap:8px;}
+.sec-title h3{font-size:14px;font-weight:800;margin:0;}
+.sec-title .sub{font-size:11px;color:var(--muted,#8e8e93);margin-left:auto;}
+
+/* 公告/橫幅 */
+.banner{margin:0 16px 4px;border-radius:10px;padding:12px 14px;font-size:12px;line-height:1.6;}
+.banner-info{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.25);color:#1d4ed8;}
+.banner-success{background:rgba(52,199,89,.08);border:1px solid rgba(52,199,89,.25);color:#1a7a2e;}
+.banner-warn{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);color:#92400e;}
+
+/* 志願卡片 */
+.wish-section{padding:10px 16px 4px;}
+.wish-group-title{font-size:12px;font-weight:700;color:var(--muted,#8e8e93);margin:14px 0 8px;text-transform:uppercase;letter-spacing:.4px;}
+.wish-progress{font-size:11px;color:var(--d-orange);font-weight:700;margin-bottom:8px;}
+.wish-grid{display:grid;grid-template-columns:1fr;gap:10px;}
+@media(min-width:600px){.wish-grid{grid-template-columns:repeat(2,1fr);}}
+.wish-card{
+  position:relative;background:var(--card,#fff);border:2px solid var(--border,#e5e5ea);
+  border-radius:12px;padding:14px;cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent;
+}
+.wish-card:active{transform:scale(.98);}
+.wish-card.picked{border-color:var(--cg,#34c759);background:rgba(52,199,89,.06);}
+.wish-rank{
+  position:absolute;top:-10px;right:-10px;width:28px;height:28px;border-radius:50%;
+  background:var(--yellow);color:#000;font-weight:800;font-size:13px;
+  display:none;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.18);
+}
+.wish-card.picked .wish-rank{display:flex;}
+.wish-card .ico{font-size:22px;margin-bottom:5px;}
+.wish-card h4{font-size:14px;font-weight:700;margin:0 0 3px;}
+.wish-card p{font-size:11.5px;color:var(--muted,#8e8e93);margin:0;line-height:1.5;}
+.hint-chip{margin-top:9px;display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;}
+.hint-rec{background:rgba(52,199,89,.12);color:var(--cg,#34c759);}
+.hint-warn{background:rgba(239,68,68,.1);color:var(--d-red);}
+.conflict-note{margin:4px 16px 0;font-size:12px;color:var(--d-red);font-weight:700;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:8px;padding:9px 12px;}
+
+/* 提交列 */
+.submit-bar{
+  position:sticky;bottom:0;background:var(--card,#fff);border-top:1px solid var(--border,#e5e5ea);
+  padding:12px 16px;display:flex;gap:10px;align-items:center;margin-top:10px;z-index:5;
+}
+.submit-text{font-size:11px;color:var(--muted,#8e8e93);flex-shrink:0;}
+.submit-btn{flex:1;padding:12px;border-radius:10px;background:var(--yellow);color:#1c1c1e;font-weight:800;font-size:14px;border:none;cursor:pointer;transition:all .15s;}
+.submit-btn:active{transform:scale(.97);}
+.submit-btn:disabled{opacity:.35;cursor:not-allowed;}
+
+/* 活動與分派看板 */
+.board-wrap{padding:10px 16px 16px;}
+.board-item{background:var(--card,#fff);border:1px solid var(--border,#e5e5ea);border-radius:10px;padding:12px 14px;margin-bottom:9px;}
+.board-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;}
+.board-top h4{font-size:13.5px;font-weight:700;margin:0 0 2px;}
+.board-top p{font-size:11.5px;color:var(--muted,#8e8e93);margin:0;}
+.board-status{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap;flex-shrink:0;}
+.st-pending{background:rgba(245,158,11,.12);color:var(--d-orange);}
+.st-locked{background:rgba(52,199,89,.12);color:var(--cg,#34c759);}
+.st-submitted{background:rgba(59,130,246,.12);color:var(--d-blue);}
+.board-meta{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--text,#1c1c1e);}
+.board-meta b{color:var(--muted,#8e8e93);font-weight:500;}
+.ole-tag{font-size:10px;font-weight:700;color:var(--cg,#34c759);margin-top:7px;display:inline-block;background:rgba(52,199,89,.1);padding:2px 8px;border-radius:20px;}
+.empty-board{text-align:center;color:var(--muted,#8e8e93);font-size:12.5px;padding:24px 10px;line-height:1.7;}
+
+/* 擴展模組卡片 */
+.expand-wrap{padding:10px 16px 20px;}
+.expand-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+@media(min-width:769px){.expand-grid{grid-template-columns:repeat(4,1fr);}}
+.expand-card{
+  background:var(--card,#fff);border:1.5px dashed var(--border,#e5e5ea);border-radius:12px;
+  padding:16px 10px;text-align:center;cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent;
+}
+.expand-card:active{transform:scale(.95);}
+.expand-card .ico{font-size:25px;margin-bottom:6px;}
+.expand-card h5{font-size:12px;font-weight:700;margin:0 0 3px;}
+.expand-card p{font-size:10px;color:var(--muted,#8e8e93);margin:0;line-height:1.4;}
+.expand-soon{font-size:9px;font-weight:700;color:var(--d-orange);background:rgba(245,158,11,.12);padding:2px 7px;border-radius:20px;display:inline-block;margin-top:7px;}
+
+/* 通用 Modal */
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:998;display:none;align-items:center;justify-content:center;padding:16px;}
+.modal-mask.show{display:flex;}
+.modal-box{background:var(--card,#fff);border-radius:14px;max-width:440px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.25);animation:fadeSlide .18s ease;}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border,#e5e5ea);position:sticky;top:0;background:var(--card,#fff);}
+.modal-hdr h3{margin:0;font-size:15px;font-weight:800;}
+.modal-close{background:transparent;border:none;font-size:18px;color:var(--muted,#8e8e93);cursor:pointer;padding:2px 6px;}
+.modal-body{padding:14px 16px;}
+.receipt-ref{text-align:center;background:rgba(245,197,24,.1);border:1px dashed var(--yellow);border-radius:10px;padding:14px;margin-bottom:14px;}
+.receipt-ref .no{font-size:18px;font-weight:800;color:#92700a;letter-spacing:.5px;}
+.receipt-ref .lbl{font-size:10px;color:var(--muted,#8e8e93);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+.receipt-list{margin-bottom:12px;}
+.receipt-row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border,#e5e5ea);font-size:13px;}
+.receipt-row:last-child{border-bottom:none;}
+.receipt-row .rk{width:22px;height:22px;border-radius:50%;background:var(--yellow);color:#000;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.receipt-sync{display:flex;gap:8px;align-items:flex-start;background:var(--card2,#f2f2f7);border-radius:9px;padding:10px 12px;font-size:12px;line-height:1.6;margin-bottom:8px;}
+
+/* Toast */
+.toast{position:fixed;bottom:16px;left:16px;right:16px;background:var(--card,#fff);border:1px solid var(--border,#e5e5ea);border-radius:10px;padding:11px 14px;font-size:13px;color:var(--text,#1c1c1e);display:flex;align-items:center;gap:8px;box-shadow:0 4px 20px rgba(0,0,0,.12);z-index:999;transform:translateY(80px);opacity:0;transition:all .25s;pointer-events:none;}
+.toast.on{transform:none;opacity:1;}
+@media(min-width:769px){.toast{left:auto;right:20px;min-width:260px;}}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-thumb{background:var(--border,#e5e5ea);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- ══ DEMO 演示控制列（最頂部）══ -->
+<div class="demo-bar">
+  <span class="demo-label">🎬 演示模式</span>
+  <div class="demo-btn active" id="demoA" onclick="switchScenario('A')">① 中一視角 · 陳大文</div>
+  <div class="demo-btn" id="demoB" onclick="switchScenario('B')">② 中三視角 · 李美玲</div>
+  <div class="demo-btn" id="demoC" onclick="switchScenario('C')">③ 分派結果已公佈</div>
+  <span class="demo-hint">點擊切換不同學生場景向校方演示</span>
+</div>
+
+<!-- ══ 頂部標題列 ══ -->
+<div class="phdr">
+  <div class="phdr-l">
+    <h1>學生門戶 <em>S-04</em></h1>
+    <p id="phdrSub">登入與活動／選科填報</p>
+  </div>
+  <div class="phdr-r">
+    <span class="badge-demo" id="modeChip">DEMO</span>
+    <div class="db-st">
+      <div class="db-dot" id="dbDot"></div>
+      <span class="db-txt" id="dbTxt">檢查連線…</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 系統聯動架構說明面板（可收合）══ -->
+<div class="link-panel">
+  <div class="link-toggle" id="linkToggle" onclick="toggleLinkPanel()">
+    <span>🔗 系統數據聯動架構說明（點擊展開向校方講解）</span>
+    <span class="arr">▾</span>
+  </div>
+  <div class="link-body" id="linkBody">
+    <div class="link-grid" id="linkGrid"></div>
+  </div>
+</div>
+
+<!-- ══ 登入畫面（只用學號密碼登入）══ -->
+<div id="loginScreen">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="licon">🎓</div>
+      <h2>OmniStompboxs School</h2>
+      <p class="sub">學生登入門戶 · 請輸入學號及密碼</p>
+
+      <div class="id-form">
+        <input type="text" placeholder="學號 (例如 2024001)" id="idInput">
+        <input type="password" placeholder="密碼" id="pwInput">
+        <button onclick="loginAs()">🔑 登入</button>
+      </div>
+
+      <div class="demo-login-hint">🎬 DEMO 模式提示：此為演示版本，可直接留空並點擊「登入」進入系統，無需輸入真實學號密碼。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP 主畫面 ══ -->
+<div id="appScreen">
+
+  <div class="pcard">
+    <span class="plogout" onclick="logout()">登出</span>
+    <div class="pav" id="pav">—</div>
+    <div class="ptitle">
+      <h2 id="pname">—</h2>
+      <h3 id="pnamen">—</h3>
+      <div class="pbadges" id="pbadges"></div>
+      <div class="pstats" id="pstats"></div>
+    </div>
+  </div>
+
+  <div id="scenarioBanner"></div>
+
+  <div id="mainArea"></div>
+
+  <div class="sec-title"><h3>📌 我的活動與分派看板</h3><span class="sub">聯動 T-08 教師後台</span></div>
+  <div class="board-wrap" id="boardArea"></div>
+
+  <div class="sec-title"><h3>🧩 即將開放／可擴展功能</h3><span class="sub">系統長遠擴充預覽</span></div>
+  <div class="expand-wrap">
+    <div class="expand-grid" id="expandGrid"></div>
+  </div>
+
+</div>
+
+<!-- ══ 電子回條 Modal ══ -->
+<div class="modal-mask" id="receiptMask" onclick="if(event.target===this) closeReceipt()">
+  <div class="modal-box">
+    <div class="modal-hdr"><h3>📨 志願已成功提交</h3><button class="modal-close" onclick="closeReceipt()">✕</button></div>
+    <div class="modal-body" id="receiptBody"></div>
+  </div>
+</div>
+
+<!-- ══ 擴展功能預覽 Modal ══ -->
+<div class="modal-mask" id="expandMask" onclick="if(event.target===this) closeExpand()">
+  <div class="modal-box">
+    <div class="modal-hdr"><h3 id="expandTitle">功能預覽</h3><button class="modal-close" onclick="closeExpand()">✕</button></div>
+    <div class="modal-body" id="expandBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastIco">✅</span><span id="toastMsg">已完成</span></div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   DB INTERFACE · S-04
+   ⚠️ 此頁面設計為配合 ../db.js 使用
+   · db.js 存在且設定 window.DB → 自動切換真實數據
+   · 未偵測到 window.DB       → 使用下方 DEMO 數據
+   ──────────────────────────────────────────────────
+   db.js 實裝規範（供日後對接）：
+     window.DB = supabase.createClient(URL, KEY)
+   本頁資料表：
+     s04_students             → 學生登入快照（年級/班別/學號/SEN）
+     s04_wishlist_submissions → 志願填報記錄
+     s04_allocation_results   → 分派結果快照（由 T-08 回寫）
+   跨模組只讀查詢（正式環境由對應模組提供 API）：
+     d01_students / d01_ole_log → D-01 學生綜合檔案 / OLE 歷程庫
+     d05_exam_results           → D-05 中三學業成績與全級排名
+     t08_allocation_engine      → T-08 智能分派引擎（Gale-Shapley）
+     p01_consent_forms          → P-01 家長電子確認書
+══════════════════════════════════════════════════ */
+const S04_DB = {
+  hasDB: () => typeof window.DB !== 'undefined',
+
+  updateStatus() {
+    const dot = document.getElementById('dbDot');
+    const txt = document.getElementById('dbTxt');
+    const chip = document.getElementById('modeChip');
+    if (this.hasDB()) {
+      dot.style.background = 'var(--cg, #34C759)';
+      txt.textContent = 'Supabase 已連線';
+      chip.textContent = 'LIVE';
+      chip.style.background = 'var(--cg, #34C759)';
+    } else {
+      dot.style.background = 'var(--co, #FF9500)';
+      txt.textContent = 'Demo 模式';
+      chip.textContent = 'DEMO';
+    }
+  },
+
+  /* 真實登入驗證（聯動學生帳號系統）*/
+  async verifyLogin(id, pw) {
+    if (this.hasDB()) {
+      const { data, error } = await window.DB.from('s04_students').select('*').eq('student_no', id).eq('password_hash', pw).single();
+      if (!error && data) return data;
+      return null;
+    }
+    return 'DEMO_OK'; // DEMO：不驗證，一律放行
+  },
+
+  /* 讀取學生快照（聯動 D-01）*/
+  async getStudentProfile(key) {
+    if (this.hasDB()) {
+      const { data, error } = await window.DB.from('s04_students').select('*').eq('scenario_key', key).single();
+      if (!error && data) return data;
+    }
+    return key === 'B' ? DEMO_STUDENT_B : DEMO_STUDENT_A;
+  },
+
+  /* 讀取 D-05 成績參考（聯動 D-05）*/
+  async getElectiveScoreRef() {
+    if (this.hasDB()) {
+      const { data, error } = await window.DB.from('d05_exam_results').select('*');
+      if (!error && data?.length) return data;
+    }
+    return DEMO_ELECTIVE_OPTIONS;
+  },
+
+  /* 讀取分派結果（聯動 T-08）*/
+  async getAllocationResult(studentId) {
+    if (this.hasDB()) {
+      const { data, error } = await window.DB.from('t08_allocation_engine').select('*').eq('student_id', studentId).single();
+      if (!error && data) return data;
+    }
+    return DEMO_ALLOCATION_RESULT_A;
+  },
+
+  /* 提交志願（寫入本表 → 觸發 T-08 / P-01）*/
+  async submitWishlist(payload) {
+    if (this.hasDB()) {
+      const { error } = await window.DB.from('s04_wishlist_submissions').insert(payload);
+      return !error;
+    }
+    return true; // DEMO：僅本地模擬成功
+  }
+};
+
+/* ══ DEMO DATA ══════════════════════════════════
+   db.js 未接駁時的備用數據
+═══════════════════════════════════════════════ */
+const DEMO_STUDENT_A = {
+  id:'S2024010', nameChi:'陳大文', nameEng:'Chan Tai Man', cls:'中一 1A', grade:'中一',
+  sen:'—', oleHours:4, behaviorPts:5, avColor:'rgba(52,199,89,.15)', avText:'#1a7a2e'
+};
+const DEMO_STUDENT_B = {
+  id:'S2023088', nameChi:'李美玲', nameEng:'Lee Mei Ling', cls:'中三 3B', grade:'中三',
+  sen:'讀寫障礙（IEP 進行中）', oleHours:18, behaviorPts:12, avColor:'rgba(0,122,255,.15)', avText:'#0066cc'
+};
+
+const DEMO_UNIFORM_OPTIONS = [
+  {id:'scout',name:'童軍 (Scout)',teacher:'梁sir',desc:'野外定向、繩結技巧、社會服務',icon:'🏕'},
+  {id:'rcy',name:'紅十字會青年會',teacher:'黃姑娘',desc:'急救訓練、社區服務',icon:'➕'},
+  {id:'girlguide',name:'女童軍',teacher:'陳姑娘',desc:'團隊訓練、野外活動',icon:'🎗'},
+  {id:'sjab',name:'聖約翰救傷隊',teacher:'何sir',desc:'急救知識、制服紀律訓練',icon:'🚑'},
+  {id:'roadsafety',name:'交通安全隊',teacher:'李sir',desc:'交通安全推廣、步操訓練',icon:'🚦'},
+];
+
+const DEMO_ELECTIVE_OPTIONS = [
+  {id:'phy',name:'物理 Physics',group:'科學',s3avg:82,rankTxt:'全級 15/120',recommend:true},
+  {id:'chem',name:'化學 Chemistry',group:'科學',s3avg:75,rankTxt:'全級 42/120',recommend:false},
+  {id:'bio',name:'生物 Biology',group:'科學',s3avg:68,rankTxt:'全級 70/120',recommend:false},
+  {id:'geog',name:'地理 Geography',group:'人文',s3avg:71,rankTxt:'全級 55/120',recommend:false},
+  {id:'hist',name:'歷史 History',group:'人文',s3avg:88,rankTxt:'全級 8/120',recommend:true},
+  {id:'bafs',name:'企會財 BAFS',group:'商科',s3avg:79,rankTxt:'全級 20/120',recommend:true},
+  {id:'ict',name:'資訊科技 ICT',group:'科技',s3avg:64,rankTxt:'全級 85/120',recommend:false},
+  {id:'visart',name:'視覺藝術',group:'藝術',s3avg:90,rankTxt:'全級 3/120',recommend:true},
+];
+
+const DEMO_ADVANCED_ACTIVITIES = [
+  {id:'robocup',name:'機械人世界賽深造班',tier:'第一梯次',desc:'RoboCup 國際賽集訓',icon:'🤖'},
+  {id:'mun',name:'模擬聯合國深造組',tier:'第一梯次',desc:'英語辯論及國際議題研究',icon:'🌍'},
+  {id:'matholy',name:'數學奧林匹克深造班',tier:'第二梯次',desc:'IMO 備戰集訓',icon:'➗'},
+  {id:'filmclub',name:'電影製作深造組',tier:'第二梯次',desc:'微電影拍攝及後期製作',icon:'🎬'},
+];
+
+const DEMO_ALLOCATION_RESULT_A = {
+  group:'女童軍 (Girl Guides)', matchedRank:2, teacher:'陳姑娘',
+  schedule:'逢星期四 15:40–17:10', location:'活動室 B（本座 3樓）',
+  lockedBy:'林副校長（T-08 教師後台）', lockedAt:'2026-11-28 16:20',
+  oleBefore:4, oleAfter:6,
+  note:'由於童軍（第 1 志願）報名人數超額，演算法依據均衡分派原則，派發第 2 志願女童軍，並已優先保留第 1 志願候補資格。'
+};
+
+const DEMO_LINK_CARDS = [
+  {icon:'🗂️',title:'聯動 D-01 學生檔案',desc:'登入後自動讀取年級/班別/學號/SEN 狀態；活動與獲派紀錄即時寫入 OLE 歷程庫',tgt:'→ d01_students / d01_ole_log'},
+  {icon:'📊',title:'聯動 D-05 成績表現',desc:'中三選科時自動讀取中三考試成績與全級排名作選科參考提示',tgt:'→ d05_exam_results'},
+  {icon:'🧮',title:'聯動 T-08 活動管理',desc:'志願順序即時成為智能分派引擎輸入；教師鎖定後結果同步回本頁',tgt:'→ t08_allocation_engine'},
+  {icon:'👪',title:'聯動 P-01 家長端',desc:'選科或需家長同意的活動提交後，自動推送電子確認書待簽署',tgt:'→ p01_consent_forms'},
+];
+
+const DEMO_EXPANSIONS = [
+  {id:'idcard',icon:'🪪',title:'個人電子學生證',desc:'二維碼學生證及個人出勤月曆',detail:'掃描 QR Code 即可快速核對身份，配合拍卡系統自動生成每月出席月曆視圖，未來可與校隊點名及早會點名系統共用同一張證。'},
+  {id:'homework',icon:'📝',title:'功課與錯題本',desc:'查看欠交功課及錯題複習（S-01 整合）',detail:'整合 S-01 自主學習系統，自動彈出近 7 日欠交科目清單，並根據小測錄入錯題自動生成個人化複習題庫。'},
+  {id:'leave',icon:'🏃',title:'場地／校隊請假申請',desc:'與校隊點名聯動，一鍵提交訓練請假',detail:'學生可直接於 App 內提交訓練 / 場地使用請假申請，教練端（校隊點名系統）即時收到通知並可一鍵批核，取代重複填寫紙本假條。'},
+  {id:'aihelper',icon:'🤖',title:'校園智能問答助手',desc:'查詢校曆表、考試時間表及常規守則',detail:'內建自然語言問答引擎，學生可直接詢問「下星期三要交咩功課？」「聖誕假幾時開始？」，系統即時從校曆資料庫撈取答案。'},
+];
+
+/* 運行時活躍數據（DB 接駁後可被覆寫） */
+let studentA = DEMO_STUDENT_A;
+let studentB = DEMO_STUDENT_B;
+let uniformOptions = DEMO_UNIFORM_OPTIONS;
+let electiveOptions = DEMO_ELECTIVE_OPTIONS;
+let advancedActivities = DEMO_ADVANCED_ACTIVITIES;
+let allocationResultA = DEMO_ALLOCATION_RESULT_A;
+
+/* ══ STATE ══ */
+let isLoggedIn = false;
+let currentScenario = 'A'; // 'A' | 'B' | 'C'
+let wishA = [];          // 中一制服團體志願（最多 3）
+let wishElective = [];   // 中三選修科志願（最多 3）
+let wishAdv = [];        // 多梯次深造活動志願（最多 2）
+let boardRecords = { A:null, B:null };
+
+const RANK_REQUIRED_A = 3;
+const RANK_REQUIRED_ELECTIVE = 3;
+const RANK_REQUIRED_ADV = 2;
+const CONFLICT_PAIR = ['ict','bafs'];
+
+/* ══ 工具函式 ══ */
+function showToast(ico, msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastIco').textContent = ico;
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('on'); clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('on'), 3200);
+}
+function genRef(prefix) {
+  const d = new Date();
+  const ds = d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
+  const rnd = Math.floor(Math.random()*9000+1000);
+  return prefix + '-' + ds + '-' + rnd;
+}
+function nowStr() {
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+
+         String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function hasConflict(arr) { return CONFLICT_PAIR.every(id => arr.includes(id)); }
+
+/* ══ 系統聯動架構面板 ══ */
+function renderLinkPanel() {
+  document.getElementById('linkGrid').innerHTML = DEMO_LINK_CARDS.map(c => `
+    <div class="link-card">
+      <div class="ico">${c.icon}</div>
+      <h4>${c.title}</h4>
+      <p>${c.desc}</p>
+      <span class="tgt">${c.tgt}</span>
+    </div>`).join('');
+}
+function toggleLinkPanel() {
+  const body = document.getElementById('linkBody');
+  const toggle = document.getElementById('linkToggle');
+  body.classList.toggle('open');
+  toggle.classList.toggle('open');
+}
+
+/* ══ 擴展功能卡片 ══ */
+function renderExpansionCards() {
+  document.getElementById('expandGrid').innerHTML = DEMO_EXPANSIONS.map(e => `
+    <div class="expand-card" onclick="openExpand('${e.id}')">
+      <div class="ico">${e.icon}</div>
+      <h5>${e.title}</h5>
+      <p>${e.desc}</p>
+      <span class="expand-soon">即將開放</span>
+    </div>`).join('');
+}
+function openExpand(id) {
+  const e = DEMO_EXPANSIONS.find(x => x.id === id);
+  document.getElementById('expandTitle').textContent = e.icon + ' ' + e.title;
+  document.getElementById('expandBody').innerHTML = `
+    <div class="banner banner-warn" style="margin:0 0 12px;">🚧 此功能尚在規劃階段，以下為概念預覽</div>
+    <p style="font-size:13px;line-height:1.8;color:var(--text,#1c1c1e);margin:0;">${e.detail}</p>`;
+  document.getElementById('expandMask').classList.add('show');
+}
+function closeExpand() { document.getElementById('expandMask').classList.remove('show'); }
+
+/* ══ 登入流程（只用學號密碼，DEMO 模式允許留空）══ */
+async function loginAs() {
+  const id = document.getElementById('idInput').value.trim();
+  const pw = document.getElementById('pwInput').value.trim();
+
+  if (S04_DB.hasDB()) {
+    /* 真實環境：必須輸入學號密碼並通過驗證 */
+    if (!id || !pw) { showToast('⚠️','請輸入學號及密碼'); return; }
+    const result = await S04_DB.verifyLogin(id, pw);
+    if (!result) { showToast('❌','學號或密碼錯誤'); return; }
+  } else {
+    /* DEMO 模式：留空亦可直接登入 */
+    showToast('✅', id ? `DEMO 登入成功（學號 ${id}）` : 'DEMO 登入成功，正在同步 D-01 學生檔案…');
+  }
+
+  isLoggedIn = true;
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('appScreen').style.display = 'block';
+  if (S04_DB.hasDB()) showToast('✅','登入成功，正在同步 D-01 學生檔案…');
+  renderApp();
+}
+function logout() {
+  isLoggedIn = false;
+  wishA = []; wishElective = []; wishAdv = [];
+  document.getElementById('idInput').value = '';
+  document.getElementById('pwInput').value = '';
+  document.getElementById('appScreen').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'block';
+}
+
+/* ══ DEMO 場景切換 ══ */
+function switchScenario(key) {
+  currentScenario = key;
+  ['demoA','demoB','demoC'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('demo' + key).classList.add('active');
+  const subMap = { A:'中一制服團體志願填報', B:'高中選修科志願選填（聯動 D-05）', C:'分派結果已公佈' };
+  document.getElementById('phdrSub').textContent = subMap[key];
+  if (isLoggedIn) renderApp();
+}
+
+/* ══ 取得目前學生 ══ */
+function getActiveStudent() { return currentScenario === 'B' ? studentB : studentA; }
+
+/* ══ 渲染整個 APP（依場景）══ */
+function renderApp() {
+  renderProfile();
+  renderScenarioBanner();
+  if (currentScenario === 'A') renderScenarioA();
+  else if (currentScenario === 'B') renderScenarioB();
+  else renderScenarioC();
+  renderBoard();
+}
+
+function renderProfile() {
+  const s = getActiveStudent();
+  document.getElementById('pav').textContent = s.nameChi[0];
+  document.getElementById('pname').textContent = s.nameChi;
+  document.getElementById('pnamen').textContent = s.nameEng;
+  const senBadge = s.sen === '—' ? '' : `<span class="bdg bs">⚑ ${s.sen}</span>`;
+  document.getElementById('pbadges').innerHTML = `
+    <span class="bdg bc">${s.cls}</span><span class="bdg bi">${s.id}</span>${senBadge}`;
+  const oleShown = (currentScenario === 'C') ? allocationResultA.oleAfter : s.oleHours;
+  document.getElementById('pstats').innerHTML = `
+    <div class="pstat"><b>${oleShown} 小時</b><span>本學年 OLE 累積時數（同步 D-01）</span></div>
+    <div class="pstat"><b>+${s.behaviorPts}</b><span>行為積分（同步 D-01）</span></div>`;
+}
+
+function renderScenarioBanner() {
+  const el = document.getElementById('scenarioBanner');
+  if (currentScenario === 'A') {
+    el.innerHTML = `<div class="banner banner-info" style="margin:12px 16px 0;">📣 中一制服團體志願填報現已開放，請依心水順序點擊下方卡片（須填滿 ${RANK_REQUIRED_A} 個志願）</div>`;
+  } else if (currentScenario === 'B') {
+    el.innerHTML = `<div class="banner banner-info" style="margin:12px 16px 0;">📣 高中選修科志願選填現已開放，系統已自動讀取你中三各科成績作參考（聯動 D-05）</div>`;
+  } else {
+    el.innerHTML = `<div class="banner banner-success" style="margin:12px 16px 0;">🎉 教師已於 T-08 完成「自動演算 ＋ 人手微調」並鎖定公佈結果（${allocationResultA.lockedAt}）</div>`;
+  }
+}
+
+/* ══ Scenario A：中一制服團體 ══ */
+function renderScenarioA() {
+  const html = `
+    <div class="wish-section">
+      <div class="wish-progress">已選 ${wishA.length} / ${RANK_REQUIRED_A} 個志願</div>
+      <div class="wish-grid">${renderUniformCards()}</div>
+    </div>
+    <div class="submit-bar">
+      <span class="submit-text">依序點擊即自動標記志願</span>
+      <button class="submit-btn" id="submitBtnA" ${wishA.length===RANK_REQUIRED_A?'':'disabled'} onclick="submitWishA()">✅ 確認並提交志願</button>
+    </div>`;
+  document.getElementById('mainArea').innerHTML = html;
+}
+function renderUniformCards() {
+  return uniformOptions.map(o => {
+    const idx = wishA.indexOf(o.id);
+    const picked = idx > -1;
+    return `
+    <div class="wish-card ${picked?'picked':''}" onclick="toggleWishA('${o.id}')">
+      <div class="wish-rank">${idx+1}</div>
+      <div class="ico">${o.icon}</div>
+      <h4>${o.name}</h4>
+      <p>負責老師：${o.teacher} · ${o.desc}</p>
+    </div>`;
+  }).join('');
+}
+function toggleWishA(id) {
+  const i = wishA.indexOf(id);
+  if (i > -1) { wishA.splice(i,1); }
+  else {
+    if (wishA.length >= RANK_REQUIRED_A) { showToast('⚠️', `已選滿 ${RANK_REQUIRED_A} 個志願，請先取消其他選項`); return; }
+    wishA.push(id);
+  }
+  renderScenarioA();
+}
+function submitWishA() {
+  if (wishA.length !== RANK_REQUIRED_A) { showToast('⚠️', `請完成 ${RANK_REQUIRED_A} 個志願選擇`); return; }
+  const refNo = genRef('UNI');
+  const items = wishA.map((id,i) => ({...uniformOptions.find(o=>o.id===id), rank:i+1}));
+  boardRecords.A = { refNo, items, status:'submitted', submittedAt: nowStr() };
+  S04_DB.submitWishlist({ student_id:getActiveStudent().id, type:'uniform', ref_no:refNo, items });
+  openReceipt({ title:'中一制服團體志願', items, refNo, parentNeeded:false, note:'數據已即時同步至 T-08 教師後台「智能分派引擎」作為均衡分派輸入。' });
+  renderBoard();
+}
+
+/* ══ Scenario B：高中選修科 ＋ 多梯次深造活動 ══ */
+function renderScenarioB() {
+  const conflict = hasConflict(wishElective);
+  const html = `
+    <div class="wish-section">
+      <div class="wish-group-title">📘 高中選修科志願（X1 – X3）</div>
+      <div class="wish-progress">已選 ${wishElective.length} / ${RANK_REQUIRED_ELECTIVE} 個志願</div>
+      <div class="wish-grid">${renderElectiveCards()}</div>
+      ${conflict ? `<div class="conflict-note">🚫 資訊科技與企會財於同一時間段上課，不可同時選修，請重新調整</div>` : ''}
+
+      <div class="wish-group-title">🚀 多梯次深造活動志願</div>
+      <div class="wish-progress">已選 ${wishAdv.length} / ${RANK_REQUIRED_ADV} 個志願</div>
+      <div class="wish-grid">${renderAdvCards()}</div>
+    </div>
+    <div class="submit-bar">
+      <span class="submit-text">選修科 ${wishElective.length}/${RANK_REQUIRED_ELECTIVE} ・ 深造活動 ${wishAdv.length}/${RANK_REQUIRED_ADV}</span>
+      <button class="submit-btn" id="submitBtnB"
+        ${(wishElective.length===RANK_REQUIRED_ELECTIVE && wishAdv.length===RANK_REQUIRED_ADV && !conflict)?'':'disabled'}
+        onclick="submitWishB()">✅ 確認並提交志願</button>
+    </div>`;
+  document.getElementById('mainArea').innerHTML = html;
+}
+function renderElectiveCards() {
+  return electiveOptions.map(o => {
+    const idx = wishElective.indexOf(o.id);
+    const picked = idx > -1;
+    return `
+    <div class="wish-card ${picked?'picked':''}" onclick="toggleElective('${o.id}')">
+      <div class="wish-rank">${idx+1}</div>
+      <h4>${o.name}</h4>
+      <p>科組：${o.group}</p>
+      <span class="hint-chip ${o.recommend?'hint-rec':'hint-warn'}">中三平均分 ${o.s3avg} 分 · ${o.rankTxt}${o.recommend?' · 推薦選修':''}</span>
+    </div>`;
+  }).join('');
+}
+function toggleElective(id) {
+  const i = wishElective.indexOf(id);
+  if (i > -1) { wishElective.splice(i,1); }
+  else {
+    if (wishElective.length >= RANK_REQUIRED_ELECTIVE) { showToast('⚠️', `已選滿 ${RANK_REQUIRED_ELECTIVE} 個選修科志願`); return; }
+    wishElective.push(id);
+  }
+  renderScenarioB();
+}
+function renderAdvCards() {
+  return advancedActivities.map(o => {
+    const idx = wishAdv.indexOf(o.id);
+    const picked = idx > -1;
+    return `
+    <div class="wish-card ${picked?'picked':''}" onclick="toggleAdv('${o.id}')">
+      <div class="wish-rank">${idx+1}</div>
+      <div class="ico">${o.icon}</div>
+      <h4>${o.name}</h4>
+      <p>${o.tier} · ${o.desc}</p>
+    </div>`;
+  }).join('');
+}
+function toggleAdv(id) {
+  const i = wishAdv.indexOf(id);
+  if (i > -1) { wishAdv.splice(i,1); }
+  else {
+    if (wishAdv.length >= RANK_REQUIRED_ADV) { showToast('⚠️', `已選滿 ${RANK_REQUIRED_ADV} 個深造活動志願`); return; }
+    wishAdv.push(id);
+  }
+  renderScenarioB();
+}
+function submitWishB() {
+  if (wishElective.length !== RANK_REQUIRED_ELECTIVE) { showToast('⚠️','請完成 3 個選修科志願 (X1–X3)'); return; }
+  if (hasConflict(wishElective)) { showToast('🚫','選科組合有時間衝堂，請重新調整'); return; }
+  if (wishAdv.length !== RANK_REQUIRED_ADV) { showToast('⚠️','請完成 2 個深造活動志願'); return; }
+  const refNo = genRef('ELEC');
+  const electiveItems = wishElective.map((id,i) => ({...electiveOptions.find(o=>o.id===id), rank:i+1, label:'X'+(i+1)}));
+  const advItems = wishAdv.map((id,i) => ({...advancedActivities.find(o=>o.id===id), rank:i+1}));
+  boardRecords.B = { refNo, electiveItems, advItems, status:'submitted', submittedAt: nowStr() };
+  S04_DB.submitWishlist({ student_id:getActiveStudent().id, type:'elective', ref_no:refNo, electiveItems, advItems });
+  openReceipt({
+    title:'高中選修科與深造活動志願', refNo, parentNeeded:true,
+    items: electiveItems.map(e => ({name:`${e.label} ${e.name}`, rank:e.rank})).concat(advItems.map(a => ({name:a.name, rank:a.rank}))),
+    note:'選修科數據已同步至 T-08 教師後台；深造活動已進入多梯次 Gale-Shapley 配對排程。'
+  });
+  renderBoard();
+}
+
+/* ══ Scenario C：分派結果已公佈 ══ */
+function renderScenarioC() {
+  const r = allocationResultA;
+  const html = `
+    <div class="wish-section">
+      <div class="wish-group-title">🏁 最終獲派結果（已鎖定公佈）</div>
+      <div class="board-item" style="border-color:var(--cg,#34c759);">
+        <div class="board-top">
+          <div><h4>${r.group}</h4><p>負責老師：${r.teacher}</p></div>
+          <span class="board-status st-locked">🔒 已鎖定</span>
+        </div>
+        <div class="board-meta">
+          <span><b>上課時間：</b>${r.schedule}</span>
+          <span><b>地點：</b>${r.location}</span>
+          <span><b>獲派志願：</b>第 ${r.matchedRank} 志願</span>
+        </div>
+        <div class="banner banner-info" style="margin-top:10px;">ℹ️ ${r.note}</div>
+        <div class="ole-tag">✅ OLE 時數已同步更新：${r.oleBefore} → ${r.oleAfter} 小時（已寫入 D-01）</div>
+        <div style="font-size:11px;color:var(--muted,#8e8e93);margin-top:8px;">由 ${r.lockedBy} 於 ${r.lockedAt} 鎖定公佈</div>
+      </div>
+    </div>`;
+  document.getElementById('mainArea').innerHTML = html;
+}
+
+/* ══ 電子回條 Modal ══ */
+function openReceipt({title, refNo, items, parentNeeded, note}) {
+  const body = document.getElementById('receiptBody');
+  body.innerHTML = `
+    <div class="receipt-ref">
+      <div class="lbl">電子回條編號</div>
+      <div class="no">${refNo}</div>
+    </div>
+    <div style="font-size:12px;font-weight:700;color:var(--muted,#8e8e93);margin-bottom:6px;">${title}</div>
+    <div class="receipt-list">
+      ${items.map(it => `
+        <div class="receipt-row">
+          <div style="display:flex;align-items:center;gap:8px;"><span class="rk">${it.rank}</span><span>${it.name}</span></div>
+        </div>`).join('')}
+    </div>
+    <div class="receipt-sync">🧮 <span>已即時同步至 <b>T-08</b> 教師後台智能分派引擎。${note||''}</span></div>
+    ${parentNeeded ? `<div class="receipt-sync" style="background:rgba(139,92,246,.08);">👪 <span>已推送電子確認書至 <b>P-01</b> 家長端，等待家長電子簽署確認。</span></div>` : ''}
+  `;
+  document.getElementById('receiptMask').classList.add('show');
+}
+function closeReceipt() { document.getElementById('receiptMask').classList.remove('show'); }
+
+/* ══ 活動與分派看板 ══ */
+function renderBoard() {
+  const el = document.getElementById('boardArea');
+  if (currentScenario === 'C') {
+    const r = allocationResultA;
+    el.innerHTML = `
+      <div class="board-item">
+        <div class="board-top">
+          <div><h4>${r.group}</h4><p>${getActiveStudent().cls} · 獲派第 ${r.matchedRank} 志願</p></div>
+          <span class="board-status st-locked">🔒 已獲派鎖定</span>
+        </div>
+        <div class="board-meta"><span><b>老師：</b>${r.teacher}</span><span><b>時間：</b>${r.schedule}</span><span><b>地點：</b>${r.location}</span></div>
+        <div class="ole-tag">✅ 已同步寫入 D-01 OLE 歷程庫</div>
+      </div>`;
+    return;
+  }
+  if (currentScenario === 'A') {
+    if (!boardRecords.A) { el.innerHTML = `<div class="empty-board">📭 尚未提交中一制服團體志願<br>請於上方完成 ${RANK_REQUIRED_A} 個志願選擇</div>`; return; }
+    const rec = boardRecords.A;
+    el.innerHTML = `
+      <div class="board-item">
+        <div class="board-top">
+          <div><h4>中一制服團體志願（回條 ${rec.refNo}）</h4><p>提交時間：${rec.submittedAt}</p></div>
+          <span class="board-status st-pending">⏳ 等待 T-08 分派</span>
+        </div>
+        <div class="board-meta">${rec.items.map(it => `<span><b>第 ${it.rank} 志願：</b>${it.name}</span>`).join('')}</div>
+        <div class="ole-tag">📤 已同步至 T-08 教師後台</div>
+      </div>`;
+    return;
+  }
+  // Scenario B
+  if (!boardRecords.B) { el.innerHTML = `<div class="empty-board">📭 尚未提交選修科與深造活動志願<br>請於上方完成所有必填志願</div>`; return; }
+  const rec = boardRecords.B;
+  el.innerHTML = `
+    <div class="board-item">
+      <div class="board-top">
+        <div><h4>高中選修科志願（回條 ${rec.refNo}）</h4><p>提交時間：${rec.submittedAt}</p></div>
+        <span class="board-status st-submitted">📨 等待 P-01 家長簽署</span>
+      </div>
+      <div class="board-meta">${rec.electiveItems.map(it => `<span><b>${it.label}：</b>${it.name}</span>`).join('')}</div>
+    </div>
+    <div class="board-item">
+      <div class="board-top">
+        <div><h4>多梯次深造活動志願</h4><p>提交時間：${rec.submittedAt}</p></div>
+        <span class="board-status st-pending">⏳ 等待 Gale-Shapley 配對</span>
+      </div>
+      <div class="board-meta">${rec.advItems.map(it => `<span><b>第 ${it.rank} 志願：</b>${it.name}</span>`).join('')}</div>
+      <div class="ole-tag">📤 已同步至 T-08 教師後台</div>
+    </div>`;
+}
+
+/* ══ INIT ══ */
+(async () => {
+  /* 1. 更新連線狀態 UI */
+  S04_DB.updateStatus();
+
+  /* 2. 若 DB 已連線，拉取真實數據覆蓋 DEMO，並隱藏 DEMO 登入提示 */
+  if (S04_DB.hasDB()) {
+    const hint = document.querySelector('.demo-login-hint');
+    if (hint) hint.style.display = 'none';
+    const dbA = await S04_DB.getStudentProfile('A'); if (dbA) studentA = dbA;
+    const dbB = await S04_DB.getStudentProfile('B'); if (dbB) studentB = dbB;
+    const dbElec = await S04_DB.getElectiveScoreRef(); if (dbElec?.length) electiveOptions = dbElec;
+    const dbAlloc = await S04_DB.getAllocationResult(studentA.id); if (dbAlloc) allocationResultA = dbAlloc;
+  }
+
+  /* 3. 渲染靜態區塊（登入前即可見）*/
+  renderLinkPanel();
+  renderExpansionCards();
+})();
+</script>
+</body>
+</html>
