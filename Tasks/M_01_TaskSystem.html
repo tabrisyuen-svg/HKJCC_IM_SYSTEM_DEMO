@@ -77,6 +77,99 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#818cf8!import
 /* 🔧 FIX ④：全域例外畫面 */
 .m1-fatal{padding:3rem 1.5rem;text-align:center;color:#ef4444;font-size:.9rem;line-height:1.6}
 .m1-fatal button{margin-top:1rem;padding:.5rem 1.2rem;border-radius:999px;border:none;background:#ef4444;color:#fff;font-weight:700;cursor:pointer;font-size:.8rem}
+   /* ═══════════════════════════════════════════════════
+   🔧 FIX ⑧：對齊 T-08 的深色模式架構
+   T-08 全程用 CSS 變數（--card/--text/--border/--muted）
+   並明確定義 :root[data-theme="dark"] 覆寫值，
+   深色模式才會是「設計好的」而不是「被硬套的」。
+
+   M-01 原本大量使用 Tailwind 硬編碼色票（bg-white/
+   text-gray-900/border-gray-100...），這些是編譯成
+   固定色值，不會隨 data-theme 變化。
+   以下針對 M-01 實際用到的 Tailwind class，於
+   :root[data-theme="dark"] 範圍內逐一覆寫，
+   讓深色模式對比、層次跟 T-08 一致，而非依賴
+   全站對 Tailwind 的強制反色覆寫（那會導致
+   icon 底色、badge、hover 狀態全部失真）。
+═══════════════════════════════════════════════════ */
+:root[data-theme="dark"]{
+  --m1-bg:      var(--dark,  #1c1c1e);
+  --m1-card:    var(--card,  #2c2c2e);
+  --m1-card2:   var(--card2, #3a3a3c);
+  --m1-text:    var(--text,  #ffffff);
+  --m1-muted:   var(--muted, #9ca3af);
+  --m1-border:  var(--border,rgba(255,255,255,.08));
+  --m1-shadow:  var(--shadow,rgba(0,0,0,.4));
+}
+
+[data-theme="dark"] #m1-app{
+  /* 整體容器背景、文字 */
+  background:var(--m1-bg);color:var(--m1-text);
+}
+
+/* 卡片／面板類：bg-white → m1-card */
+[data-theme="dark"] .bg-white{background:var(--m1-card)!important;}
+[data-theme="dark"] .bg-gray-50{background:var(--m1-card2)!important;}
+[data-theme="dark"] .bg-gray-100{background:var(--m1-card2)!important;}
+
+/* 邊框 */
+[data-theme="dark"] .border-gray-50,
+[data-theme="dark"] .border-gray-100,
+[data-theme="dark"] .border-gray-200{border-color:var(--m1-border)!important;}
+
+/* 文字層級：900 最深 → 400/300 最淺 */
+[data-theme="dark"] .text-gray-900,
+[data-theme="dark"] .text-gray-800,
+[data-theme="dark"] .text-gray-700{color:var(--m1-text)!important;}
+[data-theme="dark"] .text-gray-600,
+[data-theme="dark"] .text-gray-500{color:var(--m1-muted)!important;}
+[data-theme="dark"] .text-gray-400,
+[data-theme="dark"] .text-gray-300{color:rgba(156,163,175,.6)!important;}
+
+/* hover 狀態 */
+[data-theme="dark"] .hover\:bg-gray-50:hover,
+[data-theme="dark"] .hover\:bg-gray-100:hover,
+[data-theme="dark"] .hover\:bg-gray-200:hover{background:var(--m1-card2)!important;}
+[data-theme="dark"] .hover\:text-gray-600:hover,
+[data-theme="dark"] .hover\:text-gray-700:hover,
+[data-theme="dark"] .hover\:text-gray-900:hover{color:var(--m1-text)!important;}
+
+/* 陰影在深色背景下太重，降低強度 */
+[data-theme="dark"] .shadow-sm{box-shadow:0 1px 3px var(--m1-shadow)!important;}
+
+/* 彩色 badge/chip 的淺底色（bg-blue-50 等）在深色下太刺眼，統一降低不透明度 */
+[data-theme="dark"] [class*="bg-blue-50"],
+[data-theme="dark"] [class*="bg-green-50"],
+[data-theme="dark"] [class*="bg-purple-50"],
+[data-theme="dark"] [class*="bg-red-50"],
+[data-theme="dark"] [class*="bg-amber-50"],
+[data-theme="dark"] [class*="bg-yellow-50"],
+[data-theme="dark"] [class*="bg-orange-50"],
+[data-theme="dark"] [class*="bg-indigo-50"]{
+  background-color:rgba(255,255,255,.06)!important;
+}
+
+/* 停用按鈕（兌換/確認按鈕的 disabled 狀態）在深色下要看得出「不可按」 */
+[data-theme="dark"] .bg-gray-100.text-gray-400,
+[data-theme="dark"] .cursor-not-allowed{
+  background:rgba(255,255,255,.05)!important;
+  color:rgba(255,255,255,.3)!important;
+}
+
+/* select / input 表單控制元件 */
+[data-theme="dark"] select,
+[data-theme="dark"] input[type="text"],
+[data-theme="dark"] input[type="number"],
+[data-theme="dark"] textarea{
+  background:var(--m1-card2)!important;
+  color:var(--m1-text)!important;
+  border-color:var(--m1-border)!important;
+}
+
+/* 彈窗 .m1-mb 本身也是用 bg-white，需跟著變色 */
+[data-theme="dark"] .m1-mb{background:var(--m1-card)!important;}
+
+/* AI 深色終端框（.m1-aigl）本身就是黑底，深色模式下不需再變 */
 </style>
 </head>
 <body style="background:var(--dark,#f8fafc);background-image:radial-gradient(circle,#cbd5e1 1px,transparent 1px);background-size:20px 20px">
