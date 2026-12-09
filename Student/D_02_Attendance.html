@@ -106,6 +106,8 @@ select.c-input option { background: var(--card2,#f2f2f7); }
 .qa-clr { background: rgba(239,68,68,.07); color: var(--st-absent);  border-color: rgba(239,68,68,.2); }
 .qa-flt { background: var(--card2,#f2f2f7); color: var(--muted,#8e8e93); border-color: var(--border,#e5e5ea); }
 .qa-flt.on { background: rgba(245,197,24,.1); color: var(--yellow); border-color: rgba(245,197,24,.3); }
+/* ⑤ 新增：拍卡同步按鈕色系（藍色，呼應 st-sick） */
+.qa-sync { background: rgba(59,130,246,.08); color: var(--st-sick); border-color: rgba(59,130,246,.25); }
 .autosave-wrap { margin-left: auto; display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted,#8e8e93); }
 .save-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--st-present); flex-shrink: 0; }
 .save-dot.busy { background: var(--yellow); animation: blink .7s infinite; }
@@ -120,6 +122,17 @@ select.c-input option { background: var(--card2,#f2f2f7); }
 .st-num     { font-size: 16px; font-weight: 800; min-width: 20px; }
 .prog-wrap  { margin-top: 10px; height: 5px; background: var(--border,#e5e5ea); border-radius: 3px; overflow: hidden; }
 .prog-bar   { height: 100%; background: linear-gradient(90deg,var(--cg,#34c759),#1a7a2e); border-radius: 3px; transition: width .3s; }
+
+/* ⑥ 新增：待批核家長請假/醫生紙橫幅 */
+.leave-banner {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(59,130,246,.08); border: 1px solid rgba(59,130,246,.25);
+  border-radius: 10px; padding: 10px 14px; margin-bottom: 10px;
+  cursor: pointer; font-size: 13px; font-weight: 700; color: #1d4ed8;
+  transition: all .15s; -webkit-tap-highlight-color: transparent;
+}
+.leave-banner:active { transform: scale(.985); }
+.leave-banner .lb-arrow { margin-left: auto; opacity: .5; font-size: 16px; }
 
 .list-wrap  { padding: 0 16px 16px; }
 .list-card  { background: var(--card,#fff); border: 1px solid var(--border,#e5e5ea); border-radius: 12px; overflow: hidden; }
@@ -150,6 +163,12 @@ select.c-input option { background: var(--card2,#f2f2f7); }
   /* 預設（桌面）保留截斷；mobile query 會覆蓋 */
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-name p  { font-size: 11px; color: var(--muted,#8e8e93); margin: 0; display: none; }
+
+/* ⑦ 新增：拍卡狀態標籤（在所有裝置上常駐顯示） */
+.tap-tag { font-size: 10px; font-weight: 700; margin-top: 2px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tap-on   { color: var(--st-present); }
+.tap-late { color: var(--st-late); }
+.tap-none { color: var(--muted,#8e8e93); }
 
 .st-btns { display: flex; gap: 3px; flex-shrink: 0; }
 .stb {
@@ -213,6 +232,8 @@ select.det-in option { background: var(--card,#fff); }
   -webkit-tap-highlight-color: transparent;
 }
 .bot-btn:active { transform: scale(.97); }
+/* ⑧ 新增：確認並儲存點名（主要 CTA） */
+.bb-save   { background: var(--yellow); color: #1c1c1e; border-color: var(--yellow); }
 .bb-lock   { background: rgba(52,199,89,.1);  color: var(--st-present); border-color: rgba(52,199,89,.3); }
 .bb-export { background: var(--card2,#f2f2f7); color: var(--text,#1c1c1e); border-color: var(--border,#e5e5ea); }
 .bot-status { margin-left: auto; font-size: 12px; color: var(--muted,#8e8e93); }
@@ -227,6 +248,67 @@ select.det-in option { background: var(--card,#fff); }
   transition: all .25s; pointer-events: none;
 }
 .toast.on { transform: none; opacity: 1; }
+
+/* ⑨ 新增：通用 Modal（請假批核 / 家長端通知預覽 共用） */
+.modal-mask {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45);
+  z-index: 998; display: none; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.modal-mask.show { display: flex; }
+.modal-box {
+  background: var(--card,#fff); border-radius: 14px;
+  max-width: 440px; width: 100%; max-height: 85vh; overflow-y: auto;
+  box-shadow: 0 10px 40px rgba(0,0,0,.25);
+  animation: fadeSlide .18s ease;
+}
+.modal-hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px; border-bottom: 1px solid var(--border,#e5e5ea);
+  position: sticky; top: 0; background: var(--card,#fff); z-index: 1;
+}
+.modal-hdr h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--text,#1c1c1e); }
+.modal-close {
+  background: transparent; border: none; font-size: 18px;
+  color: var(--muted,#8e8e93); cursor: pointer; line-height: 1;
+  padding: 2px 6px;
+}
+.modal-body { padding: 14px 16px; }
+
+.leave-item { border: 1px solid var(--border,#e5e5ea); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+.leave-item:last-child { margin-bottom: 0; }
+.li-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.li-top .s-av { width: 30px; height: 30px; font-size: 12px; }
+.li-name { font-size: 13px; font-weight: 700; color: var(--text,#1c1c1e); }
+.li-reason { font-size: 12px; color: var(--muted,#8e8e93); margin: 4px 0 8px; line-height: 1.6; }
+.doc-thumb {
+  width: 100%; max-width: 170px; height: 90px;
+  background: repeating-linear-gradient(45deg,#f8f8f8,#f8f8f8 10px,#ececec 10px,#ececec 20px);
+  border: 1px dashed #c9c9cf; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: #8e8e93; margin-bottom: 10px; text-align: center; padding: 6px;
+}
+.approve-btn {
+  width: 100%; padding: 9px; border-radius: 8px;
+  background: var(--st-sick); color: #fff; font-size: 13px; font-weight: 700;
+  border: none; cursor: pointer; transition: all .15s;
+}
+.approve-btn:active { transform: scale(.97); }
+.empty-tip { text-align: center; color: var(--muted,#8e8e93); font-size: 13px; padding: 30px 10px; line-height: 1.7; }
+
+.pn-summary {
+  background: rgba(52,199,89,.08); border: 1px solid rgba(52,199,89,.25);
+  border-radius: 10px; padding: 12px; margin-bottom: 12px;
+  font-size: 13px; color: #1a7a2e; font-weight: 700; text-align: center; line-height: 1.6;
+}
+.pn-item { border: 1px solid var(--border,#e5e5ea); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; display: flex; gap: 10px; align-items: flex-start; }
+.pn-item:last-child { margin-bottom: 0; }
+.pn-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.pn-top strong { font-size: 13px; font-weight: 700; color: var(--text,#1c1c1e); }
+.pn-badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+.pn-msg { font-size: 12px; color: var(--text,#1c1c1e); background: var(--card2,#f2f2f7); border-radius: 8px; padding: 8px 10px; margin-top: 6px; line-height: 1.6; }
+.pn-meta { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted,#8e8e93); margin-top: 5px; }
+.pn-delivered { color: var(--st-present); font-weight: 700; }
 
 /* ② 修改：手機版換行，全名顯示 */
 @media (max-width: 768px) {
@@ -323,6 +405,8 @@ select.det-in option { background: var(--card,#fff); }
   <button class="qa-btn qa-all" onclick="markAllPresent()">✅ 全部出席</button>
   <button class="qa-btn qa-clr" onclick="clearAll()">🗑 清除全部</button>
   <button class="qa-btn qa-flt" id="fltBtn" onclick="toggleFilter()">👁 只顯示未點名</button>
+  <!-- ⑩ 新增：模擬早會拍卡同步 -->
+  <button class="qa-btn qa-sync" onclick="syncTapIn()">📲 模擬早會拍卡同步</button>
   <div class="autosave-wrap">
     <div class="save-dot" id="saveDot"></div>
     <span id="saveTxt">草稿已儲存</span>
@@ -349,6 +433,13 @@ select.det-in option { background: var(--card,#fff); }
 </div>
 
 <div class="list-wrap">
+  <!-- ⑥ 新增：待批核家長請假與醫生紙橫幅 -->
+  <div class="leave-banner" id="leaveBanner" onclick="openLeaveModal()">
+    <span>📋</span>
+    <span id="lbText">收到 2 份家長請假申請（附醫生證明書）</span>
+    <span class="lb-arrow">›</span>
+  </div>
+
   <div class="list-card">
     <div class="list-hdr">
       <h3>學生名單</h3>
@@ -361,6 +452,8 @@ select.det-in option { background: var(--card,#fff); }
 
 <div class="bot-wrap">
   <div class="bot-bar">
+    <!-- ⑧ 新增：確認並儲存點名（觸發家長端通知） -->
+    <button class="bot-btn bb-save" onclick="confirmSaveAttendance()">✅ 確認並儲存點名</button>
     <button class="bot-btn bb-lock"   onclick="toggleLock()">🔒 鎖定點名記錄</button>
     <button class="bot-btn bb-export" onclick="showToast('📥','匯出功能將於接駁 Supabase 後啟用')">📥 匯出 Excel</button>
     <div class="bot-status" id="botSt">尚未開始點名</div>
@@ -372,6 +465,28 @@ select.det-in option { background: var(--card,#fff); }
   <span id="toastMsg">已儲存</span>
 </div>
 
+<!-- ⑨ 新增：家長請假批核 Modal -->
+<div class="modal-mask" id="leaveMask" onclick="if(event.target===this) closeLeaveModal()">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <h3>📋 家長請假申請（待批核）</h3>
+      <button class="modal-close" onclick="closeLeaveModal()">✕</button>
+    </div>
+    <div class="modal-body" id="leaveModalBody"></div>
+  </div>
+</div>
+
+<!-- ⑨ 新增：家長端通知預覽 Modal -->
+<div class="modal-mask" id="notifyMask" onclick="if(event.target===this) closeNotifyModal()">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <h3>📲 家長端通知已發送</h3>
+      <button class="modal-close" onclick="closeNotifyModal()">✕</button>
+    </div>
+    <div class="modal-body" id="notifyModalBody"></div>
+  </div>
+</div>
+
 <script>
 /* ④ 修改：db.js 連結檢查，決定 DEMO 模式 */
 const DB_READY = (typeof db !== 'undefined' && db !== null);
@@ -381,7 +496,7 @@ document.querySelectorAll('.badge-demo').forEach(el => {
 });
 if (IS_DEMO) console.warn('[D-02] DEMO 模式：db.js 未連結，數據不會寫入');
 
-/* ── 以下 JS 完全不變 ── */
+/* ── 以下 JS 保留原有邏輯，並擴充三項新功能 ── */
 const STUDENTS = [
   {no:1, id:'S001', n:'陳大文', e:'Chan Tai Man',    bg:'rgba(52,199,89,.12)',  fc:'#1a7a2e'},
   {no:2, id:'S002', n:'李美玲', e:'Lee Mei Ling',    bg:'rgba(0,122,255,.12)',  fc:'#0066cc'},
@@ -419,6 +534,166 @@ const REASONS = {
 const NEED_DETAIL = ['late','personal','absent','early'];
 const NEED_NOTIFY = ['late','personal','absent','early'];
 
+/* ══════════════ 新功能①：家長請假與醫生紙待批核 ══════════════ */
+let LEAVE_REQUESTS = [
+  { sid:'S004', reason:'發燒 38.5°C，醫生建議休息三日', submitted:'06:40', approved:false },
+  { sid:'S009', reason:'腸胃炎，需服藥及臥床休息',       submitted:'07:05', approved:false },
+];
+
+function pendingLeaveCount() {
+  return LEAVE_REQUESTS.filter(x => !x.approved).length;
+}
+
+function updateLeaveBanner() {
+  const n = pendingLeaveCount();
+  const banner = document.getElementById('leaveBanner');
+  if (n <= 0) { banner.style.display = 'none'; return; }
+  banner.style.display = 'flex';
+  document.getElementById('lbText').textContent = `收到 ${n} 份家長請假申請（附醫生證明書）`;
+}
+
+function openLeaveModal() {
+  renderLeaveModalBody();
+  document.getElementById('leaveMask').classList.add('show');
+}
+function closeLeaveModal() {
+  document.getElementById('leaveMask').classList.remove('show');
+}
+
+function renderLeaveModalBody() {
+  const body = document.getElementById('leaveModalBody');
+  const pend = LEAVE_REQUESTS.filter(x => !x.approved);
+  if (pend.length === 0) {
+    body.innerHTML = `<div class="empty-tip">🎉 目前沒有待批核的請假申請</div>`;
+    return;
+  }
+  body.innerHTML = pend.map(req => {
+    const s = STUDENTS.find(x => x.id === req.sid);
+    return `
+    <div class="leave-item">
+      <div class="li-top">
+        <div class="s-av" style="background:${s.bg};color:${s.fc};">${s.n[0]}</div>
+        <div class="li-name">${s.n} <span style="color:var(--muted,#8e8e93);font-weight:400;">· ${s.e}</span></div>
+      </div>
+      <div class="li-reason">📝 請假原因：${req.reason}<br>⏰ 提交時間：${req.submitted}</div>
+      <div class="doc-thumb">🩺 醫生證明書縮圖<br>（模擬預覽）</div>
+      <button class="approve-btn" onclick="approveLeave('${req.sid}')">✅ 一鍵批核為病假</button>
+    </div>`;
+  }).join('');
+}
+
+function approveLeave(sid) {
+  const req = LEAVE_REQUESTS.find(x => x.sid === sid);
+  if (!req || req.approved) return;
+  if (locked) { showToast('⛔','點名已鎖定，請先解鎖'); return; }
+  req.approved = true;
+  if (!startT) { startT = new Date(); document.getElementById('aStart').textContent = fmt(startT); }
+  rec[sid].st = 'sick';
+  rec[sid].note = (rec[sid].note ? rec[sid].note + ' / ' : '') + '家長請假已批核（醫生證明書）';
+  renderList();
+  renderLeaveModalBody();
+  updateLeaveBanner();
+  const s = STUDENTS.find(x => x.id === sid);
+  showToast('✅', `已批核 ${s.n} 的病假申請，狀態已自動更新`);
+  if (pendingLeaveCount() === 0) setTimeout(closeLeaveModal, 700);
+}
+
+/* ══════════════ 新功能②：智能學生證拍卡狀態 ══════════════ */
+const TAP_DATA = {
+  S001:{ time:'07:52', type:'ontime' },
+  S002:{ time:'07:55', type:'ontime' },
+  S004:{ time:'08:12', type:'late'   },
+  S005:{ time:'07:58', type:'ontime' },
+  S007:{ time:'07:50', type:'ontime' },
+  S008:{ time:'08:05', type:'late'   },
+  S010:{ time:'07:53', type:'ontime' },
+  S011:{ time:'07:57', type:'ontime' },
+  S013:{ time:'07:49', type:'ontime' },
+  S015:{ time:'07:56', type:'ontime' },
+  // S003 / S006 / S009 / S012 / S014 ：未拍卡
+};
+
+function tapTagHTML(id) {
+  const t = TAP_DATA[id];
+  if (!t) return `<span class="tap-tag tap-none">⚪ 未拍卡（預設缺席）</span>`;
+  if (t.type === 'ontime') return `<span class="tap-tag tap-on">🟢 ${t.time} 拍卡入校</span>`;
+  return `<span class="tap-tag tap-late">🟡 ${t.time} 拍卡遲到</span>`;
+}
+
+function syncTapIn() {
+  if (locked) { showToast('⛔','點名已鎖定，請先解鎖'); return; }
+  if (!startT) { startT = new Date(); document.getElementById('aStart').textContent = fmt(startT); }
+  let count = 0;
+  STUDENTS.forEach(s => {
+    const t = TAP_DATA[s.id];
+    const r = rec[s.id];
+    if (t && r.st === 'unset') {
+      if (t.type === 'late') {
+        const [hh, mm] = t.time.split(':').map(Number);
+        const diffMin = Math.max(1, (hh * 60 + mm) - (8 * 60));
+        r.st = 'late';
+        r.min = String(diffMin);
+        r.reason = '交通問題';
+      } else {
+        r.st = 'present';
+      }
+      r.note = (r.note ? r.note + ' / ' : '') + '系統拍卡自動同步';
+      count++;
+    }
+  });
+  renderList();
+  if (count > 0) {
+    showToast('📲', `已自動同步 ${count} 位學生拍卡記錄，省時完成點名！`);
+  } else {
+    showToast('ℹ️', '目前沒有可同步的新拍卡記錄');
+  }
+}
+
+/* ══════════════ 新功能③：確認儲存 → 系統家長端通知 ══════════════ */
+function confirmSaveAttendance() {
+  const targets = STUDENTS.filter(s => ['absent','late'].includes(rec[s.id].st));
+  renderParentNotifyModal(targets);
+  document.getElementById('notifyMask').classList.add('show');
+  doSave();
+}
+function closeNotifyModal() {
+  document.getElementById('notifyMask').classList.remove('show');
+}
+
+function renderParentNotifyModal(targets) {
+  const body = document.getElementById('notifyModalBody');
+  const n = targets.length;
+  const summary = `<div class="pn-summary">✅ 點名已儲存！已透過系統自動推送家長端 App 通知予 ${n} 位家長及班主任</div>`;
+  if (n === 0) {
+    body.innerHTML = summary + `<div class="empty-tip">🎉 今日沒有缺席或遲到學生，無需發送通知</div>`;
+    return;
+  }
+  const now = fmt(new Date());
+  const sessLbl = sess === 'AM' ? '上午' : '下午';
+  const items = targets.map(s => {
+    const r = rec[s.id];
+    const isLate = r.st === 'late';
+    const statusLbl = isLate ? `遲到${r.min ? '（' + r.min + ' 分鐘）' : ''}` : '缺席';
+    const msg = isLate
+      ? `您好，貴子女 ${s.n}（中二 2A）今日 ${sessLbl} 點名遲到${r.min ? '，遲到 ' + r.min + ' 分鐘' : ''}，原因：${r.reason || '未填寫'}。如有疑問請聯絡班主任。`
+      : `您好，貴子女 ${s.n}（中二 2A）今日 ${sessLbl} 點名缺席，原因：${r.reason || '未填寫'}。如有疑問請聯絡班主任。`;
+    return `
+    <div class="pn-item">
+      <div class="s-av" style="background:${s.bg};color:${s.fc};width:32px;height:32px;font-size:12px;flex-shrink:0;">${s.n[0]}</div>
+      <div style="flex:1;min-width:0;">
+        <div class="pn-top">
+          <strong>${s.n} 的家長</strong>
+          <span class="pn-badge" style="background:${isLate?'rgba(245,158,11,.15)':'rgba(239,68,68,.12)'};color:${isLate?'#92400e':'var(--st-absent)'};">${statusLbl}</span>
+        </div>
+        <div class="pn-msg">📲 家長端 App 通知：${msg}</div>
+        <div class="pn-meta"><span>發送時間：${now}</span><span class="pn-delivered">✓ 已送達家長端</span></div>
+      </div>
+    </div>`;
+  }).join('');
+  body.innerHTML = summary + items;
+}
+
+/* ── 以下維持原本點名核心邏輯 ── */
 let rec = {}, locked = false, filtered = false, sess = 'AM', startT = null;
 STUDENTS.forEach(s => {
   rec[s.id] = { st:'unset', min:'', reason:'', custom:'', note:'', notify:false, flag:false };
@@ -441,6 +716,7 @@ function renderList() {
         <div class="s-name">
           <h4>${s.n}</h4>
           <p>${s.e}</p>
+          ${tapTagHTML(s.id)}
         </div>
         <div class="act-btns">
           <button class="act-btn${r.note?' note-on':''}" onclick="toggleNote('${s.id}')" title="備注">📝</button>
@@ -681,6 +957,7 @@ function fmt(d) {
 }
 
 renderList();
+updateLeaveBanner();
 </script>
 </body>
 </html>
