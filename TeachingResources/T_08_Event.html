@@ -6,13 +6,19 @@
 <title>活動管理 · T-08</title>
 <link rel="stylesheet" href="../Theme/theme.css">
 <script src="../Theme/theme.js"></script>
-<!-- 🔧 FIX ①：加 defer，避免 db.js 阻塞解析／延後初始化時機 -->`
+<!-- 🔧 FIX ①：加 defer，避免 db.js 阻塞解析／延後初始化時機 -->
 <script src="../db.js" defer onerror="console.warn('[T-08] db.js 未找到，使用 DEMO 數據')"></script>
 <style>
 /* ═══════════════════════════════════════════════════
    T-08 · 活動管理 Events
    依賴 theme.css → --dark --card --card2 --border --text --muted --cg --co --cr --shadow
    本地補充：--tb-* --fb-* --c-school/trip/comp/ceremony/other --rp --rc --rb
+
+   🔧 FIX ⑦：原本使用 .sidebar / .main 當 class 名稱，
+   與 theme.css 全站共用框架的 .sidebar（側邊導覽欄，手機版
+   會用 transform:translateX() 推出畫面外）及 .main 撞名，
+   導致手機上 T-08 的側邊列表被 theme.css 的規則強制推到螢幕外。
+   現已全面改名為 .t8-sidebar / .t8-main，徹底避開命名空間衝突。
 ═══════════════════════════════════════════════════ */
 :root,
 :root[data-theme="dark"]{
@@ -154,6 +160,7 @@ body{
 
 .layout{flex:1;overflow:hidden;min-height:0;display:grid;grid-template-columns:280px 1fr;}
 
+/* 🔧 FIX ⑦：.sidebar → .t8-sidebar（避開跟 theme.css 撞名） */
 .t8-sidebar{
   background:var(--card,#fff);
   border-right:1px solid var(--border,rgba(0,0,0,.08));
@@ -198,6 +205,7 @@ body{
 .dot-ceremony{background:var(--c-ceremony,#bf5af2);}
 .dot-other{background:var(--c-other,#636366);}
 
+/* 🔧 FIX ⑦：.main → .t8-main（避開跟 theme.css 撞名） */
 .t8-main{
   overflow-y:auto;-webkit-overflow-scrolling:touch;min-width:0;
   padding:20px;
@@ -341,7 +349,6 @@ body{
 .empty{text-align:center;padding:60px 20px;color:var(--muted,#8e8e93);}
 .empty-icon{font-size:36px;margin-bottom:10px;}
 .empty p{font-size:13px;}
-/* 🔧 FIX ③：錯誤狀態樣式（跟 .empty 區分，用警示色） */
 .empty.is-error .empty-icon{color:var(--cr,#ff3b30);}
 .empty.is-error p{color:var(--cr,#ff3b30);font-weight:600;}
 .empty-retry{
@@ -418,15 +425,21 @@ select.form-ctrl{
   .filter-bar{position:sticky;top:var(--fb-top,50px);z-index:40;}
 
   .layout{display:block;overflow:visible;}
+
+  /* 🔧 FIX ⑦：.sidebar → .t8-sidebar */
   .t8-sidebar{overflow-y:visible;height:auto;}
 
+  /* 🔧 FIX ⑦：.main → .t8-main */
   .t8-main{display:none;overflow-y:visible;height:auto;}
+
+  /* 🔧 FIX ⑦：body.mob-det .sidebar / .main → .t8-sidebar / .t8-main */
   body.mob-det .t8-sidebar{display:none;}
   body.mob-det .t8-main{display:block;}
 
   .mob-back{display:flex;}
   .tb-title{display:none;}
 
+  /* 🔧 FIX ⑦：.main → .t8-main */
   .t8-main{
     padding:12px;
     padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));
@@ -477,11 +490,13 @@ select.form-ctrl{
     <div class="filter-scroll" id="filterRow"></div>
   </div>
 
+  <!-- 🔧 FIX ⑦：class="sidebar" → class="t8-sidebar" -->
   <div class="layout">
-    <div class="sidebar" id="sidebarPane">
+    <div class="t8-sidebar" id="sidebarPane">
       <div id="eventList"></div>
     </div>
-    <div class="main" id="mainPane">
+    <!-- 🔧 FIX ⑦：class="main" → class="t8-main" -->
+    <div class="t8-main" id="mainPane">
       <button class="mob-back" onclick="mobileBack()">‹ 返回列表</button>
       <div id="mainContent"></div>
     </div>
@@ -1045,9 +1060,7 @@ function openAddModal() {
   }
 }
 
-/* 🔧 FIX ⑤：建立活動後直接導向新活動詳情頁，確保使用者能立刻看到剛新增的活動
-   （原本只 unshift 進陣列，但列表按日期排序，新活動不一定顯示在最上方，
-   使用者容易誤以為「沒有新增成功」） */
+/* 🔧 FIX ⑤：建立活動後直接導向新活動詳情頁，確保使用者能立刻看到剛新增的活動 */
 function saveEvent() {
   const name = document.getElementById('fName').value.trim();
   if (!name) { showToast('請輸入活動名稱'); return; }
