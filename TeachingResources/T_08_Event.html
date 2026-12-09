@@ -6,7 +6,7 @@
 <title>活動管理 · T-08</title>
 <link rel="stylesheet" href="../Theme/theme.css">
 <script src="../Theme/theme.js"></script>
-<!-- 🔧 FIX ①：加 defer，避免 db.js 阻塞解析／延後初始化時機 -->
+<!-- 🔧 FIX ①：加 defer，避免 db.js 阻塞解析／延後初始化時機 -->`
 <script src="../db.js" defer onerror="console.warn('[T-08] db.js 未找到，使用 DEMO 數據')"></script>
 <style>
 /* ═══════════════════════════════════════════════════
@@ -154,7 +154,7 @@ body{
 
 .layout{flex:1;overflow:hidden;min-height:0;display:grid;grid-template-columns:280px 1fr;}
 
-.sidebar{
+.t8-sidebar{
   background:var(--card,#fff);
   border-right:1px solid var(--border,rgba(0,0,0,.08));
   overflow-y:auto;-webkit-overflow-scrolling:touch;
@@ -198,7 +198,7 @@ body{
 .dot-ceremony{background:var(--c-ceremony,#bf5af2);}
 .dot-other{background:var(--c-other,#636366);}
 
-.main{
+.t8-main{
   overflow-y:auto;-webkit-overflow-scrolling:touch;min-width:0;
   padding:20px;
   padding-right:calc(env(safe-area-inset-right,0px) + 20px);
@@ -418,16 +418,16 @@ select.form-ctrl{
   .filter-bar{position:sticky;top:var(--fb-top,50px);z-index:40;}
 
   .layout{display:block;overflow:visible;}
-  .sidebar{overflow-y:visible;height:auto;}
+  .t8-sidebar{overflow-y:visible;height:auto;}
 
-  .main{display:none;overflow-y:visible;height:auto;}
-  body.mob-det .sidebar{display:none;}
-  body.mob-det .main{display:block;}
+  .t8-main{display:none;overflow-y:visible;height:auto;}
+  body.mob-det .t8-sidebar{display:none;}
+  body.mob-det .t8-main{display:block;}
 
   .mob-back{display:flex;}
   .tb-title{display:none;}
 
-  .main{
+  .t8-main{
     padding:12px;
     padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));
     padding-left:  calc(12px + env(safe-area-inset-left,0px));
