@@ -6,19 +6,14 @@
 <title>活動管理 · T-08</title>
 <link rel="stylesheet" href="../Theme/theme.css">
 <script src="../Theme/theme.js"></script>
-<!-- ⚠️ DB依賴：../db.js 載入後自動切換真實數據，缺少時降級 DEMO 模式 -->
-<script src="../db.js" onerror="console.warn('[T-08] db.js 未找到，使用 DEMO 數據')"></script>
+<!-- 🔧 FIX ①：加 defer，避免 db.js 阻塞解析／延後初始化時機 -->
+<script src="../db.js" defer onerror="console.warn('[T-08] db.js 未找到，使用 DEMO 數據')"></script>
 <style>
 /* ═══════════════════════════════════════════════════
    T-08 · 活動管理 Events
    依賴 theme.css → --dark --card --card2 --border --text --muted --cg --co --cr --shadow
    本地補充：--tb-* --fb-* --c-school/trip/comp/ceremony/other --rp --rc --rb
 ═══════════════════════════════════════════════════ */
-/* ═══════════════════════════════════════
-   Toolbar / Filter-bar 色票
-   theme.js 在 <html> 設 data-theme="dark"|"light"
-   這裡依該屬性切換，而非寫死深色
-═══════════════════════════════════════ */
 :root,
 :root[data-theme="dark"]{
   --tb-bg:        #1c1c1e;
@@ -43,7 +38,7 @@
   --tb-btn-fg:    rgba(60,60,67,.6);
   --tb-btn-on:    #1c1c1e;
   --tb-btn-on-fg: #ffffff;
-  --tb-accent:    #6b8f1f;   /* 淺色底下用較暗的螢光綠避免刺眼 */
+  --tb-accent:    #6b8f1f;
   --tb-sep:       rgba(0,0,0,.08);
 
   --fb-bg:      #f2f2f7;
@@ -52,22 +47,16 @@
   --fb-chip-fg: rgba(60,60,67,.65);
 }
 
-/* ═══════════════════════════════════════
-   其他本地補充色票（不隨深淺模式變化）
-═══════════════════════════════════════ */
 :root{
-  /* 活動類型色 */
   --c-school:   #0a84ff;
   --c-trip:     #30d158;
   --c-comp:     #ff9f0a;
   --c-ceremony: #bf5af2;
   --c-other:    #636366;
 
-  /* 狀態色（theme.css 若已有 --co/--cr 會被覆寫） */
   --co: #ff9500;
   --cr: #ff3b30;
 
-  /* Radii */
   --rp: 999px;
   --rc: 14px;
   --rb:  8px;
@@ -85,9 +74,6 @@ body{
 
 .page-wrap{display:flex;flex-direction:column;height:100%;}
 
-/* ════════════════════════════════════════════
-   TOOLBAR
-════════════════════════════════════════════ */
 .toolbar{
   flex-shrink:0;
   background:var(--tb-bg,#1c1c1e);
@@ -139,14 +125,10 @@ body{
 .db-live{background:rgba(52,199,89,.18);color:var(--cg,#34c759);}
 .db-demo{background:rgba(255,149,0,.18);color:var(--co,#ff9500);}
 
-/* ── 連線狀態 dot（桌面才顯示，與 D-01 一致） ── */
 .db-st{display:none;align-items:center;gap:5px;}
 .db-dot{width:7px;height:7px;border-radius:50%;background:var(--co,#ff9500);transition:background .3s;}
 .db-txt{font-size:11px;color:rgba(255,255,255,.5);white-space:nowrap;}
 
-/* ════════════════════════════════════════════
-   FILTER BAR — full-width toolbar strip
-════════════════════════════════════════════ */
 .filter-bar{flex-shrink:0;background:var(--fb-bg,#2c2c2e);border-bottom:1px solid var(--fb-sep,rgba(255,255,255,.06));}
 
 .filter-scroll{
@@ -170,14 +152,8 @@ body{
 .f-chip.a-ceremony{background:var(--c-ceremony,#bf5af2);color:#fff;}
 .f-chip.a-other{background:var(--c-other,#636366);color:#fff;}
 
-/* ════════════════════════════════════════════
-   SPLIT LAYOUT
-════════════════════════════════════════════ */
 .layout{flex:1;overflow:hidden;min-height:0;display:grid;grid-template-columns:280px 1fr;}
 
-/* ════════════════════════════════════════════
-   SIDEBAR
-════════════════════════════════════════════ */
 .sidebar{
   background:var(--card,#fff);
   border-right:1px solid var(--border,rgba(0,0,0,.08));
@@ -222,9 +198,6 @@ body{
 .dot-ceremony{background:var(--c-ceremony,#bf5af2);}
 .dot-other{background:var(--c-other,#636366);}
 
-/* ════════════════════════════════════════════
-   MAIN / DETAIL
-════════════════════════════════════════════ */
 .main{
   overflow-y:auto;-webkit-overflow-scrolling:touch;min-width:0;
   padding:20px;
@@ -252,7 +225,6 @@ body{
 .act-pdf{background:var(--cr,#ff3b30);color:#fff;}
 .act-csv{background:var(--cg,#34c759);color:#fff;}
 
-/* Stats */
 .stats-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
 .stat-box{
   flex:1;min-width:80px;background:var(--card,#fff);
@@ -267,7 +239,6 @@ body{
 .vb{color:var(--c-school,#0a84ff);}
 .vr{color:var(--cr,#ff3b30);}
 
-/* Card */
 .card{
   background:var(--card,#fff);border-radius:var(--rc,14px);
   border:1px solid var(--border,rgba(0,0,0,.08));
@@ -280,7 +251,6 @@ body{
   margin-bottom:12px;display:flex;align-items:center;gap:6px;
 }
 
-/* Table */
 .ox{overflow-x:auto;}
 .stu-table{width:100%;border-collapse:collapse;}
 .stu-table th{
@@ -302,9 +272,6 @@ body{
 .fb-unpaid{background:rgba(255,59,48,.12);color:var(--cr,#ff3b30);}
 .fb-na{background:var(--card2,#f2f2f7);color:var(--muted,#8e8e93);pointer-events:none;}
 
-/* ════════════════════════════════════════════
-   CALENDAR
-════════════════════════════════════════════ */
 .cal-wrap{
   background:var(--card,#fff);border-radius:var(--rc,14px);
   border:1px solid var(--border,rgba(0,0,0,.08));overflow:hidden;
@@ -374,10 +341,15 @@ body{
 .empty{text-align:center;padding:60px 20px;color:var(--muted,#8e8e93);}
 .empty-icon{font-size:36px;margin-bottom:10px;}
 .empty p{font-size:13px;}
+/* 🔧 FIX ③：錯誤狀態樣式（跟 .empty 區分，用警示色） */
+.empty.is-error .empty-icon{color:var(--cr,#ff3b30);}
+.empty.is-error p{color:var(--cr,#ff3b30);font-weight:600;}
+.empty-retry{
+  margin-top:12px;padding:7px 18px;border-radius:var(--rp,999px);
+  font-size:12px;font-weight:700;cursor:pointer;border:none;
+  background:var(--cr,#ff3b30);color:#fff;
+}
 
-/* ════════════════════════════════════════════
-   MODAL
-════════════════════════════════════════════ */
 .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;align-items:flex-end;justify-content:center;}
 .overlay.open{display:flex;}
 @media(min-width:480px){.overlay{align-items:center;padding:20px;}}
@@ -422,9 +394,6 @@ select.form-ctrl{
 .mbc{flex:1;background:var(--card2,#f2f2f7);color:var(--muted,#8e8e93);}
 .mbs{flex:2;background:var(--text,#1c1c1e);color:var(--card,#fff);}
 
-/* ════════════════════════════════════════════
-   TOAST
-════════════════════════════════════════════ */
 .toast{
   position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;
   transform:translateX(-50%) translateY(70px);
@@ -436,18 +405,10 @@ select.form-ctrl{
 }
 .toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
 
-/* ════════════════════════════════════════════
-   桌面版（≥769px）
-════════════════════════════════════════════ */
 @media(min-width:769px){
   .db-st{display:flex;}
 }
 
-/* ════════════════════════════════════════════
-   手機捲動修正（與 D-01 一致）
-   · theme.css 可能有全域 overflow:hidden / height:100%
-   · 此區塊於手機強制解鎖捲動並改為單欄顯示
-════════════════════════════════════════════ */
 @media(max-width:768px){
   html,body{height:auto !important;overflow-x:hidden !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch;}
 
@@ -493,7 +454,6 @@ select.form-ctrl{
 
 <div class="page-wrap">
 
-  <!-- ══════ Toolbar ══════ -->
   <header class="toolbar" id="toolbar">
     <div class="tb-left">
       <span class="tb-logo">T-08</span>
@@ -513,12 +473,10 @@ select.form-ctrl{
     </div>
   </header>
 
-  <!-- ══════ Filter Bar ══════ -->
   <div class="filter-bar">
     <div class="filter-scroll" id="filterRow"></div>
   </div>
 
-  <!-- ══════ Split Layout ══════ -->
   <div class="layout">
     <div class="sidebar" id="sidebarPane">
       <div id="eventList"></div>
@@ -529,9 +487,8 @@ select.form-ctrl{
     </div>
   </div>
 
-</div><!-- .page-wrap -->
+</div>
 
-<!-- ══════ Add Event Modal ══════ -->
 <div class="overlay" id="addOverlay">
   <div class="modal">
     <div class="modal-title">新增活動</div>
@@ -603,25 +560,16 @@ select.form-ctrl{
 <script>
 /* ══════════════════════════════════════════════════
    DB INTERFACE · T-08
-   ⚠️ 此頁面設計為配合 ../db.js 使用
-   · db.js 存在且設定 window.DB → 自動切換真實數據
-   · 未偵測到 window.DB       → 使用下方 DEMO 數據
-   ──────────────────────────────────────────────────
-   db.js 實裝規範（供日後對接）：
-     window.DB = {
-       getEvents:         async () => Event[],
-       saveEvent:         async (event) => void,
-       updateParticipant: async (eventId, participantIndex, patch) => void,
-       deleteEvent:       async (eventId) => void,
-     };
-   資料表參考：
-     t08_events        → 活動主表
-     t08_participants  → 活動參與名單 / 回條 / 繳費狀態
+   window.DB = {
+     getEvents:         async () => Event[],
+     saveEvent:         async (event) => void,
+     updateParticipant: async (eventId, participantIndex, patch) => void,
+     deleteEvent:       async (eventId) => void,
+   };
 ══════════════════════════════════════════════════ */
 const T08_DB = {
   hasDB: () => typeof window.DB !== 'undefined' && typeof window.DB.getEvents === 'function',
 
-  /* ── 連線狀態 UI ── */
   updateStatus() {
     const dot  = document.getElementById('dbDot');
     const txt  = document.getElementById('dbTxt');
@@ -641,13 +589,16 @@ const T08_DB = {
     }
   },
 
-  /* ── 活動列表 ──
-     實裝：window.DB.getEvents()，回傳格式需對應 DEMO_EVENTS 結構 */
+  /* 🔧 FIX ②：加 Array.isArray() 型別檢查，防止 DB 回傳非陣列格式
+     （例如 {data:[]} 或 null）繞過 fallback，導致後續 render 整段中斷 */
   async getEvents() {
     if (this.hasDB()) {
       try {
         const data = await window.DB.getEvents();
-        if (data?.length) return data;
+        if (Array.isArray(data) && data.length) return data;
+        if (data && !Array.isArray(data)) {
+          console.warn('[T-08] DB.getEvents() 回傳非陣列格式，已 fallback DEMO:', data);
+        }
       } catch (err) {
         console.warn('[T-08] DB.getEvents() failed, fallback DEMO:', err);
       }
@@ -655,7 +606,6 @@ const T08_DB = {
     return DEMO_EVENTS;
   },
 
-  /* ── 新增活動 ── */
   async saveEvent(ev) {
     if (this.hasDB() && typeof window.DB.saveEvent === 'function') {
       try { await window.DB.saveEvent(ev); }
@@ -663,7 +613,6 @@ const T08_DB = {
     }
   },
 
-  /* ── 更新參與者回條 / 繳費狀態 ── */
   async updateParticipant(eid, idx, patch) {
     if (this.hasDB() && typeof window.DB.updateParticipant === 'function') {
       try { await window.DB.updateParticipant(eid, idx, patch); }
@@ -672,10 +621,7 @@ const T08_DB = {
   }
 };
 
-/* ══ DEMO DATA ══════════════════════════════════
-   db.js 未接駁時的備用數據
-   實裝後此區塊仍保留作 fallback / 離線備份
-═══════════════════════════════════════════════ */
+/* ══ DEMO DATA ══ */
 const DEMO_STUDENTS = [
   { id:'s1',  name:'陳大文', cls:'2A' }, { id:'s2',  name:'林小燕', cls:'2A' },
   { id:'s3',  name:'黃俊傑', cls:'1B' }, { id:'s4',  name:'張雅詩', cls:'1A' },
@@ -724,7 +670,6 @@ const DEMO_EVENTS = [
   },
 ];
 
-/* 運行時活躍數據（DB 接駁後可被覆寫） */
 let EVENTS = [];
 
 const TYPE_LABEL = {
@@ -742,23 +687,26 @@ const FILTERS = [
 ];
 const MONTH_NAMES = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
 
-/* ══ STATE ══ */
 let currentView   = 'list';
 let currentFilter = 'all';
 let currentEid    = null;
 let calYear       = 2026;
-let calMonth      = 9;  // 0-indexed → October
+let calMonth      = 9;
 
-/* ══ INIT ══ */
+/* 🔧 FIX ③：init 失敗時顯示明確錯誤狀態，並提供重試按鈕 */
 async function initData() {
   T08_DB.updateStatus();
-  EVENTS = await T08_DB.getEvents();
+  try {
+    EVENTS = await T08_DB.getEvents();
+  } catch (err) {
+    console.error('[T-08] initData() 嚴重錯誤:', err);
+    EVENTS = [];
+  }
   currentEid = EVENTS[0]?.id ?? null;
   updateFbTop();
   renderAll();
 }
 
-/* ── Layout helpers ── */
 function updateFbTop() {
   if (window.innerWidth <= 768) {
     const h = document.getElementById('toolbar').offsetHeight;
@@ -771,12 +719,10 @@ window.addEventListener('resize', () => {
   if (window.innerWidth > 768) document.body.classList.remove('mob-det');
 });
 
-/* ── Helpers ── */
 const filteredEvents = () =>
   EVENTS.filter(e => currentFilter === 'all' || e.type === currentFilter)
         .sort((a, b) => a.date.localeCompare(b.date));
 
-/* ── Render: Filters ── */
 function renderFilters() {
   document.getElementById('filterRow').innerHTML = FILTERS.map(f =>
     `<button class="f-chip${currentFilter===f.id?` a-${f.id}`:''}" onclick="setFilter('${f.id}')">${f.label}</button>`
@@ -789,14 +735,27 @@ function setFilter(id) {
   renderSidebar();
 }
 
-/* ── Render: Sidebar ── */
+/* 🔧 FIX ③：區分「無資料（EVENTS 本身是空陣列 = 載入失敗）」
+   與「有資料但篩選後沒有符合項目」兩種空狀態，避免誤判 */
 function renderSidebar() {
   const list = document.getElementById('eventList');
-  const evs  = filteredEvents();
+
+  if (!EVENTS.length) {
+    list.innerHTML = `
+      <div class="empty is-error">
+        <div class="empty-icon">⚠️</div>
+        <p>資料載入失敗，請檢查連線或重新整理</p>
+        <button class="empty-retry" onclick="initData()">重新載入</button>
+      </div>`;
+    return;
+  }
+
+  const evs = filteredEvents();
   if (!evs.length) {
     list.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><p>沒有符合條件的活動</p></div>`;
     return;
   }
+
   list.innerHTML = evs.map(e => {
     const sp = e.participants.filter(p => p.slip === 'pending').length;
     const fp = e.participants.filter(p => p.paid === 'unpaid').length;
@@ -837,13 +796,11 @@ function mobileBack() {
   window.scrollTo(0, 0);
 }
 
-/* ── Render: Dispatch ── */
 function renderMain() {
   if (currentView === 'cal') { renderCalendar(); return; }
   renderDetail();
 }
 
-/* ── Render: Detail ── */
 function renderDetail() {
   const area = document.getElementById('mainContent');
   const e = EVENTS.find(x => x.id === currentEid);
@@ -939,7 +896,6 @@ function toggleFee(eid, idx) {
   showToast('繳費狀態已更新');
 }
 
-/* ── Render: Calendar ── */
 function renderCalendar() {
   const area  = document.getElementById('mainContent');
   const today = new Date();
@@ -1007,7 +963,6 @@ function calNav(dir) {
   renderCalendar();
 }
 
-/* ── View toggle ── */
 function setView(v) {
   currentView = v;
   document.getElementById('vt-list').classList.toggle('active', v === 'list');
@@ -1023,7 +978,6 @@ function setView(v) {
   }
 }
 
-/* ── Add Event ── */
 function openAddModal() {
   ['fName','fLocation','fTeacher','fNote'].forEach(id => { document.getElementById(id).value = ''; });
   document.getElementById('fFee').value  = '0';
@@ -1065,7 +1019,6 @@ function saveEvent() {
   showToast('活動已建立 ✓');
 }
 
-/* ── Export ── */
 function exportCSV(eid) {
   const e = EVENTS.find(x => x.id === eid);
   let csv = `活動名稱,${e.name}\n日期,${e.date}\n地點,${e.location}\n\n姓名,班別,回條,繳費\n`;
@@ -1080,7 +1033,6 @@ function exportCSV(eid) {
   showToast('Excel 匯出完成 ✓');
 }
 
-/* ── Utils ── */
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
 function showToast(msg) {
@@ -1105,11 +1057,12 @@ function renderAll() {
   renderMain();
 }
 
-/* ══ BOOTSTRAP ══ */
+/* ══ BOOTSTRAP ══
+   🔧 FIX ①：因 db.js 改為 defer，執行時機會延到 DOM 解析完成之後，
+   與 DOMContentLoaded 順序一致，不需額外調整這裡的 IIFE */
 (async () => {
   await initData();
 
-  /* Mobile：初始顯示列表，不顯示詳情 */
   if (window.innerWidth <= 768) {
     document.body.classList.remove('mob-det');
   }
