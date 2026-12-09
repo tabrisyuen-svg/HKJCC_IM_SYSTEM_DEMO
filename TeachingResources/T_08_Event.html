@@ -559,6 +559,24 @@ select.form-ctrl{
 
 <script>
 /* ══════════════════════════════════════════════════
+   🔧 全域錯誤攔截：任何未捕捉例外直接顯示在畫面上，
+   避免再次出現「整頁靜默空白、查無原因」的情況
+══════════════════════════════════════════════════ */
+window.addEventListener('error', (e) => {
+  console.error('[T-08] Uncaught error:', e.error || e.message);
+  const list = document.getElementById('eventList');
+  if (list && !list.querySelector('.is-error')) {
+    list.innerHTML = `
+      <div class="empty is-error">
+        <div class="empty-icon">💥</div>
+        <p style="word-break:break-all;">JS Error: ${e.message}<br>
+        <span style="font-size:10px;opacity:.7">${e.filename ? e.filename.split('/').pop() : ''}:${e.lineno || ''}</span></p>
+        <button class="empty-retry" onclick="location.reload()">重新整理</button>
+      </div>`;
+  }
+});
+
+/* ══════════════════════════════════════════════════
    DB INTERFACE · T-08
    window.DB = {
      getEvents:         async () => Event[],
@@ -595,7 +613,7 @@ const T08_DB = {
     if (this.hasDB()) {
       try {
         const data = await window.DB.getEvents();
-        if (Array.isArray(data) && data.length) return data;
+        if (Array.isArray(data) && data.length) return normalizeEvents(data);
         if (data && !Array.isArray(data)) {
           console.warn('[T-08] DB.getEvents() 回傳非陣列格式，已 fallback DEMO:', data);
         }
@@ -620,6 +638,15 @@ const T08_DB = {
     }
   }
 };
+
+/* 🔧 補強：保護真實 DB 資料格式不一致（例如缺少 participants 欄位），
+   避免後續 .filter/.map 直接炸掉造成整個列表靜默空白 */
+function normalizeEvents(data) {
+  return data.map(e => ({
+    ...e,
+    participants: Array.isArray(e.participants) ? e.participants : []
+  }));
+}
 
 /* ══ DEMO DATA ══ */
 const DEMO_STUDENTS = [
@@ -736,7 +763,8 @@ function setFilter(id) {
 }
 
 /* 🔧 FIX ③：區分「無資料（EVENTS 本身是空陣列 = 載入失敗）」
-   與「有資料但篩選後沒有符合項目」兩種空狀態，避免誤判 */
+   與「有資料但篩選後沒有符合項目」兩種空狀態，避免誤判
+   🔧 補強：逐筆 render 包 try/catch，單筆資料格式錯誤不拖垮整個列表 */
 function renderSidebar() {
   const list = document.getElementById('eventList');
 
@@ -756,28 +784,52 @@ function renderSidebar() {
     return;
   }
 
-  list.innerHTML = evs.map(e => {
-    const sp = e.participants.filter(p => p.slip === 'pending').length;
-    const fp = e.participants.filter(p => p.paid === 'unpaid').length;
-    return `
-    <div class="event-item${e.id===currentEid?' active':''}" onclick="selectEvent('${e.id}')">
-      <div class="ei-dot dot-${e.type}"></div>
-      <div class="ei-body">
-        <div class="ei-name">${e.name}</div>
-        <div class="ei-meta">
-          <span>${e.date}</span>
-          <span>${e.cls}</span>
-          ${sp>0?`<span class="ei-warn">回條 ${sp} 待交</span>`:''}
-          ${fp>0?`<span class="ei-err">費用 ${fp} 未繳</span>`:''}
+  const rows = evs.map(e => {
+    try {
+      const participants = Array.isArray(e.participants) ? e.participants : [];
+      const sp = participants.filter(p => p.slip === 'pending').length;
+      const fp = participants.filter(p => p.paid === 'unpaid').length;
+      return `
+      <div class="event-item${e.id===currentEid?' active':''}" onclick="selectEvent('${e.id}')">
+        <div class="ei-dot dot-${e.type}"></div>
+        <div class="ei-body">
+          <div class="ei-name">${e.name}</div>
+          <div class="ei-meta">
+            <span>${e.date}</span>
+            <span>${e.cls}</span>
+            ${sp>0?`<span class="ei-warn">回條 ${sp} 待交</span>`:''}
+            ${fp>0?`<span class="ei-err">費用 ${fp} 未繳</span>`:''}
+          </div>
+          <span class="type-badge badge-${e.type}">${TYPE_LABEL[e.type] ?? e.type}</span>
         </div>
-        <span class="type-badge badge-${e.type}">${TYPE_LABEL[e.type]}</span>
-      </div>
-    </div>`;
-  }).join('');
+      </div>`;
+    } catch (err) {
+      console.error('[T-08] 單筆活動 render 失敗:', e, err);
+      return `<div class="event-item"><div class="ei-body"><div class="ei-name" style="color:var(--cr)">⚠️ 資料格式錯誤：${e?.name ?? e?.id ?? '未知活動'}</div></div></div>`;
+    }
+  });
+
+  list.innerHTML = rows.join('');
 }
 
 function selectEvent(id) {
   currentEid = id;
+  renderSidebar();
+  renderDetail();
+  if (window.innerWidth <= 768) {
+    document.body.classList.add('mob-det');
+    window.scrollTo(0, 0);
+  }
+}
+
+/* 🔧 FIX ④：日曆點擊活動 → 直接進入詳情頁，不再跟 setView('list') 互相覆蓋
+   （原本 selectEvent() 加 mob-det，setView('list') 緊接著移除 mob-det，
+   兩者互相打架造成「橫 BAR 跳動」與「切回列表空白」的問題） */
+function openFromCalendar(id) {
+  currentEid   = id;
+  currentView  = 'list';
+  document.getElementById('vt-list').classList.add('active');
+  document.getElementById('vt-cal').classList.remove('active');
   renderSidebar();
   renderDetail();
   if (window.innerWidth <= 768) {
@@ -809,17 +861,18 @@ function renderDetail() {
     return;
   }
 
-  const submitted = e.participants.filter(p => p.slip === 'submitted').length;
-  const pending   = e.participants.filter(p => p.slip === 'pending').length;
-  const paid      = e.participants.filter(p => p.paid === 'paid').length;
-  const unpaid    = e.participants.filter(p => p.paid === 'unpaid').length;
-  const total     = e.participants.length;
+  const participants = Array.isArray(e.participants) ? e.participants : [];
+  const submitted = participants.filter(p => p.slip === 'submitted').length;
+  const pending   = participants.filter(p => p.slip === 'pending').length;
+  const paid      = participants.filter(p => p.paid === 'paid').length;
+  const unpaid    = participants.filter(p => p.paid === 'unpaid').length;
+  const total     = participants.length;
   const hasFee    = e.fee > 0;
 
   area.innerHTML = `
     <div class="detail-header">
       <div>
-        <span class="type-badge badge-${e.type}">${TYPE_LABEL[e.type]}</span>
+        <span class="type-badge badge-${e.type}">${TYPE_LABEL[e.type] ?? e.type}</span>
         <div class="detail-name">${e.name}</div>
         <div class="detail-meta-row">
           <span>📅 <strong>${e.date}</strong></span>
@@ -866,8 +919,9 @@ function renderDetail() {
 function renderParticipants(e) {
   const tb = document.getElementById('partBody');
   if (!tb) return;
+  const participants = Array.isArray(e.participants) ? e.participants : [];
   const hasFee = e.fee > 0;
-  tb.innerHTML = e.participants.map((p, i) => `
+  tb.innerHTML = participants.map((p, i) => `
     <tr>
       <td class="stu-nm">${p.name}</td>
       <td class="stu-cls">${p.cls}</td>
@@ -933,7 +987,7 @@ function renderCalendar() {
           const evs = c.cur ? getEvs(c.day) : [];
           return `<div class="cal-day${!c.cur?' other':''}${isToday?' today':''}">
             <div class="cal-num">${c.day}</div>
-            ${evs.slice(0,2).map(e=>`<div class="cal-ev-pill cep-${e.type}" onclick="selectEvent('${e.id}');setView('list')">${e.name}</div>`).join('')}
+            ${evs.slice(0,2).map(e=>`<div class="cal-ev-pill cep-${e.type}" onclick="openFromCalendar('${e.id}')">${e.name}</div>`).join('')}
             ${evs.length>2?`<div class="cal-more">+${evs.length-2}</div>`:''}
           </div>`;
         }).join('')}
@@ -943,13 +997,13 @@ function renderCalendar() {
       <div class="card-title"><span>📋</span> ${MONTH_NAMES[calMonth]} 活動列表</div>
       ${monthEvs.length
         ? monthEvs.map(e => `
-          <div class="cal-ev-row" onclick="selectEvent('${e.id}');setView('list')">
+          <div class="cal-ev-row" onclick="openFromCalendar('${e.id}')">
             <div class="cal-ev-icon ci-${e.type}">${TYPE_ICON[e.type]}</div>
             <div class="cal-ev-info">
               <div class="cal-ev-nm">${e.name}</div>
               <div class="cal-ev-sub">${e.date} · ${e.time} · ${e.location}</div>
             </div>
-            <span class="type-badge badge-${e.type}">${TYPE_LABEL[e.type]}</span>
+            <span class="type-badge badge-${e.type}">${TYPE_LABEL[e.type] ?? e.type}</span>
           </div>`).join('')
         : '<p class="cal-no-ev">本月暫無活動</p>'
       }
@@ -978,15 +1032,22 @@ function setView(v) {
   }
 }
 
+/* 🔧 FIX ⑥：手機上自動 focus 會立刻彈出虛擬鍵盤，連動 sticky toolbar 造成版面跳動，
+   因此只在桌面（視窗較寬）自動聚焦第一個輸入框 */
 function openAddModal() {
   ['fName','fLocation','fTeacher','fNote'].forEach(id => { document.getElementById(id).value = ''; });
   document.getElementById('fFee').value  = '0';
   document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
   document.getElementById('fTime').value = '09:00';
   document.getElementById('addOverlay').classList.add('open');
-  setTimeout(() => document.getElementById('fName').focus(), 60);
+  if (window.innerWidth > 768) {
+    setTimeout(() => document.getElementById('fName').focus(), 60);
+  }
 }
 
+/* 🔧 FIX ⑤：建立活動後直接導向新活動詳情頁，確保使用者能立刻看到剛新增的活動
+   （原本只 unshift 進陣列，但列表按日期排序，新活動不一定顯示在最上方，
+   使用者容易誤以為「沒有新增成功」） */
 function saveEvent() {
   const name = document.getElementById('fName').value.trim();
   if (!name) { showToast('請輸入活動名稱'); return; }
@@ -1014,15 +1075,24 @@ function saveEvent() {
   currentEid = ev.id;
   T08_DB.saveEvent(ev);
   closeModal('addOverlay');
+
+  currentView = 'list';
+  document.getElementById('vt-list').classList.add('active');
+  document.getElementById('vt-cal').classList.remove('active');
   renderSidebar();
-  renderMain();
+  renderDetail();
+  if (window.innerWidth <= 768) {
+    document.body.classList.add('mob-det');
+    window.scrollTo(0, 0);
+  }
   showToast('活動已建立 ✓');
 }
 
 function exportCSV(eid) {
   const e = EVENTS.find(x => x.id === eid);
+  const participants = Array.isArray(e.participants) ? e.participants : [];
   let csv = `活動名稱,${e.name}\n日期,${e.date}\n地點,${e.location}\n\n姓名,班別,回條,繳費\n`;
-  e.participants.forEach(p => {
+  participants.forEach(p => {
     csv += `${p.name},${p.cls},${p.slip==='submitted'?'已交':'待交'},${p.paid==='paid'?'已繳':p.paid==='unpaid'?'未繳':'不適用'}\n`;
   });
   const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
