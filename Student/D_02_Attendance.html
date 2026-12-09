@@ -123,7 +123,7 @@ select.c-input option { background: var(--card2,#f2f2f7); }
 .prog-wrap  { margin-top: 10px; height: 5px; background: var(--border,#e5e5ea); border-radius: 3px; overflow: hidden; }
 .prog-bar   { height: 100%; background: linear-gradient(90deg,var(--cg,#34c759),#1a7a2e); border-radius: 3px; transition: width .3s; }
 
-/* ⑥ 新增：待批核家長請假/醫生紙橫幅 */
+/* ⑥ 新增：待批核家長請假/醫生紙橫幅（class 與 team 模式共用） */
 .leave-banner {
   display: flex; align-items: center; gap: 8px;
   background: rgba(59,130,246,.08); border: 1px solid rgba(59,130,246,.25);
@@ -136,7 +136,7 @@ select.c-input option { background: var(--card2,#f2f2f7); }
 
 .list-wrap  { padding: 0 16px 16px; }
 .list-card  { background: var(--card,#fff); border: 1px solid var(--border,#e5e5ea); border-radius: 12px; overflow: hidden; }
-.list-hdr   { padding: 11px 14px; border-bottom: 1px solid var(--border,#e5e5ea); display: flex; align-items: center; gap: 8px; }
+.list-hdr   { padding: 11px 14px; border-bottom: 1px solid var(--border,#e5e5ea); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .list-hdr h3 { font-size: 13px; font-weight: 700; color: var(--text,#1c1c1e); margin: 0; }
 .ct-badge   { background: var(--card2,#f2f2f7); color: var(--muted,#8e8e93); font-size: 11px; padding: 3px 8px; border-radius: 20px; white-space: nowrap; }
 .list-hint  { margin-left: auto; font-size: 11px; color: var(--muted,#8e8e93); display: none; white-space: nowrap; }
@@ -219,6 +219,36 @@ select.det-in option { background: var(--card,#fff); }
 .notify-row { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; color: var(--text,#1c1c1e); }
 .notify-row input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--yellow); }
 .notify-active { color: var(--yellow); font-weight: 700; }
+
+/* ⑪ 新增：校隊／學會模式 — 大間距、大熱區觸控卡片 */
+.team-row {
+  border-bottom: 1px solid var(--border,#e5e5ea);
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background .12s, transform .08s;
+  border-left: 5px solid transparent;
+}
+.team-row:last-child { border-bottom: none; }
+.team-row:active { transform: scale(.992); }
+.team-row[data-st="present"] { border-left-color: var(--st-present); background: rgba(52,199,89,.05); }
+.team-row[data-st="absent"]  { border-left-color: var(--st-absent);  background: rgba(239,68,68,.06); }
+.team-row[data-st="late"]    { border-left-color: var(--st-late);    background: rgba(245,158,11,.05); }
+.team-row[data-st="leave"]   { border-left-color: var(--st-sick);    background: rgba(59,130,246,.05); }
+.team-row-main {
+  display: flex; align-items: center; gap: 12px;
+  padding: 18px 16px; min-height: 76px;
+}
+.team-av { width: 48px; height: 48px; font-size: 18px; }
+.team-info { flex: 1; min-width: 0; }
+.team-info h4 { font-size: 15px; font-weight: 800; color: var(--text,#1c1c1e); margin: 0 0 3px; }
+.team-info p  { font-size: 12px; color: var(--muted,#8e8e93); margin: 0; }
+.team-status-badge {
+  font-size: 13px; font-weight: 800; padding: 9px 16px; border-radius: 10px;
+  white-space: nowrap; flex-shrink: 0; min-width: 94px; text-align: center;
+}
+.tsb-present { background: var(--st-present);  color: #fff; }
+.tsb-absent  { background: var(--st-absent);   color: #fff; }
+.tsb-late    { background: var(--st-late);     color: #000; }
+.tsb-leave   { background: var(--st-sick);     color: #fff; }
 
 .bot-wrap { padding: 0 16px 24px; }
 .bot-bar {
@@ -359,7 +389,7 @@ select.det-in option { background: var(--card,#fff); }
 <div class="phdr">
   <div class="phdr-l">
     <h1>點名系統 <em>D-02</em></h1>
-    <p>上午 / 下午出席記錄</p>
+    <p id="phdrSub">上午 / 下午出席記錄</p>
   </div>
   <div class="phdr-r">
     <!-- ③ 修改：預設隱藏，由 JS 按 DB_READY 決定顯示 -->
@@ -376,15 +406,23 @@ select.det-in option { background: var(--card,#fff); }
     <label>日期</label>
     <input type="date" class="c-input" id="dateIn" value="2026-11-09">
   </div>
-  <div class="cg">
+  <div class="cg" id="sessionGroup">
     <label>時段</label>
     <div class="sess-wrap">
       <div class="sess-btn active" id="sAM" onclick="setSess('AM')">🌤 上午</div>
       <div class="sess-btn"        id="sPM" onclick="setSess('PM')">🌙 下午</div>
     </div>
   </div>
+  <!-- ⑪ 新增：點名模式切換器（班別 ⇄ 校隊／學會） -->
   <div class="cg">
-    <label>班別</label>
+    <label>點名模式</label>
+    <div class="sess-wrap">
+      <div class="sess-btn active" id="modeClass" onclick="setMode('class')">📚 班別</div>
+      <div class="sess-btn"        id="modeTeam"  onclick="setMode('team')">🏅 校隊／學會</div>
+    </div>
+  </div>
+  <div class="cg">
+    <label id="classLabel">班別</label>
     <select class="c-input" id="classIn">
       <option>中一 1A</option>
       <option>中一 1B</option>
@@ -402,11 +440,11 @@ select.det-in option { background: var(--card,#fff); }
 </div>
 
 <div class="qa-wrap">
-  <button class="qa-btn qa-all" onclick="markAllPresent()">✅ 全部出席</button>
-  <button class="qa-btn qa-clr" onclick="clearAll()">🗑 清除全部</button>
+  <button class="qa-btn qa-all" id="allBtn" onclick="markAllPresent()">✅ 全部出席</button>
+  <button class="qa-btn qa-clr" id="clrBtn" onclick="clearAll()">🗑 清除全部</button>
   <button class="qa-btn qa-flt" id="fltBtn" onclick="toggleFilter()">👁 只顯示未點名</button>
-  <!-- ⑩ 新增：模擬早會拍卡同步 -->
-  <button class="qa-btn qa-sync" onclick="syncTapIn()">📲 模擬早會拍卡同步</button>
+  <!-- ⑩ 新增：模擬早會拍卡同步（校隊模式下隱藏） -->
+  <button class="qa-btn qa-sync" id="syncBtn" onclick="syncTapIn()">📲 模擬早會拍卡同步</button>
   <div class="autosave-wrap">
     <div class="save-dot" id="saveDot"></div>
     <span id="saveTxt">草稿已儲存</span>
@@ -414,7 +452,7 @@ select.det-in option { background: var(--card,#fff); }
 </div>
 
 <div class="stats-wrap">
-  <div class="stats-card">
+  <div class="stats-card" id="classStatsCard">
     <div class="stats-row">
       <div class="st-item"><div class="st-dot" style="background:#94A3B8;"></div><span class="st-lbl">未點名</span><span class="st-num" id="cn-u" style="color:#94A3B8;">15</span></div>
       <div class="st-item"><div class="st-dot" style="background:var(--st-present);"></div><span class="st-lbl">出席</span><span class="st-num" id="cn-p" style="color:var(--st-present);">0</span></div>
@@ -430,10 +468,24 @@ select.det-in option { background: var(--card,#fff); }
     </div>
     <div class="prog-wrap"><div class="prog-bar" id="progBar" style="width:0%"></div></div>
   </div>
+
+  <!-- ⑪ 新增：校隊／學會模式統計卡（預設隱藏） -->
+  <div class="stats-card" id="teamStatsCard" style="display:none;">
+    <div class="stats-row">
+      <div class="st-item"><div class="st-dot" style="background:var(--st-present);"></div><span class="st-lbl">🟢 出席</span><span class="st-num" id="tcn-p" style="color:var(--st-present);">0</span></div>
+      <div class="st-item"><div class="st-dot" style="background:var(--st-absent);"></div><span class="st-lbl">🔴 缺席</span><span class="st-num" id="tcn-a" style="color:var(--st-absent);">0</span></div>
+      <div class="st-item"><div class="st-dot" style="background:var(--st-late);"></div><span class="st-lbl">🟡 遲到</span><span class="st-num" id="tcn-l" style="color:var(--st-late);">0</span></div>
+      <div class="st-item"><div class="st-dot" style="background:var(--st-sick);"></div><span class="st-lbl">🔵 已請假</span><span class="st-num" id="tcn-v" style="color:var(--st-sick);">0</span></div>
+      <div class="st-item" style="margin-left:auto;">
+        <span class="st-lbl">隊員總人數</span>
+        <span class="st-num" id="tcn-total" style="color:var(--yellow);">0</span>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="list-wrap">
-  <!-- ⑥ 新增：待批核家長請假與醫生紙橫幅 -->
+  <!-- ⑥ 新增：待批核家長請假橫幅（class / team 模式共用，內容動態切換） -->
   <div class="leave-banner" id="leaveBanner" onclick="openLeaveModal()">
     <span>📋</span>
     <span id="lbText">收到 2 份家長請假申請（附醫生證明書）</span>
@@ -442,9 +494,9 @@ select.det-in option { background: var(--card,#fff); }
 
   <div class="list-card">
     <div class="list-hdr">
-      <h3>學生名單</h3>
+      <h3 id="listTitle">學生名單</h3>
       <span class="ct-badge" id="listBadge">中二 2A · 15 人</span>
-      <span class="list-hint">點擊狀態即時記錄 · 再點取消</span>
+      <span class="list-hint" id="listHint">點擊狀態即時記錄 · 再點取消</span>
     </div>
     <div id="sList"></div>
   </div>
@@ -452,7 +504,7 @@ select.det-in option { background: var(--card,#fff); }
 
 <div class="bot-wrap">
   <div class="bot-bar">
-    <!-- ⑧ 新增：確認並儲存點名（觸發家長端通知） -->
+    <!-- ⑧ 新增：確認並儲存點名（觸發家長端通知 / 校隊安全通知） -->
     <button class="bot-btn bb-save" onclick="confirmSaveAttendance()">✅ 確認並儲存點名</button>
     <button class="bot-btn bb-lock"   onclick="toggleLock()">🔒 鎖定點名記錄</button>
     <button class="bot-btn bb-export" onclick="showToast('📥','匯出功能將於接駁 Supabase 後啟用')">📥 匯出 Excel</button>
@@ -465,22 +517,22 @@ select.det-in option { background: var(--card,#fff); }
   <span id="toastMsg">已儲存</span>
 </div>
 
-<!-- ⑨ 新增：家長請假批核 Modal -->
+<!-- ⑨ 新增：家長請假批核 Modal（class / team 共用） -->
 <div class="modal-mask" id="leaveMask" onclick="if(event.target===this) closeLeaveModal()">
   <div class="modal-box">
     <div class="modal-hdr">
-      <h3>📋 家長請假申請（待批核）</h3>
+      <h3 id="leaveModalTitle">📋 家長請假申請（待批核）</h3>
       <button class="modal-close" onclick="closeLeaveModal()">✕</button>
     </div>
     <div class="modal-body" id="leaveModalBody"></div>
   </div>
 </div>
 
-<!-- ⑨ 新增：家長端通知預覽 Modal -->
+<!-- ⑨ 新增：家長端通知 / 放學安全通知 Modal（class / team 共用） -->
 <div class="modal-mask" id="notifyMask" onclick="if(event.target===this) closeNotifyModal()">
   <div class="modal-box">
     <div class="modal-hdr">
-      <h3>📲 家長端通知已發送</h3>
+      <h3 id="notifyTitle">📲 家長端通知已發送</h3>
       <button class="modal-close" onclick="closeNotifyModal()">✕</button>
     </div>
     <div class="modal-body" id="notifyModalBody"></div>
@@ -496,7 +548,7 @@ document.querySelectorAll('.badge-demo').forEach(el => {
 });
 if (IS_DEMO) console.warn('[D-02] DEMO 模式：db.js 未連結，數據不會寫入');
 
-/* ── 以下 JS 保留原有邏輯，並擴充三項新功能 ── */
+/* ══════════════ 原有：班別點名資料 ══════════════ */
 const STUDENTS = [
   {no:1, id:'S001', n:'陳大文', e:'Chan Tai Man',    bg:'rgba(52,199,89,.12)',  fc:'#1a7a2e'},
   {no:2, id:'S002', n:'李美玲', e:'Lee Mei Ling',    bg:'rgba(0,122,255,.12)',  fc:'#0066cc'},
@@ -534,7 +586,16 @@ const REASONS = {
 const NEED_DETAIL = ['late','personal','absent','early'];
 const NEED_NOTIFY = ['late','personal','absent','early'];
 
-/* ══════════════ 新功能①：家長請假與醫生紙待批核 ══════════════ */
+/* 📚 班別選單還原用 HTML（切換模式回來時重建） */
+const CLASS_OPTIONS_HTML = `
+  <option>中一 1A</option>
+  <option>中一 1B</option>
+  <option selected>中二 2A</option>
+  <option>中二 2B</option>
+  <option>中三 3A</option>
+  <option>中三 3B</option>`;
+
+/* ══════════════ 新功能①：家長請假與醫生紙待批核（班別模式） ══════════════ */
 let LEAVE_REQUESTS = [
   { sid:'S004', reason:'發燒 38.5°C，醫生建議休息三日', submitted:'06:40', approved:false },
   { sid:'S009', reason:'腸胃炎，需服藥及臥床休息',       submitted:'07:05', approved:false },
@@ -542,22 +603,6 @@ let LEAVE_REQUESTS = [
 
 function pendingLeaveCount() {
   return LEAVE_REQUESTS.filter(x => !x.approved).length;
-}
-
-function updateLeaveBanner() {
-  const n = pendingLeaveCount();
-  const banner = document.getElementById('leaveBanner');
-  if (n <= 0) { banner.style.display = 'none'; return; }
-  banner.style.display = 'flex';
-  document.getElementById('lbText').textContent = `收到 ${n} 份家長請假申請（附醫生證明書）`;
-}
-
-function openLeaveModal() {
-  renderLeaveModalBody();
-  document.getElementById('leaveMask').classList.add('show');
-}
-function closeLeaveModal() {
-  document.getElementById('leaveMask').classList.remove('show');
 }
 
 function renderLeaveModalBody() {
@@ -598,7 +643,7 @@ function approveLeave(sid) {
   if (pendingLeaveCount() === 0) setTimeout(closeLeaveModal, 700);
 }
 
-/* ══════════════ 新功能②：智能學生證拍卡狀態 ══════════════ */
+/* ══════════════ 新功能②：智能學生證拍卡狀態（班別模式） ══════════════ */
 const TAP_DATA = {
   S001:{ time:'07:52', type:'ontime' },
   S002:{ time:'07:55', type:'ontime' },
@@ -621,6 +666,7 @@ function tapTagHTML(id) {
 }
 
 function syncTapIn() {
+  if (appMode === 'team') return;
   if (locked) { showToast('⛔','點名已鎖定，請先解鎖'); return; }
   if (!startT) { startT = new Date(); document.getElementById('aStart').textContent = fmt(startT); }
   let count = 0;
@@ -649,9 +695,331 @@ function syncTapIn() {
   }
 }
 
-/* ══════════════ 新功能③：確認儲存 → 系統家長端通知 ══════════════ */
+/* ══════════════════════════════════════════════════════════
+   ⑪ 新增：校隊／學會點名模式 (School Team & Club Attendance)
+   ══════════════════════════════════════════════════════════ */
+let appMode = 'class';           // 'class' | 'team'
+let currentTeamIndex = 0;
+
+const TEAM_PALETTE = [
+  {bg:'rgba(52,199,89,.12)', fc:'#1a7a2e'},
+  {bg:'rgba(0,122,255,.12)', fc:'#0066cc'},
+  {bg:'rgba(175,82,222,.15)',fc:'#8B5CF6'},
+  {bg:'rgba(245,197,24,.18)',fc:'#c99900'},
+  {bg:'rgba(249,115,22,.15)',fc:'#c2500a'},
+  {bg:'rgba(236,72,153,.15)',fc:'#be185d'},
+  {bg:'rgba(20,184,166,.15)',fc:'#0d9488'},
+];
+
+function paintTeam(members) {
+  return members.map((m, i) => ({
+    ...m,
+    bg: TEAM_PALETTE[i % TEAM_PALETTE.length].bg,
+    fc: TEAM_PALETTE[i % TEAM_PALETTE.length].fc,
+  }));
+}
+
+const TEAMS = [
+  {
+    key: 'basketball', icon: '🏀', name: '男子籃球隊（跨級）',
+    members: paintTeam([
+      {id:'bk1', n:'陳大文', cls:'中三A', e:'Chan Tai Man'},
+      {id:'bk2', n:'李俊賢', cls:'中二B', e:'Lee Chun Yin'},
+      {id:'bk3', n:'黃梓健', cls:'中四A', e:'Wong Chi Kin'},
+      {id:'bk4', n:'馮浩賢', cls:'中三C', e:'Fung Ho Yin'},
+      {id:'bk5', n:'周子軒', cls:'中二A', e:'Chau Chi Hin'},
+      {id:'bk6', n:'譚日朗', cls:'中四B', e:'Tam Yat Long'},
+      {id:'bk7', n:'梁俊傑', cls:'中三B', e:'Leung Chun Kit'},
+    ]),
+  },
+  {
+    key: 'orchestra', icon: '🎻', name: '學校管弦樂團',
+    members: paintTeam([
+      {id:'or1', n:'陳詠詩', cls:'中一C', e:'Chan Wing Sze'},
+      {id:'or2', n:'黃思敏', cls:'中二D', e:'Wong Sze Man'},
+      {id:'or3', n:'林德華', cls:'中三A', e:'Lam Tak Wa'},
+      {id:'or4', n:'曾嘉欣', cls:'中四C', e:'Tsang Ka Yan'},
+      {id:'or5', n:'鄭文軒', cls:'中二B', e:'Cheng Man Hin'},
+      {id:'or6', n:'蘇雅婷', cls:'中五A', e:'So Nga Ting'},
+    ]),
+  },
+  {
+    key: 'steam', icon: '🤖', name: 'STEAM 創客校隊',
+    members: paintTeam([
+      {id:'st1', n:'黎子豪', cls:'中三D', e:'Lai Chi Ho'},
+      {id:'st2', n:'方曉琳', cls:'中二C', e:'Fong Hiu Lam'},
+      {id:'st3', n:'鄧俊賢', cls:'中四A', e:'Tang Chun Yin'},
+      {id:'st4', n:'溫心怡', cls:'中一A', e:'Wan Sum Yi'},
+      {id:'st5', n:'杜浩文', cls:'中三B', e:'To Ho Man'},
+    ]),
+  },
+  {
+    key: 'debate', icon: '🗣', name: '辯論隊',
+    members: paintTeam([
+      {id:'db1', n:'胡雅文', cls:'中五B', e:'Wu Nga Man'},
+      {id:'db2', n:'徐志強', cls:'中四D', e:'Tsui Chi Keung'},
+      {id:'db3', n:'關穎珊', cls:'中三C', e:'Kwan Wing Shan'},
+      {id:'db4', n:'麥家豪', cls:'中二A', e:'Mak Ka Ho'},
+      {id:'db5', n:'蔡曉恩', cls:'中六A', e:'Choi Hiu Yan'},
+    ]),
+  },
+];
+
+const TEAM_ORDER = ['present','absent','late','leave'];
+const TEAM_STATUS_MAP = {
+  present:{ emoji:'🟢', label:'出席' },
+  absent :{ emoji:'🔴', label:'缺席' },
+  late   :{ emoji:'🟡', label:'遲到' },
+  leave  :{ emoji:'🔵', label:'已請假' },
+};
+
+let TEAM_REC = {}; // { teamIndex: { memberId: {st, note, flag} } }
+
+/* 訓練請假申請（教練／負責老師視角） */
+let TEAM_LEAVE_REQUESTS = [
+  { teamKey:0, memberId:'bk3', reason:'左腳踝輕微扭傷，物理治療師建議休息一週，不宜參與籃球訓練', submitted:'15:20', approved:false },
+];
+
+function ensureTeamRec(idx) {
+  if (!TEAM_REC[idx]) {
+    TEAM_REC[idx] = {};
+    TEAMS[idx].members.forEach(m => { TEAM_REC[idx][m.id] = { st:'present', note:'', flag:false }; });
+  }
+}
+
+function setMode(mode) {
+  appMode = mode;
+  document.getElementById('modeClass').classList.toggle('active', mode === 'class');
+  document.getElementById('modeTeam').classList.toggle('active', mode === 'team');
+
+  const sessionGroup = document.getElementById('sessionGroup');
+  const classLabel   = document.getElementById('classLabel');
+  const classIn      = document.getElementById('classIn');
+  const allBtn       = document.getElementById('allBtn');
+  const clrBtn       = document.getElementById('clrBtn');
+  const fltBtn       = document.getElementById('fltBtn');
+  const syncBtn      = document.getElementById('syncBtn');
+  const listHint     = document.getElementById('listHint');
+
+  if (mode === 'team') {
+    sessionGroup.style.display = 'none';
+    classLabel.textContent = '校隊／學會';
+    classIn.innerHTML = TEAMS.map((t,i)=>`<option value="${i}">${t.icon} ${t.name}</option>`).join('');
+    classIn.value = String(currentTeamIndex);
+    classIn.onchange = () => loadTeam(parseInt(classIn.value));
+
+    fltBtn.style.display  = 'none';
+    syncBtn.style.display = 'none';
+    allBtn.textContent = '⚡ 一鍵全部設為出席';
+    clrBtn.textContent = '🔄 重設為全部出席';
+
+    document.getElementById('phdrSub').textContent = '🏅 校隊／學會 · 訓練點名（跨級別名單）';
+    document.getElementById('classStatsCard').style.display = 'none';
+    document.getElementById('teamStatsCard').style.display  = 'block';
+    listHint.textContent = '單擊卡片切換：🟢出席→🔴缺席→🟡遲到→🔵已請假';
+
+    loadTeam(currentTeamIndex);
+  } else {
+    sessionGroup.style.display = '';
+    classLabel.textContent = '班別';
+    classIn.innerHTML = CLASS_OPTIONS_HTML;
+    classIn.onchange = null;
+
+    fltBtn.style.display  = '';
+    syncBtn.style.display = '';
+    allBtn.textContent = '✅ 全部出席';
+    clrBtn.textContent = '🗑 清除全部';
+
+    document.getElementById('phdrSub').textContent = '上午 / 下午出席記錄';
+    document.getElementById('classStatsCard').style.display = 'block';
+    document.getElementById('teamStatsCard').style.display  = 'none';
+    listHint.textContent = '點擊狀態即時記錄 · 再點取消';
+
+    document.getElementById('listTitle').textContent = '學生名單';
+    document.getElementById('listBadge').textContent = '中二 2A · 15 人';
+    renderList();
+  }
+  updateLeaveBanner();
+}
+
+function loadTeam(idx) {
+  currentTeamIndex = idx;
+  ensureTeamRec(idx);
+
+  // 套用已批核但尚未反映到此隊伍紀錄的請假
+  TEAM_LEAVE_REQUESTS
+    .filter(x => x.approved && x.teamKey === idx)
+    .forEach(x => { if (TEAM_REC[idx][x.memberId]) TEAM_REC[idx][x.memberId].st = 'leave'; });
+
+  const team = TEAMS[idx];
+  document.getElementById('listTitle').textContent = `${team.icon} ${team.name} · 隊員名單（跨級別）`;
+  document.getElementById('listBadge').textContent = `${team.name} · ${team.members.length} 人（跨級）`;
+  renderTeamList();
+  updateLeaveBanner();
+}
+
+function renderTeamList() {
+  const team = TEAMS[currentTeamIndex];
+  const tr = TEAM_REC[currentTeamIndex];
+  const c = document.getElementById('sList');
+  c.innerHTML = team.members.map(m => {
+    const r = tr[m.id];
+    const info = TEAM_STATUS_MAP[r.st];
+    return `
+    <div class="team-row" data-st="${r.st}" onclick="cycleTeamStatus(${currentTeamIndex},'${m.id}')">
+      <div class="team-row-main">
+        <div class="s-av team-av" style="background:${m.bg};color:${m.fc};">${m.n[0]}</div>
+        <div class="team-info">
+          <h4>${m.cls} ${m.n}</h4>
+          <p>${m.e}</p>
+        </div>
+        <div class="team-status-badge tsb-${r.st}">${info.emoji} ${info.label}</div>
+      </div>
+    </div>`;
+  }).join('');
+  updateTeamStats();
+}
+
+function cycleTeamStatus(idx, mid) {
+  if (locked) { showToast('⛔','點名已鎖定，請先解鎖'); return; }
+  if (!startT) { startT = new Date(); document.getElementById('aStart').textContent = fmt(startT); }
+  const r = TEAM_REC[idx][mid];
+  const pos = TEAM_ORDER.indexOf(r.st);
+  r.st = TEAM_ORDER[(pos + 1) % TEAM_ORDER.length];
+  renderTeamList();
+}
+
+function updateTeamStats() {
+  const team = TEAMS[currentTeamIndex];
+  const tr = TEAM_REC[currentTeamIndex];
+  const c = { present:0, absent:0, late:0, leave:0 };
+  team.members.forEach(m => { c[tr[m.id].st]++; });
+  document.getElementById('tcn-p').textContent = c.present;
+  document.getElementById('tcn-a').textContent = c.absent;
+  document.getElementById('tcn-l').textContent = c.late;
+  document.getElementById('tcn-v').textContent = c.leave;
+  document.getElementById('tcn-total').textContent = team.members.length;
+
+  const bs = document.getElementById('botSt');
+  bs.innerHTML = c.absent === 0
+    ? `<span style="color:var(--st-present)">✅ 隊員出席狀況良好</span>`
+    : `⚠️ 有 <strong style="color:var(--st-absent)">${c.absent}</strong> 位隊員無故缺席`;
+}
+
+/* 訓練請假 Modal 渲染／批核 */
+function renderTeamLeaveModalBody() {
+  const body = document.getElementById('leaveModalBody');
+  const pend = TEAM_LEAVE_REQUESTS.filter(x => !x.approved);
+  if (pend.length === 0) {
+    body.innerHTML = `<div class="empty-tip">🎉 目前沒有待批核的訓練請假申請</div>`;
+    return;
+  }
+  body.innerHTML = pend.map(req => {
+    const team = TEAMS[req.teamKey];
+    const m = team.members.find(x => x.id === req.memberId);
+    return `
+    <div class="leave-item">
+      <div class="li-top">
+        <div class="s-av" style="background:${m.bg};color:${m.fc};">${m.n[0]}</div>
+        <div class="li-name">${m.cls} ${m.n} <span style="color:var(--muted,#8e8e93);font-weight:400;">· ${team.icon} ${team.name}</span></div>
+      </div>
+      <div class="li-reason">📝 請假原因：${req.reason}<br>⏰ 提交時間：${req.submitted}</div>
+      <div class="doc-thumb">🩺 家長假條／醫生證明縮圖<br>（模擬預覽）</div>
+      <button class="approve-btn" onclick="approveTeamLeave(${req.teamKey},'${req.memberId}')">✅ 一鍵批核為已請假</button>
+    </div>`;
+  }).join('');
+}
+
+function approveTeamLeave(teamKey, memberId) {
+  const req = TEAM_LEAVE_REQUESTS.find(x => x.teamKey === teamKey && x.memberId === memberId);
+  if (!req || req.approved) return;
+  if (locked) { showToast('⛔','點名已鎖定，請先解鎖'); return; }
+  req.approved = true;
+  ensureTeamRec(teamKey);
+  TEAM_REC[teamKey][memberId].st = 'leave';
+  if (teamKey === currentTeamIndex) renderTeamList();
+  renderTeamLeaveModalBody();
+  updateLeaveBanner();
+  const team = TEAMS[teamKey];
+  const m = team.members.find(x => x.id === memberId);
+  showToast('✅', `已批核 ${m.n} 的訓練請假申請，狀態已自動更新為「已請假」`);
+  if (TEAM_LEAVE_REQUESTS.filter(x => !x.approved).length === 0) setTimeout(closeLeaveModal, 700);
+}
+
+/* 儲存 → 放學留校安全通知面板（校隊模式） */
+function confirmSaveTeamAttendance() {
+  ensureTeamRec(currentTeamIndex);
+  const team = TEAMS[currentTeamIndex];
+  const tr = TEAM_REC[currentTeamIndex];
+  const absentMembers = team.members.filter(m => tr[m.id].st === 'absent');
+
+  document.getElementById('notifyTitle').textContent = '🚨 放學訓練安全通知確認';
+  renderTeamSafetyModal(absentMembers, team);
+  document.getElementById('notifyMask').classList.add('show');
+  doSave();
+}
+
+function renderTeamSafetyModal(absentMembers, team) {
+  const body = document.getElementById('notifyModalBody');
+  const n = absentMembers.length;
+  const now = fmt(new Date());
+  const summary = `<div class="pn-summary">✅ 點名已儲存！系統已即時推送放學訓練缺席通知予 ${n} 位家長及負責老師，並同步累計至學生 OLE 課外活動出席紀錄</div>`;
+
+  if (n === 0) {
+    body.innerHTML = summary + `<div class="empty-tip">🎉 今日「${team.icon} ${team.name}」訓練沒有無故缺席隊員，OLE 出席紀錄已直接更新</div>`;
+    return;
+  }
+  const items = absentMembers.map(m => `
+    <div class="pn-item">
+      <div class="s-av" style="background:${m.bg};color:${m.fc};width:32px;height:32px;font-size:12px;flex-shrink:0;">${m.n[0]}</div>
+      <div style="flex:1;min-width:0;">
+        <div class="pn-top">
+          <strong>${m.cls} ${m.n} 的家長</strong>
+          <span class="pn-badge" style="background:rgba(239,68,68,.12);color:var(--st-absent);">無故缺席</span>
+        </div>
+        <div class="pn-msg">📲 家長端 App ＋ 負責老師通知：您好，貴子女 ${m.n}（${m.cls}）今日「${team.name}」訓練缺席，未有事先請假，請留意子女放學安全並盡快與教練聯絡。</div>
+        <div class="pn-meta"><span>發送時間：${now}</span><span class="pn-delivered">✓ 已送達家長端 ＋ 負責老師</span></div>
+      </div>
+    </div>`).join('');
+  body.innerHTML = summary + items;
+}
+
+/* ══════════════ 共用：請假批核 Modal 開關（class / team 共用） ══════════════ */
+function openLeaveModal() {
+  const titleEl = document.getElementById('leaveModalTitle');
+  if (appMode === 'team') {
+    titleEl.textContent = '🏅 校隊／學會 訓練請假申請（待批核）';
+    renderTeamLeaveModalBody();
+  } else {
+    titleEl.textContent = '📋 家長請假申請（待批核）';
+    renderLeaveModalBody();
+  }
+  document.getElementById('leaveMask').classList.add('show');
+}
+function closeLeaveModal() {
+  document.getElementById('leaveMask').classList.remove('show');
+}
+
+function updateLeaveBanner() {
+  const banner = document.getElementById('leaveBanner');
+  if (appMode === 'team') {
+    const n = TEAM_LEAVE_REQUESTS.filter(x => !x.approved).length;
+    if (n <= 0) { banner.style.display = 'none'; return; }
+    banner.style.display = 'flex';
+    document.getElementById('lbText').textContent = `收到 ${n} 份家長訓練請假申請`;
+  } else {
+    const n = pendingLeaveCount();
+    if (n <= 0) { banner.style.display = 'none'; return; }
+    banner.style.display = 'flex';
+    document.getElementById('lbText').textContent = `收到 ${n} 份家長請假申請（附醫生證明書）`;
+  }
+}
+
+/* ══════════════ 新功能③：確認儲存 → 系統通知（class 模式） ══════════════ */
 function confirmSaveAttendance() {
+  if (appMode === 'team') { confirmSaveTeamAttendance(); return; }
   const targets = STUDENTS.filter(s => ['absent','late'].includes(rec[s.id].st));
+  document.getElementById('notifyTitle').textContent = '📲 家長端通知已發送';
   renderParentNotifyModal(targets);
   document.getElementById('notifyMask').classList.add('show');
   doSave();
@@ -844,7 +1212,17 @@ function toggleFlag(id) {
   showToast(rec[id].flag ? '⚑' : '✓', rec[id].flag ? '已標記需跟進' : '已取消標記');
 }
 
+/* ⑪ 修改：全部出席／清除全部 — 依 appMode 分流至班別或校隊名單 */
 function markAllPresent() {
+  if (appMode === 'team') {
+    if (locked) { showToast('⛔','點名已鎖定'); return; }
+    ensureTeamRec(currentTeamIndex);
+    const tr = TEAM_REC[currentTeamIndex];
+    TEAMS[currentTeamIndex].members.forEach(m => { tr[m.id].st = 'present'; });
+    renderTeamList();
+    showToast('✅', `已將全部 ${TEAMS[currentTeamIndex].members.length} 位隊員設為出席`);
+    return;
+  }
   if (locked) { showToast('⛔','點名已鎖定'); return; }
   if (!startT) { startT = new Date(); document.getElementById('aStart').textContent = fmt(startT); }
   STUDENTS.forEach(s => {
@@ -855,6 +1233,16 @@ function markAllPresent() {
 }
 
 function clearAll() {
+  if (appMode === 'team') {
+    if (locked) { showToast('⛔','點名已鎖定'); return; }
+    ensureTeamRec(currentTeamIndex);
+    TEAMS[currentTeamIndex].members.forEach(m => {
+      TEAM_REC[currentTeamIndex][m.id] = { st:'present', note:'', flag:false };
+    });
+    renderTeamList();
+    showToast('🔄','已重設全部隊員為出席狀態');
+    return;
+  }
   if (locked) { showToast('⛔','點名已鎖定'); return; }
   STUDENTS.forEach(s => {
     rec[s.id] = { st:'unset', min:'', reason:'', custom:'', note:'', notify:false, flag:false };
@@ -867,6 +1255,7 @@ function clearAll() {
 }
 
 function toggleFilter() {
+  if (appMode === 'team') return;
   filtered = !filtered;
   const btn = document.getElementById('fltBtn');
   btn.classList.toggle('on', filtered);
@@ -891,6 +1280,7 @@ function toggleLock() {
 }
 
 function setSess(s) {
+  if (appMode === 'team') return;
   sess = s;
   document.getElementById('sAM').classList.toggle('active', s === 'AM');
   document.getElementById('sPM').classList.toggle('active', s === 'PM');
@@ -938,7 +1328,11 @@ function doSave() {
     if (IS_DEMO) {
       txt.textContent = 'DEMO 模式（未連結 db.js）';
     } else {
-      db.save(rec); // 接駁 db.js 後啟用
+      if (appMode === 'team') {
+        db.save({ mode:'team', teamIndex: currentTeamIndex, teamName: TEAMS[currentTeamIndex].name, data: TEAM_REC[currentTeamIndex] });
+      } else {
+        db.save(rec); // 接駁 db.js 後啟用
+      }
       txt.textContent = '已儲存 ' + fmt(new Date());
     }
   }, 700);
