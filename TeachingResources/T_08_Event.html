@@ -232,6 +232,7 @@ body{
 .act-btn:hover{opacity:.8;}
 .act-pdf{background:var(--cr,#ff3b30);color:#fff;}
 .act-csv{background:var(--cg,#34c759);color:#fff;}
+.act-ole{background:var(--c-ceremony,#bf5af2);color:#fff;}
 
 .stats-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
 .stat-box{
@@ -279,6 +280,10 @@ body{
 .fb-paid{background:rgba(10,132,255,.12);color:var(--c-school,#0a84ff);}
 .fb-unpaid{background:rgba(255,59,48,.12);color:var(--cr,#ff3b30);}
 .fb-na{background:var(--card2,#f2f2f7);color:var(--muted,#8e8e93);pointer-events:none;}
+
+/* ══ OLE 標籤選取器（活動詳情／名單管理）══ */
+.ole-select{padding:5px 8px;font-size:11px;min-width:104px;}
+.ole-written-tag{display:block;font-size:9px;font-weight:700;color:var(--cg,#34c759);margin-top:3px;}
 
 .cal-wrap{
   background:var(--card,#fff);border-radius:var(--rc,14px);
@@ -355,6 +360,84 @@ body{
   margin-top:12px;padding:7px 18px;border-radius:var(--rp,999px);
   font-size:12px;font-weight:700;cursor:pointer;border:none;
   background:var(--cr,#ff3b30);color:#fff;
+}
+
+/* ══════════════════════════════════════════════════
+   🎯 智能分派與配對引擎 · 新增樣式
+══════════════════════════════════════════════════ */
+.alloc-wrap{display:none;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px;padding-right:calc(env(safe-area-inset-right,0px) + 20px);min-height:0;}
+.alloc-wrap.show{display:block;}
+
+.mode-switch{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.mode-btn{
+  flex:1;min-width:220px;text-align:left;cursor:pointer;
+  background:var(--card,#fff);border:1.5px solid var(--border,rgba(0,0,0,.1));
+  border-radius:var(--rc,14px);padding:13px 15px;transition:border-color .15s,background .15s;
+}
+.mode-btn.active{border-color:var(--c-school,#0a84ff);background:rgba(10,132,255,.06);}
+.mode-btn h4{font-size:13px;font-weight:700;margin-bottom:3px;color:var(--text,#1c1c1e);}
+.mode-btn p{font-size:11px;color:var(--muted,#8e8e93);line-height:1.5;}
+
+.run-btn{
+  width:100%;padding:13px;border-radius:var(--rp,999px);
+  background:var(--text,#1c1c1e);color:var(--card,#fff);
+  font-weight:700;font-size:14px;border:none;cursor:pointer;
+  margin-bottom:16px;transition:opacity .15s,background .2s;
+}
+.run-btn:hover{opacity:.85;}
+.run-btn:disabled{opacity:.45;cursor:not-allowed;}
+.run-btn.loading{background:var(--co,#ff9500);}
+
+.locked-banner{
+  background:rgba(52,199,89,.1);border:1px solid rgba(52,199,89,.3);
+  border-radius:10px;padding:10px 14px;font-size:12px;
+  color:var(--cg,#34c759);font-weight:700;margin-bottom:14px;
+}
+
+.satisfy-banner{
+  background:linear-gradient(135deg,rgba(52,199,89,.12),rgba(10,132,255,.08));
+  border:1px solid rgba(52,199,89,.3);border-radius:var(--rc,14px);
+  padding:14px 16px;margin-bottom:14px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.satisfy-val{font-size:30px;font-weight:800;color:var(--cg,#34c759);line-height:1;}
+.satisfy-lbl{font-size:11px;color:var(--muted,#8e8e93);font-weight:600;margin-top:2px;}
+
+.grp-progress-wrap{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  gap:10px;margin-bottom:16px;
+}
+.grp-prog-card{background:var(--card2,#f2f2f7);border-radius:10px;padding:10px 12px;}
+.grp-prog-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12px;font-weight:700;color:var(--text,#1c1c1e);}
+.grp-prog-bar-bg{height:7px;border-radius:4px;background:var(--border,rgba(0,0,0,.08));overflow:hidden;}
+.grp-prog-bar-fill{height:100%;border-radius:4px;background:var(--cg,#34c759);transition:width .3s;}
+.grp-prog-bar-fill.warn{background:var(--co,#ff9500);}
+.grp-prog-bar-fill.over{background:var(--cr,#ff3b30);}
+.grp-cap-txt.warn-txt{font-size:10.5px;color:var(--co,#ff9500);font-weight:700;margin-top:5px;}
+
+.auto-fill-tag{
+  display:inline-block;font-size:9px;font-weight:700;color:var(--co,#ff9500);
+  background:rgba(255,149,0,.12);padding:2px 7px;border-radius:4px;margin-top:4px;
+}
+
+.lock-bar{
+  position:sticky;bottom:0;background:var(--card,#fff);
+  border-top:1px solid var(--border,rgba(0,0,0,.08));
+  padding:12px 16px;display:flex;gap:12px;align-items:center;
+  margin-top:10px;border-radius:0 0 var(--rc,14px) var(--rc,14px);
+}
+.lock-btn{
+  padding:11px 20px;border-radius:var(--rp,999px);
+  background:var(--cr,#ff3b30);color:#fff;font-weight:800;font-size:13px;
+  border:none;cursor:pointer;transition:opacity .15s;white-space:nowrap;
+}
+.lock-btn:hover{opacity:.85;}
+.lock-btn:disabled{opacity:.4;cursor:not-allowed;}
+
+@media(max-width:600px){
+  .mode-switch{flex-direction:column;}
+  .mode-btn{min-width:0;}
+  .satisfy-banner{flex-direction:column;align-items:flex-start;}
 }
 
 .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;align-items:flex-end;justify-content:center;}
@@ -447,6 +530,9 @@ select.form-ctrl{
     padding-right: calc(12px + env(safe-area-inset-right,0px));
   }
 
+  /* 🎯 智能分派面板：手機版改為自然高度，隨頁面捲動 */
+  .alloc-wrap{overflow-y:visible;height:auto;}
+
   .stats-row{gap:7px;}
   .stat-box{min-width:68px;padding:9px 10px;}
   .sval{font-size:18px;}
@@ -479,8 +565,9 @@ select.form-ctrl{
         <span class="db-txt" id="dbTxt">檢查連線…</span>
       </div>
       <div class="view-toggle">
-        <button class="vt-btn active" id="vt-list" onclick="setView('list')">📋 列表</button>
-        <button class="vt-btn"        id="vt-cal"  onclick="setView('cal')">📅 日曆</button>
+        <button class="vt-btn active" id="vt-list"  onclick="setView('list')">📋 列表</button>
+        <button class="vt-btn"        id="vt-cal"   onclick="setView('cal')">📅 日曆</button>
+        <button class="vt-btn"        id="vt-alloc" onclick="setView('alloc')">🎯 分派</button>
       </div>
       <button class="tb-add" onclick="openAddModal()">＋ 新增</button>
     </div>
@@ -491,7 +578,7 @@ select.form-ctrl{
   </div>
 
   <!-- 🔧 FIX ⑦：class="sidebar" → class="t8-sidebar" -->
-  <div class="layout">
+  <div class="layout" id="layoutPane">
     <div class="t8-sidebar" id="sidebarPane">
       <div id="eventList"></div>
     </div>
@@ -500,6 +587,11 @@ select.form-ctrl{
       <button class="mob-back" onclick="mobileBack()">‹ 返回列表</button>
       <div id="mainContent"></div>
     </div>
+  </div>
+
+  <!-- 🎯 智能分派與配對引擎 · 獨立分頁面板 -->
+  <div class="alloc-wrap" id="allocPane">
+    <div id="allocBody"></div>
   </div>
 
 </div>
@@ -549,6 +641,31 @@ select.form-ctrl{
       <label class="form-label">地點</label>
       <input class="form-ctrl" id="fLocation" placeholder="例：學校禮堂">
     </div>
+
+    <!-- 🏅 新增：OLE 範疇與獎項等級（活動層級預設值） -->
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">OLE 活動範疇</label>
+        <select class="form-ctrl" id="fOleCategory">
+          <option value="數理創科">數理創科</option>
+          <option value="體育運動">體育運動</option>
+          <option value="視覺與表演藝術">視覺與表演藝術</option>
+          <option value="社會服務">社會服務</option>
+          <option value="領導才能">領導才能</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">表現／獎項等級（預設）</label>
+        <select class="form-ctrl" id="fOleLevel">
+          <option value="參與">參與</option>
+          <option value="優異">優異</option>
+          <option value="冠軍／一等獎">冠軍／一等獎</option>
+          <option value="亞軍／二等獎">亞軍／二等獎</option>
+          <option value="季軍／三等獎">季軍／三等獎</option>
+        </select>
+      </div>
+    </div>
+
     <div class="form-row">
       <div class="form-group">
         <label class="form-label">負責老師</label>
@@ -663,6 +780,10 @@ function normalizeEvents(data) {
   }));
 }
 
+/* ══ OLE 範疇與獎項等級（新增常數） ══ */
+const OLE_CATEGORIES = ['數理創科','體育運動','視覺與表演藝術','社會服務','領導才能'];
+const OLE_LEVELS      = ['參與','優異','冠軍／一等獎','亞軍／二等獎','季軍／三等獎'];
+
 /* ══ DEMO DATA ══ */
 const DEMO_STUDENTS = [
   { id:'s1',  name:'陳大文', cls:'2A' }, { id:'s2',  name:'林小燕', cls:'2A' },
@@ -677,38 +798,42 @@ const DEMO_EVENTS = [
   {
     id:'e1', name:'2026-27 開學典禮', type:'ceremony', cls:'全校',
     date:'2026-09-01', time:'09:00', location:'學校禮堂', teacher:'校長', fee:0,
-    note:'全體學生及家長出席',
-    participants: DEMO_STUDENTS.map(s => ({ ...s, slip: Math.random()>.3?'submitted':'pending', paid:'na' }))
+    note:'全體學生及家長出席', oleCategory:'領導才能', oleLevel:'參與',
+    participants: DEMO_STUDENTS.map(s => ({ ...s, slip: Math.random()>.3?'submitted':'pending', paid:'na', oleCategory:'領導才能', oleLevel:'參與', oleWritten:false }))
   },
   {
     id:'e2', name:'九龍公園自然考察', type:'trip', cls:'2A',
     date:'2026-10-08', time:'08:30', location:'九龍公園', teacher:'Ng Miss', fee:80,
-    note:'帶備午餐及飲用水，穿著運動服',
-    participants: DEMO_STUDENTS.filter(s=>s.cls==='2A').map(s => ({ ...s, slip: Math.random()>.2?'submitted':'pending', paid: Math.random()>.25?'paid':'unpaid' }))
+    note:'帶備午餐及飲用水，穿著運動服', oleCategory:'社會服務', oleLevel:'參與',
+    participants: DEMO_STUDENTS.filter(s=>s.cls==='2A').map(s => ({ ...s, slip: Math.random()>.2?'submitted':'pending', paid: Math.random()>.25?'paid':'unpaid', oleCategory:'社會服務', oleLevel:'參與', oleWritten:false }))
   },
   {
     id:'e3', name:'全港學界游泳比賽', type:'comp', cls:'跨班',
     date:'2026-10-22', time:'13:00', location:'香港大球場游泳池', teacher:'Lam Sir', fee:0,
-    note:'代表隊成員參加',
-    participants: DEMO_STUDENTS.filter((_,i)=>i%3===0).map(s => ({ ...s, slip:'submitted', paid:'na' }))
+    note:'代表隊成員參加', oleCategory:'體育運動', oleLevel:'優異',
+    participants: DEMO_STUDENTS.filter((_,i)=>i%3===0).map((s,i) => ({
+      ...s, slip:'submitted', paid:'na', oleCategory:'體育運動',
+      oleLevel: i===0 ? '冠軍／一等獎' : i===1 ? '亞軍／二等獎' : i===2 ? '季軍／三等獎' : '參與',
+      oleWritten:false
+    }))
   },
   {
     id:'e4', name:'聖誕聯歡晚會', type:'school', cls:'全校',
     date:'2026-12-18', time:'14:00', location:'學校禮堂', teacher:'Chan Sir', fee:50,
-    note:'各班負責準備表演節目',
-    participants: DEMO_STUDENTS.map(s => ({ ...s, slip: Math.random()>.4?'submitted':'pending', paid: Math.random()>.4?'paid':'unpaid' }))
+    note:'各班負責準備表演節目', oleCategory:'視覺與表演藝術', oleLevel:'參與',
+    participants: DEMO_STUDENTS.map(s => ({ ...s, slip: Math.random()>.4?'submitted':'pending', paid: Math.random()>.4?'paid':'unpaid', oleCategory:'視覺與表演藝術', oleLevel:'參與', oleWritten:false }))
   },
   {
     id:'e5', name:'科學博物館參觀', type:'trip', cls:'1B',
     date:'2026-11-14', time:'09:00', location:'香港科學館', teacher:'Ho Sir', fee:60,
-    note:'攜帶工作紙完成觀察記錄',
-    participants: DEMO_STUDENTS.filter(s=>s.cls==='1B').map(s => ({ ...s, slip: Math.random()>.3?'submitted':'pending', paid: Math.random()>.3?'paid':'unpaid' }))
+    note:'攜帶工作紙完成觀察記錄', oleCategory:'數理創科', oleLevel:'參與',
+    participants: DEMO_STUDENTS.filter(s=>s.cls==='1B').map(s => ({ ...s, slip: Math.random()>.3?'submitted':'pending', paid: Math.random()>.3?'paid':'unpaid', oleCategory:'數理創科', oleLevel:'參與', oleWritten:false }))
   },
   {
     id:'e6', name:'學生會選舉', type:'school', cls:'全校',
     date:'2026-11-20', time:'10:00', location:'各班課室', teacher:'Wong Sir', fee:0,
-    note:'全體學生投票參與',
-    participants: DEMO_STUDENTS.map(s => ({ ...s, slip:'submitted', paid:'na' }))
+    note:'全體學生投票參與', oleCategory:'領導才能', oleLevel:'優異',
+    participants: DEMO_STUDENTS.map(s => ({ ...s, slip:'submitted', paid:'na', oleCategory:'領導才能', oleLevel:'優異', oleWritten:false }))
   },
 ];
 
@@ -845,6 +970,7 @@ function openFromCalendar(id) {
   currentView  = 'list';
   document.getElementById('vt-list').classList.add('active');
   document.getElementById('vt-cal').classList.remove('active');
+  document.getElementById('vt-alloc').classList.remove('active');
   renderSidebar();
   renderDetail();
   if (window.innerWidth <= 768) {
@@ -916,12 +1042,16 @@ function renderDetail() {
     </div>
 
     <div class="card">
-      <div class="card-title"><span>👥</span> 參與名單</div>
+      <div class="card-title" style="justify-content:space-between;">
+        <span style="display:flex;align-items:center;gap:6px;"><span>👥</span> 參與名單</span>
+        <button class="act-btn act-ole" onclick="writeAllOle('${e.id}')">✅ 確認寫入學生OLE履歷</button>
+      </div>
       <div class="ox">
         <table class="stu-table">
           <thead><tr>
             <th>姓名</th><th>班別</th><th>回條</th>
             ${hasFee ? '<th>繳費</th>' : ''}
+            <th>OLE範疇</th><th>獎項等級</th>
           </tr></thead>
           <tbody id="partBody"></tbody>
         </table>
@@ -942,6 +1072,17 @@ function renderParticipants(e) {
       <td class="stu-cls">${p.cls}</td>
       <td><button class="stt-btn sb-${p.slip}" onclick="toggleSlip('${e.id}',${i})">${p.slip==='submitted'?'✓ 已交':'待交'}</button></td>
       ${hasFee ? `<td><button class="stt-btn fb-${p.paid}" onclick="toggleFee('${e.id}',${i})">${p.paid==='paid'?'已繳':'未繳'}</button></td>` : ''}
+      <td>
+        <select class="form-ctrl ole-select" onchange="updateParticipantOle('${e.id}',${i},'category',this.value)">
+          ${OLE_CATEGORIES.map(c=>`<option value="${c}" ${p.oleCategory===c?'selected':''}>${c}</option>`).join('')}
+        </select>
+      </td>
+      <td>
+        <select class="form-ctrl ole-select" onchange="updateParticipantOle('${e.id}',${i},'level',this.value)">
+          ${OLE_LEVELS.map(l=>`<option value="${l}" ${p.oleLevel===l?'selected':''}>${l}</option>`).join('')}
+        </select>
+        ${p.oleWritten ? `<span class="ole-written-tag">✓ 已寫入</span>` : ''}
+      </td>
     </tr>`).join('');
 }
 
@@ -963,6 +1104,26 @@ function toggleFee(eid, idx) {
   renderParticipants(e);
   renderSidebar();
   showToast('繳費狀態已更新');
+}
+
+/* ══ 🏅 OLE 範疇與獎項等級：更新與寫入 ══ */
+function updateParticipantOle(eid, idx, field, value) {
+  const e = EVENTS.find(x => x.id === eid);
+  const p = e.participants[idx];
+  if (field === 'category') p.oleCategory = value;
+  else p.oleLevel = value;
+  p.oleWritten = false; // 內容變更後需重新確認寫入
+  T08_DB.updateParticipant(eid, idx, { oleCategory: p.oleCategory, oleLevel: p.oleLevel });
+  renderParticipants(e);
+}
+
+function writeAllOle(eid) {
+  const e = EVENTS.find(x => x.id === eid);
+  if (!e) return;
+  e.participants.forEach(p => { p.oleWritten = true; });
+  T08_DB.updateParticipant(eid, -1, { bulkOleSync: true });
+  renderParticipants(e);
+  showToast('✅ 已自動同步至學生個人檔案（D_01）及資優潛力識別資料庫（T-05）');
 }
 
 function renderCalendar() {
@@ -1034,9 +1195,26 @@ function calNav(dir) {
 
 function setView(v) {
   currentView = v;
-  document.getElementById('vt-list').classList.toggle('active', v === 'list');
-  document.getElementById('vt-cal').classList.toggle('active',  v === 'cal');
-  renderMain();
+  document.getElementById('vt-list').classList.toggle('active',  v === 'list');
+  document.getElementById('vt-cal').classList.toggle('active',   v === 'cal');
+  document.getElementById('vt-alloc').classList.toggle('active', v === 'alloc');
+
+  const layoutPane = document.getElementById('layoutPane');
+  const allocPane  = document.getElementById('allocPane');
+  const filterBar  = document.querySelector('.filter-bar');
+
+  if (v === 'alloc') {
+    layoutPane.style.display = 'none';
+    allocPane.classList.add('show');
+    filterBar.style.display = 'none';
+    renderAllocPane();
+  } else {
+    layoutPane.style.display = '';
+    allocPane.classList.remove('show');
+    filterBar.style.display = '';
+    renderMain();
+  }
+
   if (window.innerWidth <= 768) {
     if (v === 'cal') {
       document.body.classList.add('mob-det');
@@ -1054,6 +1232,8 @@ function openAddModal() {
   document.getElementById('fFee').value  = '0';
   document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
   document.getElementById('fTime').value = '09:00';
+  document.getElementById('fOleCategory').value = '數理創科';
+  document.getElementById('fOleLevel').value    = '參與';
   document.getElementById('addOverlay').classList.add('open');
   if (window.innerWidth > 768) {
     setTimeout(() => document.getElementById('fName').focus(), 60);
@@ -1067,10 +1247,12 @@ function saveEvent() {
   const cls    = document.getElementById('fClass').value;
   const type   = document.getElementById('fType').value;
   const hasFee = parseInt(document.getElementById('fFee').value) || 0;
+  const oleCategory = document.getElementById('fOleCategory').value;
+  const oleLevel    = document.getElementById('fOleLevel').value;
 
   const participants = DEMO_STUDENTS
     .filter(s => cls === '全校' || cls === '跨班' || s.cls === cls)
-    .map(s => ({ ...s, slip: 'pending', paid: hasFee > 0 ? 'unpaid' : 'na' }));
+    .map(s => ({ ...s, slip: 'pending', paid: hasFee > 0 ? 'unpaid' : 'na', oleCategory, oleLevel, oleWritten:false }));
 
   const ev = {
     id: 'e' + Date.now(),
@@ -1081,6 +1263,7 @@ function saveEvent() {
     teacher:  document.getElementById('fTeacher').value  || '—',
     fee:      hasFee,
     note:     document.getElementById('fNote').value,
+    oleCategory, oleLevel,
     participants,
   };
 
@@ -1092,6 +1275,7 @@ function saveEvent() {
   currentView = 'list';
   document.getElementById('vt-list').classList.add('active');
   document.getElementById('vt-cal').classList.remove('active');
+  document.getElementById('vt-alloc').classList.remove('active');
   renderSidebar();
   renderDetail();
   if (window.innerWidth <= 768) {
@@ -1104,9 +1288,9 @@ function saveEvent() {
 function exportCSV(eid) {
   const e = EVENTS.find(x => x.id === eid);
   const participants = Array.isArray(e.participants) ? e.participants : [];
-  let csv = `活動名稱,${e.name}\n日期,${e.date}\n地點,${e.location}\n\n姓名,班別,回條,繳費\n`;
+  let csv = `活動名稱,${e.name}\n日期,${e.date}\n地點,${e.location}\n\n姓名,班別,回條,繳費,OLE範疇,獎項等級\n`;
   participants.forEach(p => {
-    csv += `${p.name},${p.cls},${p.slip==='submitted'?'已交':'待交'},${p.paid==='paid'?'已繳':p.paid==='unpaid'?'未繳':'不適用'}\n`;
+    csv += `${p.name},${p.cls},${p.slip==='submitted'?'已交':'待交'},${p.paid==='paid'?'已繳':p.paid==='unpaid'?'未繳':'不適用'},${p.oleCategory||''},${p.oleLevel||''}\n`;
   });
   const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
@@ -1138,6 +1322,296 @@ function renderAll() {
   renderFilters();
   renderSidebar();
   renderMain();
+}
+
+/* ══════════════════════════════════════════════════
+   🎯 智能分派與配對引擎（模式 A：均衡分派 ／ 模式 B：Gale-Shapley 穩定配對）
+   ⚠️ DEMO 數據：中一制服團體 42 人 ／ 多梯次深造活動 48 人（跨 S2-S3）
+══════════════════════════════════════════════════ */
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const UNIFORM_GROUPS = [
+  { id:'scout',     name:'童軍 Scout',      cap:30 },
+  { id:'rc',        name:'紅十字會青年會',   cap:30 },
+  { id:'girlguide', name:'女童軍',           cap:25 },
+  { id:'sjab',      name:'聖約翰救傷隊',     cap:25 },
+  { id:'traffic',   name:'交通安全隊',       cap:20 },
+];
+
+const ADV_GROUPS = [
+  { id:'robocup',  name:'機械人世界賽深造班', cap:20, tier:'第一梯次' },
+  { id:'mun',      name:'模擬聯合國深造組',   cap:25, tier:'第一梯次' },
+  { id:'matholy',  name:'數學奧林匹克深造班', cap:18, tier:'第二梯次' },
+  { id:'filmclub', name:'電影製作深造組',     cap:22, tier:'第二梯次' },
+];
+
+function genStudentPool(count, clsOptions) {
+  const surnames = ['陳','林','黃','張','李','王','鄭','吳','劉','何','曾','梁','周','徐','蔡','謝','莊','許','楊','郭','馮','蘇','葉','邱','高'];
+  const givens   = ['大文','小燕','俊傑','雅詩','志明','美儀','家豪','詩敏','建華','嘉欣','偉文','志強','詠詩','子軒','思穎','柏賢','曉彤','俊康','惠雯','嘉儀','浩賢','思敏','嘉倫','子豪','詩雅','柏文','慧敏','曉明','嘉怡','俊宇','詩晴','柏希','詠兒','俊熙'];
+  const arr = [];
+  for (let i = 0; i < count; i++) {
+    const sn = surnames[i % surnames.length];
+    const gn = givens[(i * 3 + 1) % givens.length];
+    arr.push({ id: 'stu_' + i, name: sn + gn, cls: clsOptions[i % clsOptions.length] });
+  }
+  return arr;
+}
+
+function assignWishes(students, groupIds, maxWish, submitRate) {
+  return students.map(s => {
+    if (Math.random() > submitRate) return { ...s, wishes: [] };
+    const picked = shuffle(groupIds).slice(0, maxWish);
+    return { ...s, wishes: picked };
+  });
+}
+
+const S1_STUDENTS = assignWishes(genStudentPool(42, ['1A','1B','1C']), UNIFORM_GROUPS.map(g => g.id), 3, 0.9)
+  .map(s => ({ ...s, id: 's1_' + s.id }));
+
+const ADV_STUDENTS = assignWishes(genStudentPool(48, ['2A','2B','3A','3B']), ADV_GROUPS.map(g => g.id), 2, 0.85)
+  .map(s => ({ ...s, id: 'adv_' + s.id, meritScore: 60 + Math.floor(Math.random() * 40) }));
+
+let allocMode    = 'A';
+let allocRunning = false;
+let allocState = {
+  A: { ran:false, locked:false, result:null, assignments:{}, meta:{} },
+  B: { ran:false, locked:false, result:null, assignments:{}, meta:{} },
+};
+
+/* 模式 A：中一制服團體均衡分派（志願順序 ＋ 隨機亂數，強制各組均衡） */
+function runAllocationA(students, groups) {
+  const grps = groups.map(g => ({ ...g, remaining: g.cap }));
+  const grpMap = {}; grps.forEach(g => grpMap[g.id] = g);
+  const withWish = students.filter(s => s.wishes && s.wishes.length);
+  const assigned = {};
+  const maxRank = withWish.reduce((m, s) => Math.max(m, s.wishes.length), 0);
+
+  for (let r = 0; r < maxRank; r++) {
+    let pool = withWish.filter(s => !assigned[s.id] && s.wishes[r]);
+    pool = shuffle(pool); // 隨機亂數排序，公平競爭同一志願
+    pool.forEach(s => {
+      const g = grpMap[s.wishes[r]];
+      if (g && g.remaining > 0) {
+        g.remaining--;
+        assigned[s.id] = { groupId: g.id, rank: r + 1, autoFilled: false, manual: false };
+      }
+    });
+  }
+
+  let leftover = shuffle(students.filter(s => !assigned[s.id]));
+  leftover.forEach(s => {
+    const g = grps.filter(g => g.remaining > 0).sort((a, b) => b.remaining - a.remaining)[0];
+    if (g) { g.remaining--; assigned[s.id] = { groupId: g.id, rank: null, autoFilled: true, manual: false }; }
+    else    { assigned[s.id] = { groupId: null, rank: null, autoFilled: true, manual: false }; }
+  });
+
+  const satisfied = withWish.filter(s => assigned[s.id]?.rank === 1).length;
+  return {
+    assigned,
+    satisfactionRate: withWish.length ? Math.round(satisfied / withWish.length * 100) : 0,
+    totalStudents: students.length,
+    submittedCount: withWish.length,
+  };
+}
+
+/* 模式 B：多梯次活動 Gale-Shapley 穩定配對（延遲接受演算法） */
+function runAllocationB(students, groups) {
+  const grps = groups.map(g => ({ ...g, remaining: g.cap }));
+  const grpMap = {}; grps.forEach(g => grpMap[g.id] = g);
+  const withWish = students.filter(s => s.wishes && s.wishes.length);
+  const noWish   = students.filter(s => !s.wishes || !s.wishes.length);
+
+  const holds = {}; grps.forEach(g => holds[g.id] = []);
+  const nextIdx = {}; withWish.forEach(s => nextIdx[s.id] = 0);
+  let free = withWish.slice();
+
+  while (free.length) {
+    const s = free.shift();
+    const idx = nextIdx[s.id];
+    if (idx >= s.wishes.length) continue; // 已用盡所有志願，無法再提案
+    const gid = s.wishes[idx];
+    nextIdx[s.id] = idx + 1;
+    holds[gid].push(s);
+    holds[gid].sort((a, b) => b.meritScore - a.meritScore); // 群組以評核分數暫定排序
+    const g = grpMap[gid];
+    if (holds[gid].length > g.cap) {
+      const rejected = holds[gid].splice(g.cap);
+      rejected.forEach(r => free.push(r)); // 被拒者改提案下一志願
+    }
+  }
+
+  const assigned = {};
+  grps.forEach(g => {
+    holds[g.id].forEach(s => {
+      assigned[s.id] = { groupId: g.id, rank: s.wishes.indexOf(g.id) + 1, autoFilled: false, manual: false };
+    });
+    g.remaining = g.cap - holds[g.id].length;
+  });
+
+  let leftover = shuffle(withWish.filter(s => !assigned[s.id]).concat(noWish));
+  leftover.forEach(s => {
+    const g = grps.filter(g => g.remaining > 0).sort((a, b) => b.remaining - a.remaining)[0];
+    if (g) { g.remaining--; assigned[s.id] = { groupId: g.id, rank: null, autoFilled: true, manual: false }; }
+    else    { assigned[s.id] = { groupId: null, rank: null, autoFilled: true, manual: false }; }
+  });
+
+  const satisfied = withWish.filter(s => assigned[s.id]?.rank === 1).length;
+  return {
+    assigned,
+    satisfactionRate: withWish.length ? Math.round(satisfied / withWish.length * 100) : 0,
+    totalStudents: students.length,
+    submittedCount: withWish.length,
+  };
+}
+
+function setAllocMode(mode) {
+  allocMode = mode;
+  renderAllocPane();
+}
+
+function executeAllocation() {
+  if (allocRunning) return;
+  const mode = allocMode;
+  if (allocState[mode].locked) { showToast('⚠️ 名單已鎖定，請先聯絡管理員解鎖'); return; }
+  allocRunning = true;
+  renderAllocPane();
+  setTimeout(() => {
+    const groups   = mode === 'A' ? UNIFORM_GROUPS : ADV_GROUPS;
+    const students = mode === 'A' ? S1_STUDENTS    : ADV_STUDENTS;
+    const result = mode === 'A' ? runAllocationA(students, groups) : runAllocationB(students, groups);
+
+    const assignments = {}; const meta = {};
+    Object.keys(result.assigned).forEach(sid => {
+      assignments[sid] = result.assigned[sid].groupId;
+      meta[sid] = { rank: result.assigned[sid].rank, autoFilled: result.assigned[sid].autoFilled, manual: false };
+    });
+
+    allocState[mode] = { ran: true, locked: false, result, assignments, meta };
+    allocRunning = false;
+    renderAllocPane();
+    showToast(`⚡ 演算完成！首選滿足率 ${result.satisfactionRate}%`);
+  }, 3000);
+}
+
+function moveStudent(mode, sid, newGid) {
+  const st = allocState[mode];
+  if (st.locked) return;
+  st.assignments[sid] = newGid;
+  st.meta[sid] = { ...(st.meta[sid] || {}), manual: true, autoFilled: false };
+  renderAllocPane();
+  showToast('👤 已人手調動組別');
+}
+
+function lockAllocation(mode) {
+  const st = allocState[mode];
+  if (!st.ran) return;
+  st.locked = true;
+  renderAllocPane();
+  showToast('✅ 名單已鎖定！已同步發佈至 S-04 學生查詢端、P-01 家長通知、電子點名冊及 D_01 個人 OLE 紀錄');
+}
+
+function renderAllocPane() {
+  const area = document.getElementById('allocBody');
+  const mode = allocMode;
+  const st   = allocState[mode];
+
+  area.innerHTML = `
+    <div class="card-title" style="margin-bottom:12px;">🎯 智能分派與配對引擎</div>
+    <div class="mode-switch">
+      <div class="mode-btn ${mode==='A'?'active':''}" onclick="setAllocMode('A')">
+        <h4>模式 A · 中一制服團體均衡分派</h4>
+        <p>志願順序 ＋ 隨機亂數，強制各組人數均衡</p>
+      </div>
+      <div class="mode-btn ${mode==='B'?'active':''}" onclick="setAllocMode('B')">
+        <h4>模式 B · 多梯次活動 Gale-Shapley 穩定配對</h4>
+        <p>延遲接受演算法，最大化全級首選志願滿意度</p>
+      </div>
+    </div>
+    ${st.locked ? `<div class="locked-banner">🔒 名單已鎖定公佈，如需更改請聯絡系統管理員解鎖</div>` : ''}
+    <button class="run-btn ${allocRunning?'loading':''}" id="runBtn" ${st.locked||allocRunning?'disabled':''} onclick="executeAllocation()">
+      ${allocRunning ? '⏳ 演算中，請稍候…（3 秒）' : '⚡ 執行智能分派（3秒演算）'}
+    </button>
+    ${st.ran ? renderAllocResults(mode) : `<div class="empty"><div class="empty-icon">🎯</div><p>尚未執行演算法，請點擊上方按鈕開始智能分派</p></div>`}
+  `;
+}
+
+function renderAllocResults(mode) {
+  const groups   = mode === 'A' ? UNIFORM_GROUPS : ADV_GROUPS;
+  const students = mode === 'A' ? S1_STUDENTS    : ADV_STUDENTS;
+  const st = allocState[mode];
+
+  const counts = {}; groups.forEach(g => counts[g.id] = 0);
+  Object.values(st.assignments).forEach(gid => { if (gid && counts[gid] !== undefined) counts[gid]++; });
+
+  const groupBars = groups.map(g => {
+    const c = counts[g.id] || 0;
+    const pct = Math.round(c / g.cap * 100);
+    const over = c > g.cap;
+    const barCls = over ? 'over' : (pct >= 100 ? 'warn' : '');
+    return `
+    <div class="grp-prog-card">
+      <div class="grp-prog-top"><span>${g.name}</span><span>${c}/${g.cap} 人</span></div>
+      <div class="grp-prog-bar-bg"><div class="grp-prog-bar-fill ${barCls}" style="width:${Math.min(pct,100)}%"></div></div>
+      ${over ? `<div class="grp-cap-txt warn-txt">⚠️ 超出名額上限 ${c-g.cap} 人（管理員可覆寫）</div>` : ''}
+    </div>`;
+  }).join('');
+
+  const rows = students.map(s => {
+    const gid  = st.assignments[s.id];
+    const meta = st.meta[s.id] || {};
+    const tag  = meta.manual
+      ? `<span class="auto-fill-tag" style="color:var(--c-school,#0a84ff);background:rgba(10,132,255,.12);">👤 人手調動</span>`
+      : meta.autoFilled
+        ? `<span class="auto-fill-tag">系統自動補位</span>`
+        : '';
+    const rankTxt = meta.rank ? `第 ${meta.rank} 志願` : '—';
+    return `
+    <tr>
+      <td class="stu-nm">${s.name}</td>
+      <td class="stu-cls">${s.cls}</td>
+      <td>${rankTxt}</td>
+      <td>
+        <select class="form-ctrl ole-select" ${st.locked?'disabled':''} onchange="moveStudent('${mode}','${s.id}',this.value)">
+          ${groups.map(g => `<option value="${g.id}" ${g.id===gid?'selected':''}>${g.name}</option>`).join('')}
+        </select>
+        ${tag}
+      </td>
+    </tr>`;
+  }).join('');
+
+  return `
+    <div class="satisfy-banner">
+      <div>
+        <div class="satisfy-val">${st.result.satisfactionRate}%</div>
+        <div class="satisfy-lbl">全級首選志願滿足率</div>
+      </div>
+      <div style="font-size:11px;color:var(--muted,#8e8e93);text-align:right;">
+        已提交志願 ${st.result.submittedCount} / 全級 ${st.result.totalStudents} 人<br>
+        ${st.result.totalStudents - st.result.submittedCount} 人未交表（已自動補位）
+      </div>
+    </div>
+    <div class="grp-progress-wrap">${groupBars}</div>
+    <div class="card">
+      <div class="card-title">📋 分派名單（可人手微調組別）</div>
+      <div class="ox">
+        <table class="stu-table">
+          <thead><tr><th>姓名</th><th>班別</th><th>獲派志願</th><th>分派組別</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
+    <div class="lock-bar">
+      <span style="font-size:11px;color:var(--muted,#8e8e93);flex:1;">${st.locked ? '✅ 已鎖定公佈至各端系統' : '確認無誤後鎖定並發佈至各端系統'}</span>
+      <button class="lock-btn" ${st.locked?'disabled':''} onclick="lockAllocation('${mode}')">🔒 確認鎖定並公佈名單</button>
+    </div>
+  `;
 }
 
 /* ══ BOOTSTRAP ══
