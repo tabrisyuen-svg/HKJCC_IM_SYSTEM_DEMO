@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M07 · IT支援與設備報修系統</title>
+
+<!-- ⚠️ 依賴 Theme：理論上與其他頁面共用 ../Theme/theme.css，缺少時用本地 fallback 值 -->
+<link rel="stylesheet" href="../Theme/theme.css" onerror="console.warn('[M07] theme.css 未找到，使用內建 fallback 樣式')">
+<script src="../Theme/theme.js" onerror="console.warn('[M07] theme.js 未找到，略過')"></script>
+<!-- ⚠️ DB依賴：../db.js 載入後自動切換真實數據，缺少時降級 DEMO 模式 -->
+<script src="../db.js" onerror="console.warn('[M07] db.js 未找到，使用 DEMO 數據')"></script>
+
+<!-- React 執行環境（CDN） -->
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js" crossorigin></script>
+
+<style>
+:root{
+  /* 本地補充色（theme.css 沒有定義的） */
+  --yellow:#F5C518;--d-red:#EF4444;--d-purple:#8B5CF6;
+  --d-blue:#3B82F6;--d-teal:#06B6D4;--d-lime:#22C55E;--d-orange:#F59E0B;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background:var(--dark,#0b0b0f);
+  color:var(--text,#f4f4f5);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC","Microsoft JhengHei",sans-serif;
+}
+a{color:inherit;}
+
+/* ── 頂部連線狀態列 ── */
+#dbStatusBar{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 16px;
+  background:var(--card2,#15151a);
+  border-bottom:1px solid var(--border,#27272a);
+  font-size:12px;color:var(--muted,#a1a1aa);
+}
+#dbDot{width:8px;height:8px;border-radius:50%;background:var(--co,#FF9500);flex-shrink:0;}
+#modeChip{
+  font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;
+  background:var(--co,#FF9500);color:#fff;
+}
+
+/* ── 共用元件樣式（Tailwind 風 utility class 手刻精簡版） ── */
+.wrap{max-width:1200px;margin:0 auto;padding:16px;}
+.card{
+  background:var(--card,#18181b);
+  border:1px solid var(--border,#27272a);
+  border-radius:16px;padding:16px;
+}
+.grid3{display:grid;grid-template-columns:2fr 1fr;gap:20px;}
+@media (max-width:900px){.grid3{grid-template-columns:1fr;}}
+.btn{
+  padding:8px 16px;border-radius:10px;font-size:13px;font-weight:700;
+  border:none;cursor:pointer;transition:.15s;
+}
+.btn-primary{background:var(--cg,#34C759);color:#fff;}
+.btn-primary:hover{opacity:.85;}
+.btn-secondary{background:var(--card2,#1f1f23);color:var(--text,#f4f4f5);border:1px solid var(--border,#3f3f46);}
+.btn-secondary:hover{background:#27272a;}
+.btn-danger{background:var(--d-red,#EF4444);color:#fff;}
+.btn-ghost{background:transparent;color:var(--muted,#a1a1aa);}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.pill{
+  padding:8px 16px;border-radius:999px;font-size:13px;font-weight:700;
+  border:1px solid var(--border,#3f3f46);background:var(--card,#18181b);
+  color:var(--muted,#a1a1aa);cursor:pointer;white-space:nowrap;
+}
+.pill.active{background:var(--cg,#34C759);color:#fff;border-color:var(--cg,#34C759);}
+.badge{
+  display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;
+  padding:3px 9px;border-radius:999px;border:1px solid;white-space:nowrap;
+}
+.badge-green{background:rgba(52,199,89,.15);color:var(--cg,#34C759);border-color:rgba(52,199,89,.3);}
+.badge-amber{background:rgba(255,149,0,.15);color:var(--co,#FF9500);border-color:rgba(255,149,0,.3);}
+.badge-red{background:rgba(239,68,68,.15);color:var(--d-red,#EF4444);border-color:rgba(239,68,68,.3);}
+.badge-blue{background:rgba(59,130,246,.15);color:var(--cb,#3B82F6);border-color:rgba(59,130,246,.3);}
+.badge-purple{background:rgba(139,92,246,.15);color:var(--d-purple,#8B5CF6);border-color:rgba(139,92,246,.3);}
+.badge-zinc{background:rgba(161,161,170,.15);color:var(--muted,#a1a1aa);border-color:rgba(161,161,170,.3);}
+label.field-label{display:block;font-size:11px;font-weight:700;color:var(--muted,#a1a1aa);
+  margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em;}
+.field{margin-bottom:16px;}
+.input,select,textarea{
+  width:100%;background:var(--card2,#1f1f23);border:1px solid var(--border,#3f3f46);
+  border-radius:10px;padding:8px 12px;font-size:13px;color:var(--text,#f4f4f5);outline:none;
+}
+.input:focus,select:focus,textarea:focus{border-color:var(--cg,#34C759);}
+.hint{font-size:11px;color:var(--muted,#71717a);margin-top:4px;}
+.row{display:flex;gap:12px;}
+.chk-item{
+  display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;
+  border:1px solid var(--border,#3f3f46);font-size:13px;cursor:pointer;color:var(--muted,#a1a1aa);
+}
+.chk-item.checked{border-color:var(--cg,#34C759);background:rgba(52,199,89,.1);color:var(--cg,#34C759);}
+.log-item{font-size:12px;border-left:2px solid var(--border,#3f3f46);padding-left:10px;margin-bottom:8px;}
+.scroll-y{max-height:380px;overflow-y:auto;padding-right:4px;}
+.booking-row,.ticket-row{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:8px;
+  border:1px solid var(--border,#27272a);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:8px;
+}
+h1,h2,h3{margin:0;}
+</style>
+</head>
+<body>
+
+<div id="dbStatusBar">
+  <span id="dbDot"></span>
+  <span id="dbTxt">Demo 模式</span>
+  <span id="modeChip">DEMO</span>
+  <span style="margin-left:auto;color:var(--muted,#71717a);">M07 · IT支援與設備報修系統</span>
+</div>
+
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect } = React;
+
+/* ══════════════════════════════════════════════════
+   工具函式
+══════════════════════════════════════════════════ */
+function pad(n){ return n.toString().padStart(2,"0"); }
+function todayStr(){ const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function nowLabel(){ const d=new Date(); return `${todayStr()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function timeOverlap(s1,e1,s2,e2){ return s1<e2 && s2<e1; }
+function addMinutesToTime(hhmm,mins){
+  const [h,m]=hhmm.split(":").map(Number);
+  const total=h*60+m+mins; const norm=((total%1440)+1440)%1440;
+  return `${pad(Math.floor(norm/60))}:${pad(norm%60)}`;
+}
+let _idCounter=1;
+function uid(prefix){ return `${prefix}-${(_idCounter++).toString().padStart(4,"0")}`; }
+
+/* ══════════════════════════════════════════════════
+   DB INTERFACE · M07
+   ⚠️ 此頁面設計為配合 ../db.js 使用
+   · db.js 存在且設定 window.DB → 自動切換真實數據
+   · 未偵測到 window.DB       → 使用下方 DEMO 數據
+   ──────────────────────────────────────────────────
+   db.js 實裝規範（供日後對接）：
+     window.DB = supabase.createClient(URL, KEY)
+   資料表參考：
+     m07_technicians_m1 → 場地支援技術員值勤表
+     m07_bookings       → 活動場地技術支援工單
+     m07_logs_m1        → 模組一通知日誌
+     m07_technicians_m2 → 設備報修技術員專長表
+     m07_tickets        → 設備報修工單
+     m07_logs_m2        → 模組二通知日誌
+══════════════════════════════════════════════════ */
+const M07_DB = {
+  hasDB: () => typeof window.DB !== 'undefined',
+
+  updateStatus(){
+    const dot = document.getElementById('dbDot');
+    const txt = document.getElementById('dbTxt');
+    const chip = document.getElementById('modeChip');
+    if (this.hasDB()){
+      dot.style.background = 'var(--cg, #34C759)';
+      txt.textContent = 'Supabase 已連線';
+      chip.textContent = 'LIVE';
+      chip.style.background = 'var(--cg, #34C759)';
+    } else {
+      dot.style.background = 'var(--co, #FF9500)';
+      txt.textContent = 'Demo 模式';
+      chip.textContent = 'DEMO';
+      chip.style.background = 'var(--co, #FF9500)';
+    }
+  },
+
+  async getTechniciansM1(){
+    if (this.hasDB()){
+      const { data, error } = await window.DB.from('m07_technicians_m1').select('*');
+      if (!error && data?.length) return data;
+    }
+    return DEMO_TECHS_M1;
+  },
+  async getBookingsM1(){
+    if (this.hasDB()){
+      const { data, error } = await window.DB.from('m07_bookings').select('*');
+      if (!error && data?.length) return data;
+    }
+    return DEMO_BOOKINGS_M1;
+  },
+  async getLogsM1(){
+    if (this.hasDB()){
+      const { data, error } = await window.DB.from('m07_logs_m1').select('*');
+      if (!error && data?.length) return data;
+    }
+    return DEMO_LOGS_M1;
+  },
+  async getTechniciansM2(){
+    if (this.hasDB()){
+      const { data, error } = await window.DB.from('m07_technicians_m2').select('*');
+      if (!error && data?.length) return data;
+    }
+    return DEMO_TECHS_M2;
+  },
+  async getTicketsM2(){
+    if (this.hasDB()){
+      const { data, error } = await window.DB.from('m07_tickets').select('*');
+      if (!error && data?.length) return data;
+    }
+    return DEMO_TICKETS_M2;
+  },
+  async getLogsM2(){
+    if (this.hasDB()){
+      const { data, error } = await window.DB.from('m07_logs_m2').select('*');
+      if (!error && data?.length) return data;
+    }
+    return DEMO_LOGS_M2;
+  },
+};
+
+/* ══ DEMO DATA ══════════════════════════════════
+   db.js 未接駁時的備用數據
+   實裝後此區塊仍保留作 fallback / 離線備份
+═══════════════════════════════════════════════ */
+const VENUES = ["學校禮堂","多用途室","操場","3A 課室","電腦室"];
+const SUPPORT_ITEMS = [
+  { id:"audio", label:"🔊 音響系統",     skill:"音響" },
+  { id:"proj",  label:"🖥️ 投影及大屏幕", skill:"影音" },
+  { id:"live",  label:"🎥 直播／錄影",   skill:"影音" },
+  { id:"mic",   label:"🎤 無線咪高峰",   skill:"音響" },
+  { id:"net",   label:"📡 臨時網絡支援", skill:"網絡" },
+];
+
+// ⚠️ 示範設計：張助理故意設為「休假」→ 提交網絡類需求必觸發人力緊張警示
+const DEMO_TECHS_M1 = [
+  { id:"t1", name:"陳師傅",   skills:["音響"],         status:"值勤中" },
+  { id:"t2", name:"李技術員", skills:["影音"],         status:"值勤中" },
+  { id:"t3", name:"張助理",   skills:["網絡","音響"],  status:"休假" },
+];
+
+// ⚠️ 既有工單已佔用李技術員 10:00-12:00，示範時間衝突自動跳過邏輯
+const DEMO_BOOKINGS_M1 = [{
+  id:"BK-0001", activityName:"九龍城區聯校辯論賽", date:todayStr(),
+  start:"10:00", end:"12:00", venue:"多用途室",
+  supportItems:["proj","live"], notes:"需提前30分鐘入場測試器材",
+  attachment:"辯論賽流程表.pdf", status:"已指派", assignedTech:"t2",
+  createdAtLabel:`${todayStr()} 08:21`,
+}];
+
+const DEMO_LOGS_M1 = [
+  { id:uid("LOG"), time:`${todayStr()} 08:21`, channel:"系統", text:"工單 BK-0001 已建立", tone:"zinc" },
+  { id:uid("LOG"), time:`${todayStr()} 08:21`, channel:"電郵", text:"已通知李技術員：10:00-12:00 多用途室支援", tone:"green" },
+];
+
+const FAULT_CATEGORIES = [
+  { id:"c1", label:"電腦系統／藍屏軟件問題",   skill:"電腦軟硬件與系統" },
+  { id:"c2", label:"投影機／互動白板無訊號",   skill:"影音與投影設備" },
+  { id:"c3", label:"課室 WiFi／網絡斷線",     skill:"網絡與伺服器" },
+  { id:"c4", label:"音響／打印機硬件故障",     skill:"硬件維修" },
+];
+
+// ⚠️ 示範設計：技術員B/C 同時掛「硬件維修」，示範「專長相符+負載最少」平分邏輯
+const DEMO_TECHS_M2 = [
+  { id:"a", name:"技術員 A", skills:["網絡與伺服器"] },
+  { id:"b", name:"技術員 B", skills:["電腦軟硬件與系統","硬件維修"] },
+  { id:"c", name:"技術員 C", skills:["影音與投影設備","硬件維修"] },
+];
+
+const DEMO_ASSETS = [
+  { assetId:"PROJ-302",   location:"3樓 302 課室",       suggestCategory:"c2" },
+  { assetId:"PC-105",     location:"1樓 105 電腦室",     suggestCategory:"c1" },
+  { assetId:"WIFI-AP-2F", location:"2樓 走廊 AP 機櫃",   suggestCategory:"c3" },
+  { assetId:"SPK-HALL",   location:"學校禮堂 音響主機房", suggestCategory:"c4" },
+  { assetId:"PRT-STAFF",  location:"教員室 打印機",       suggestCategory:"c4" },
+];
+
+const STATUS_LABEL = { Pending:"待處理", "In Progress":"維修中", "Waiting Parts":"待零件", Resolved:"已完成" };
+const STATUS_COLOR = { Pending:"amber", "In Progress":"blue", "Waiting Parts":"purple", Resolved:"green" };
+
+const DEMO_TICKETS_M2 = [
+  { id:"WO-9001", assetId:"PRT-201", location:"2樓 201 教員室", categoryId:"c4", urgency:"一般",
+    description:"打印機卡紙，印不出來", status:"Resolved", assignedTech:"b",
+    dispatchReason:"技術員B 專長符合「硬件維修」，當時未結工單最少",
+    createdAtLabel:"2026-12-05 09:10", resolvedAtLabel:"2026-12-05 09:45",
+    resolutionNote:"已清除卡紙並更換滾輪，測試列印正常。", durationMin:35 },
+  { id:"WO-9002", assetId:"PC-118", location:"1樓 118 電腦室", categoryId:"c1", urgency:"影響上課需緊急處理",
+    description:"電腦開機後藍屏，無法進入系統", status:"Resolved", assignedTech:"b",
+    dispatchReason:"技術員B 專長符合「電腦軟硬件與系統」，當時未結工單最少",
+    createdAtLabel:"2026-12-07 08:40", resolvedAtLabel:"2026-12-07 09:18",
+    resolutionNote:"重新安裝系統並還原備份，已測試正常開機。", durationMin:38 },
+  { id:"WO-9003", assetId:"AP-3F", location:"3樓 走廊", categoryId:"c3", urgency:"一般",
+    status:"Resolved", assignedTech:"a", description:"WiFi 訊號極弱",
+    dispatchReason:"技術員A 專長符合「網絡與伺服器」，當時未結工單最少",
+    createdAtLabel:"2026-12-08 13:02", resolvedAtLabel:"2026-12-08 13:20",
+    resolutionNote:"重啟 AP 並更新韌體，訊號已回復正常。", durationMin:18 },
+];
+
+const DEMO_LOGS_M2 = [
+  { id:uid("L2"), time:"2026-12-08 13:20", text:"✅ WO-9003 已修復完成，通知已發送至申報老師", tone:"green" },
+];
+
+/* 運行時活躍數據（DB 接駁後可被覆寫，於 render 前的 IIFE 內替換） */
+let techniciansM1 = DEMO_TECHS_M1;
+let bookingsM1    = DEMO_BOOKINGS_M1;
+let logsM1Init    = DEMO_LOGS_M1;
+let techniciansM2 = DEMO_TECHS_M2;
+let ticketsM2Init = DEMO_TICKETS_M2;
+let logsM2Init    = DEMO_LOGS_M2;
+
+const STATUS_CYCLE = ["值勤中","外出支援","休假"];
+
+/* ══════════════════════════════════════════════════
+   共用 UI 元件
+══════════════════════════════════════════════════ */
+function Card({children,className=""}){ return <div className={`card ${className}`}>{children}</div>; }
+function Badge({children,color="zinc"}){ return <span className={`badge badge-${color}`}>{children}</span>; }
+function Btn({children,onClick,variant="primary",className="",disabled,type="button"}){
+  return <button type={type} disabled={disabled} onClick={onClick}
+    className={`btn btn-${variant} ${className}`}>{children}</button>;
+}
+function Pill({active,onClick,children}){
+  return <button className={`pill ${active?"active":""}`} onClick={onClick}>{children}</button>;
+}
+function Field({label,children,hint}){
+  return <div className="field">
+    <label className="field-label">{label}</label>
+    {children}
+    {hint && <p className="hint">{hint}</p>}
+  </div>;
+}
+function LogPanel({logs,title="🔔 系統通知日誌"}){
+  return <Card>
+    <h3 style={{fontWeight:700,marginBottom:12,fontSize:14,color:"var(--muted,#a1a1aa)"}}>{title}</h3>
+    <div className="scroll-y">
+      {logs.map(l=>(
+        <div key={l.id} className="log-item" style={{borderColor:
+          l.tone==="green"?"#34d399": l.tone==="red"?"#f87171":
+          l.tone==="amber"?"#fbbf24": l.tone==="purple"?"#c084fc":
+          l.tone==="blue"?"#60a5fa":"#52525b"}}>
+          <div style={{display:"flex",justifyContent:"space-between",color:"var(--muted,#71717a)",marginBottom:2}}>
+            <span>{l.channel==="電郵"?"📧":l.channel==="WhatsApp"?"💬":"🔔"} {l.channel||"系統"}</span>
+            <span>{l.time}</span>
+          </div>
+          <p style={{margin:0,color:"var(--text,#e4e4e7)"}}>{l.text}</p>
+        </div>
+      ))}
+    </div>
+  </Card>;
+}
+
+/* ══════════════════════════════════════════════════
+   核心邏輯：模組一自動派單引擎
+══════════════════════════════════════════════════ */
+function autoAssignTech(request, technicians, bookings){
+  const neededSkills=[...new Set(request.supportItems.map(id=>SUPPORT_ITEMS.find(s=>s.id===id)?.skill).filter(Boolean))];
+  if(neededSkills.length===0) return {kind:"no-support-needed"};
+  const candidates = technicians
+    .filter(t=>t.status==="值勤中")
+    .map(t=>({...t, matched: neededSkills.filter(sk=>t.skills.includes(sk))}))
+    .filter(t=>t.matched.length>0)
+    .filter(t=>!bookings.some(b=>b.assignedTech===t.id && b.date===request.date &&
+      timeOverlap(request.start,request.end,b.start,b.end)));
+  if(candidates.length===0) return {kind:"no-candidate", neededSkills};
+  candidates.sort((a,b)=>{
+    if(b.matched.length!==a.matched.length) return b.matched.length-a.matched.length;
+    const loadA=bookings.filter(bk=>bk.assignedTech===a.id && bk.date===request.date).length;
+    const loadB=bookings.filter(bk=>bk.assignedTech===b.id && bk.date===request.date).length;
+    return loadA-loadB;
+  });
+  return {kind:"assigned", tech:candidates[0], matched:candidates[0].matched};
+}
+
+/* ══════════════════════════════════════════════════
+   模組一：IT 支援與場地技術人員調配系統
+══════════════════════════════════════════════════ */
+function ModuleOne(){
+  const [role,setRole]=useState("teacher");
+  const [technicians,setTechnicians]=useState(techniciansM1);
+  const [bookings,setBookings]=useState(bookingsM1);
+  const [logs,setLogs]=useState(logsM1Init);
+  const [reminders,setReminders]=useState([]);
+  const [result,setResult]=useState(null);
+  const [form,setForm]=useState({
+    activityName:"",date:todayStr(),start:"09:00",end:"10:00",
+    venue:VENUES[0],supportItems:[],notes:"",attachment:null,
+  });
+
+  function pushLog(channel,text,tone="zinc"){
+    setLogs(prev=>[{id:uid("LOG"),time:nowLabel(),channel,text,tone},...prev]);
+  }
+  function toggleSupportItem(id){
+    setForm(f=>({...f, supportItems: f.supportItems.includes(id)
+      ? f.supportItems.filter(x=>x!==id) : [...f.supportItems,id]}));
+  }
+  function toggleAttachment(){
+    setForm(f=>({...f, attachment: f.attachment ? null : "活動流程表.pdf"}));
+  }
+  function handleSubmit(e){
+    e.preventDefault();
+    if(!form.activityName.trim()) return alert("請輸入活動名稱");
+    if(form.start>=form.end) return alert("結束時間必須晚於開始時間");
+    const id=uid("BK");
+    const engineResult=autoAssignTech(form,technicians,bookings);
+    const newBooking={id,...form,createdAtLabel:nowLabel()};
+    if(engineResult.kind==="no-support-needed"){
+      newBooking.status="已確認（無需支援）"; newBooking.assignedTech=null;
+      pushLog("系統",`工單 ${id} 已建立，無需技術支援，場地已直接確認`,"blue");
+    } else if(engineResult.kind==="assigned"){
+      newBooking.status="已指派"; newBooking.assignedTech=engineResult.tech.id;
+      pushLog("系統",`工單 ${id} 已建立`,"zinc");
+      pushLog("電郵",`已自動指派 ${engineResult.tech.name}（符合技能：${engineResult.matched.join("、")}）支援「${form.activityName}」`,"green");
+    } else {
+      newBooking.status="待IT主任協調"; newBooking.assignedTech=null;
+      pushLog("系統",`工單 ${id} 已建立`,"zinc");
+      pushLog("WhatsApp",`⚠️ 人力緊張警示：所需技能（${engineResult.neededSkills.join("、")}）暫無空檔技術員，已轉交IT主任手動協調`,"red");
+    }
+    setBookings(prev=>[newBooking,...prev]);
+    setResult({booking:newBooking,engineResult});
+    setReminders(prev=>[...prev,
+      {id:uid("RM"),bookingId:id,label:`活動開始前30分鐘提醒（預定 ${addMinutesToTime(form.start,-30)}）`,fired:false,activityName:form.activityName},
+      {id:uid("RM"),bookingId:id,label:`活動結束後總結通知（預定 ${form.end}）`,fired:false,activityName:form.activityName},
+    ]);
+    setForm(f=>({...f,activityName:"",notes:"",attachment:null,supportItems:[]}));
+  }
+  function fireReminder(rid){
+    const r=reminders.find(x=>x.id===rid);
+    setReminders(prev=>prev.map(x=>x.id===rid?{...x,fired:true}:x));
+    const channels=["電郵","WhatsApp","系統"];
+    const ch=channels[Math.floor(Math.random()*channels.length)];
+    pushLog(ch,`🔔 [模擬觸發] ${r.label.split("（")[0]} － ${r.activityName}`,"amber");
+  }
+  function handleManualAssign(bookingId,techId){
+    setBookings(prev=>prev.map(b=>b.id===bookingId?{...b,status:"已指派（主任手動）",assignedTech:techId}:b));
+    const tech=technicians.find(t=>t.id===techId);
+    pushLog("系統",`IT主任已手動指派 ${tech.name} 處理工單 ${bookingId}`,"purple");
+  }
+  function cycleTechStatus(techId){
+    setTechnicians(prev=>prev.map(t=>{
+      if(t.id!==techId) return t;
+      const idx=STATUS_CYCLE.indexOf(t.status);
+      return {...t,status:STATUS_CYCLE[(idx+1)%STATUS_CYCLE.length]};
+    }));
+  }
+
+  const pendingManual=bookings.filter(b=>b.status==="待IT主任協調");
+
+  return <div className="grid3">
+    <div style={{display:"flex",flexDirection:"column",gap:20}}>
+      <div style={{display:"flex",gap:8}}>
+        <Pill active={role==="teacher"} onClick={()=>setRole("teacher")}>👩‍🏫 教師視角</Pill>
+        <Pill active={role==="director"} onClick={()=>setRole("director")}>🛠️ IT主任／技術員視角</Pill>
+      </div>
+
+      {role==="teacher" ? <>
+        <Card>
+          <h2 style={{fontWeight:700,marginBottom:16}}>📝 活動技術支援申請</h2>
+          <form onSubmit={handleSubmit}>
+            <Field label="活動名稱">
+              <input className="input" value={form.activityName}
+                onChange={e=>setForm(f=>({...f,activityName:e.target.value}))}
+                placeholder="例：中二級科學週開幕禮" />
+            </Field>
+            <div className="row">
+              <Field label="活動日期"><input type="date" className="input" value={form.date}
+                onChange={e=>setForm(f=>({...f,date:e.target.value}))} /></Field>
+              <Field label="開始時間"><input type="time" className="input" value={form.start}
+                onChange={e=>setForm(f=>({...f,start:e.target.value}))} /></Field>
+              <Field label="結束時間"><input type="time" className="input" value={form.end}
+                onChange={e=>setForm(f=>({...f,end:e.target.value}))} /></Field>
+            </div>
+            <Field label="活動場地">
+              <select className="input" value={form.venue}
+                onChange={e=>setForm(f=>({...f,venue:e.target.value}))}>
+                {VENUES.map(v=><option key={v}>{v}</option>)}
+              </select>
+            </Field>
+            <Field label="所需技術支援項目" hint="可多選，系統將依技能自動比對並派單">
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+                {SUPPORT_ITEMS.map(item=>(
+                  <label key={item.id} className={`chk-item ${form.supportItems.includes(item.id)?"checked":""}`}>
+                    <input type="checkbox" checked={form.supportItems.includes(item.id)}
+                      onChange={()=>toggleSupportItem(item.id)} />
+                    {item.label}
+                  </label>
+                ))}
+              </div>
+            </Field>
+            <Field label="備註">
+              <textarea className="input" rows={2} value={form.notes}
+                onChange={e=>setForm(f=>({...f,notes:e.target.value}))}
+                placeholder="其他特別需求……" />
+            </Field>
+            <Field label="活動流程表附件">
+              {form.attachment ? (
+                <div style={{display:"flex",gap:8,alignItems:"center",fontSize:13,
+                  background:"var(--card2,#1f1f23)",border:"1px solid var(--border,#3f3f46)",
+                  borderRadius:10,padding:"8px 12px"}}>
+                  <span>📎 {form.attachment}</span>
+                  <button type="button" onClick={toggleAttachment}
+                    style={{marginLeft:"auto",color:"var(--d-red,#EF4444)",fontSize:12,background:"none",border:"none",cursor:"pointer"}}>移除 ✕</button>
+                </div>
+              ) : (
+                <Btn variant="secondary" type="button" onClick={toggleAttachment}>📎 模擬上傳活動流程表</Btn>
+              )}
+            </Field>
+            <Btn type="submit" className="btn-primary" style={{width:"100%",marginTop:8}}>🚀 提交申請（自動派單）</Btn>
+          </form>
+        </Card>
+
+        {result && (
+          <Card className={result.engineResult.kind==="assigned"?"":"" }>
+            <h3 style={{fontWeight:700,marginBottom:8}}>
+              {result.engineResult.kind==="assigned" && "✅ 自動指派成功"}
+              {result.engineResult.kind==="no-candidate" && "⚠️ 人力緊張警示"}
+              {result.engineResult.kind==="no-support-needed" && "ℹ️ 場地已確認"}
+            </h3>
+            {result.engineResult.kind==="assigned" && (
+              <p style={{fontSize:13,color:"var(--muted,#d4d4d8)"}}>
+                已自動指派 <b style={{color:"var(--cg,#34C759)"}}>
+                  {technicians.find(t=>t.id===result.engineResult.tech.id)?.name}
+                </b> 負責「{result.booking.activityName}」，符合技能：{result.engineResult.matched.join("、")}
+              </p>
+            )}
+            {result.engineResult.kind==="no-candidate" && (
+              <p style={{fontSize:13,color:"var(--muted,#d4d4d8)"}}>
+                所需技能（{result.engineResult.neededSkills.join("、")}）的技術員目前均已滿檔或不在值勤，
+                已自動轉交 <b style={{color:"var(--d-red,#EF4444)"}}>IT主任</b> 手動協調，請留意後續通知。
+              </p>
+            )}
+            {result.engineResult.kind==="no-support-needed" && (
+              <p style={{fontSize:13,color:"var(--muted,#d4d4d8)"}}>本次申請無需技術支援，場地已直接確認。</p>
+            )}
+          </Card>
+        )}
+
+        <Card>
+          <h3 style={{fontWeight:700,marginBottom:12,fontSize:14,color:"var(--muted,#a1a1aa)"}}>📋 活動申請記錄</h3>
+          {bookings.map(b=><BookingRow key={b.id} b={b} technicians={technicians} />)}
+        </Card>
+      </> : <>
+        <Card>
+          <h2 style={{fontWeight:700,marginBottom:16}}>🧑‍🔧 技術員值勤與排班看板</h2>
+          {technicians.map(t=>(
+            <div key={t.id} style={{border:"1px solid var(--border,#27272a)",borderRadius:12,padding:12,marginBottom:12}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8,flexWrap:"wrap",gap:8}}>
+                <div style={{display:"flex",alignItems:"center",gap:8}}>
+                  <span style={{fontWeight:600}}>{t.name}</span>
+                  <Badge color={t.status==="值勤中"?"green":t.status==="外出支援"?"amber":"red"}>{t.status}</Badge>
+                  <span style={{fontSize:12,color:"var(--muted,#71717a)"}}>專長：{t.skills.join("、")}</span>
+                </div>
+                <Btn variant="ghost" onClick={()=>cycleTechStatus(t.id)}>🔄 切換狀態</Btn>
+              </div>
+              <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+                {bookings.filter(b=>b.assignedTech===t.id).map(b=>(
+                  <span key={b.id} style={{fontSize:12,background:"var(--card2,#1f1f23)",padding:"4px 8px",borderRadius:8}}>
+                    ⏰ {b.start}-{b.end} · {b.activityName}
+                  </span>
+                ))}
+                {bookings.filter(b=>b.assignedTech===t.id).length===0 && (
+                  <span style={{fontSize:12,color:"var(--muted,#52525b)"}}>今日暫無已分配活動</span>
+                )}
+              </div>
+            </div>
+          ))}
+        </Card>
+
+        {pendingManual.length>0 && (
+          <Card>
+            <h3 style={{fontWeight:700,marginBottom:12,color:"var(--d-red,#EF4444)"}}>⚠️ 待手動協調工單</h3>
+            {pendingManual.map(b=>(
+              <ManualAssignRow key={b.id} b={b} technicians={technicians} onAssign={handleManualAssign} />
+            ))}
+          </Card>
+        )}
+
+        <Card>
+          <h3 style={{fontWeight:700,marginBottom:12,fontSize:14,color:"var(--muted,#a1a1aa)"}}>📑 全部工單一覽</h3>
+          {bookings.map(b=><BookingRow key={b.id} b={b} technicians={technicians} />)}
+        </Card>
+      </>}
+    </div>
+
+    <div style={{display:"flex",flexDirection:"column",gap:16}}>
+      <Card>
+        <h3 style={{fontWeight:700,marginBottom:12,fontSize:14,color:"var(--muted,#a1a1aa)"}}>⏳ 已排程提醒（示範觸發）</h3>
+        {reminders.filter(r=>!r.fired).length===0 && <p style={{fontSize:12,color:"var(--muted,#52525b)"}}>暫無待觸發提醒</p>}
+        {reminders.filter(r=>!r.fired).map(r=>(
+          <div key={r.id} style={{border:"1px dashed var(--border,#3f3f46)",borderRadius:10,padding:10,marginBottom:8}}>
+            <p style={{fontSize:12,color:"var(--muted,#a1a1aa)",marginBottom:6}}>{r.label}</p>
+            <Btn variant="secondary" style={{width:"100%",fontSize:12,padding:"6px 0"}} onClick={()=>fireReminder(r.id)}>▶ 模擬觸發（示範用）</Btn>
+          </div>
+        ))}
+      </Card>
+      <LogPanel logs={logs} title="🔔 系統通知中心日誌" />
+    </div>
+  </div>;
+}
+
+function BookingRow({b,technicians}){
+  const tech=technicians.find(t=>t.id===b.assignedTech);
+  const statusColor = (b.status==="已指派"||b.status==="已指派（主任手動）") ? "green"
+    : b.status==="待IT主任協調" ? "red" : "blue";
+  return <div className="booking-row">
+    <div>
+      <p style={{margin:0,fontWeight:600}}>{b.activityName}</p>
+      <p style={{margin:0,fontSize:12,color:"var(--muted,#71717a)"}}>
+        {b.date} {b.start}-{b.end} · {b.venue}{tech?` · 👤 ${tech.name}`:""}
+      </p>
+    </div>
+    <Badge color={statusColor}>{b.status}</Badge>
+  </div>;
+}
+
+function ManualAssignRow({b,technicians,onAssign}){
+  const [pick,setPick]=useState(technicians[0]?.id);
+  return <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:10}}>
+    <div style={{flex:1,minWidth:160}}>
+      <p style={{margin:0,fontSize:13,fontWeight:600}}>{b.activityName}</p>
+      <p style={{margin:0,fontSize:12,color:"var(--muted,#71717a)"}}>{b.date} {b.start}-{b.end} · {b.venue}</p>
+    </div>
+    <select className="input" style={{width:"auto"}} value={pick} onChange={e=>setPick(e.target.value)}>
+      {technicians.map(t=><option key={t.id} value={t.id}>{t.name}（{t.skills.join("/")}）</option>)}
+    </select>
+    <Btn onClick={()=>onAssign(b.id,pick)}>確認指派</Btn>
+  </div>;
+}
+
+/* ══════════════════════════════════════════════════
+   核心邏輯：模組二智能派單（專長標籤）
+══════════════════════════════════════════════════ */
+function dispatchTech(categoryId, technicians, tickets){
+  const skill=FAULT_CATEGORIES.find(c=>c.id===categoryId)?.skill;
+  const candidates=technicians.filter(t=>t.skills.includes(skill));
+  if(candidates.length===0) return {success:false, skill};
+  const withLoad=candidates.map(t=>({...t, load:tickets.filter(tk=>tk.assignedTech===t.id && tk.status!=="Resolved").length}))
+    .sort((x,y)=>x.load-y.load);
+  return {success:true, tech:withLoad[0], skill, load:withLoad[0].load};
+}
+
+/* ══════════════════════════════════════════════════
+   模組二：IT 設備報修與智能派單系統
+══════════════════════════════════════════════════ */
+function ModuleTwo(){
+  const [role,setRole]=useState("teacher");
+  const [techFilter,setTechFilter]=useState("a");
+  const [technicians]=useState(techniciansM2);
+  const [tickets,setTickets]=useState(ticketsM2Init);
+  const [logs,setLogs]=useState(logsM2Init);
+  const [scanToast,setScanToast]=useState(null);
+  const [form,setForm]=useState({location:"",assetId:"",categoryId:FAULT_CATEGORIES[0].id,urgency:"一般",description:""});
+  const [resolvingId,setResolvingId]=useState(null);
+  const [resolveNote,setResolveNote]=useState("");
+
+  function pushLog(text,tone="zinc"){ setLogs(prev=>[{id:uid("L2"),time:nowLabel(),text,tone},...prev]); }
+
+  function handleScan(){
+    const asset=DEMO_ASSETS[Math.floor(Math.random()*DEMO_ASSETS.length)];
+    setForm(f=>({...f,assetId:asset.assetId,location:asset.location,categoryId:asset.suggestCategory}));
+    setScanToast(`✅ 已掃描 ${asset.assetId} － ${asset.location}，資料已自動帶入`);
+    setTimeout(()=>setScanToast(null),3000);
+  }
+
+  function handleSubmit(e){
+    e.preventDefault();
+    if(!form.location.trim()||!form.assetId.trim()) return alert("請填寫地點及設備編號");
+    if(!form.description.trim()) return alert("請簡述問題");
+    const id=uid("WO");
+    const dispatch=dispatchTech(form.categoryId,technicians,tickets);
+    const newTicket={
+      id,...form,status:"Pending",
+      assignedTech:dispatch.success?dispatch.tech.id:null,
+      dispatchReason:dispatch.success
+        ? `${dispatch.tech.name} 專長符合「${dispatch.skill}」，目前未結工單最少（${dispatch.load} 張）`
+        : `暫無符合「${dispatch.skill}」專長之技術員，已轉交IT主任手動安排`,
+      createdAtLabel:nowLabel(), createdAtMs:Date.now(),
+      resolvedAtLabel:null, resolutionNote:null, durationMin:null,
+    };
+    setTickets(prev=>[newTicket,...prev]);
+    pushLog(`🔧 工單 ${id} 已建立並自動派單：${newTicket.dispatchReason}`, dispatch.success?"blue":"red");
+    setForm({location:"",assetId:"",categoryId:FAULT_CATEGORIES[0].id,urgency:"一般",description:""});
+  }
+
+  function startRepair(id){ setTickets(prev=>prev.map(t=>t.id===id?{...t,status:"In Progress"}:t)); pushLog(`▶ 工單 ${id} 已開始維修`,"blue"); }
+  function markWaitingParts(id){ setTickets(prev=>prev.map(t=>t.id===id?{...t,status:"Waiting Parts"}:t)); pushLog(`⏸ 工單 ${id} 標記為待零件`,"purple"); }
+  function resumeRepair(id){ setTickets(prev=>prev.map(t=>t.id===id?{...t,status:"In Progress"}:t)); pushLog(`▶ 工單 ${id} 零件已到，恢復維修`,"blue"); }
+  function openResolve(id){ setResolvingId(id); setResolveNote(""); }
+  function confirmResolve(){
+    setTickets(prev=>prev.map(t=>{
+      if(t.id!==resolvingId) return t;
+      const durationMin = t.createdAtMs ? Math.max(1, Math.round((Date.now()-t.createdAtMs)/60000)) : 20;
+      return {...t,status:"Resolved",resolutionNote:resolveNote||"已完成維修",resolvedAtLabel:nowLabel(),durationMin};
+    }));
+    pushLog(`✅ 工單 ${resolvingId} 已完成維修，「設備已修復完成通知」已發送至申報老師`,"green");
+    setResolvingId(null);
+  }
+
+  const resolvedTickets=tickets.filter(t=>t.status==="Resolved" && t.durationMin!=null);
+  const avgRepairMin=resolvedTickets.length
+    ? Math.round(resolvedTickets.reduce((s,t)=>s+t.durationMin,0)/resolvedTickets.length) : 0;
+  const myTickets=tickets.filter(t=>t.assignedTech===techFilter);
+
+  return <div className="grid3">
+    <div style={{display:"flex",flexDirection:"column",gap:20}}>
+      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+        <Pill active={role==="teacher"} onClick={()=>setRole("teacher")}>👩‍🏫 教師視角</Pill>
+        <Pill active={role==="tech"} onClick={()=>setRole("tech")}>🔧 技術員視角</Pill>
+      </div>
+
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:12}}>
+        <Card className="" ><div style={{textAlign:"center"}}>
+          <p style={{fontSize:24,fontWeight:700,color:"var(--cg,#34C759)",margin:0}}>{tickets.length}</p>
+          <p style={{fontSize:12,color:"var(--muted,#71717a)",marginTop:4}}>總工單數</p>
+        </div></Card>
+        <Card><div style={{textAlign:"center"}}>
+          <p style={{fontSize:24,fontWeight:700,color:"var(--co,#FF9500)",margin:0}}>{tickets.filter(t=>t.status!=="Resolved").length}</p>
+          <p style={{fontSize:12,color:"var(--muted,#71717a)",marginTop:4}}>未結工單</p>
+        </div></Card>
+        <Card><div style={{textAlign:"center"}}>
+          <p style={{fontSize:24,fontWeight:700,color:"var(--cb,#3B82F6)",margin:0}}>{avgRepairMin} 分</p>
+          <p style={{fontSize:12,color:"var(--muted,#71717a)",marginTop:4}}>平均修復時間</p>
+        </div></Card>
+      </div>
+
+      {role==="teacher" ? (
+        <Card>
+          <h2 style={{fontWeight:700,marginBottom:16}}>⚡ 極速報修單</h2>
+          {scanToast && (
+            <div style={{marginBottom:12,fontSize:12,background:"rgba(52,199,89,.15)",color:"var(--cg,#34C759)",
+              border:"1px solid rgba(52,199,89,.3)",borderRadius:10,padding:"8px 12px"}}>{scanToast}</div>
+          )}
+          <Btn variant="secondary" style={{width:"100%",marginBottom:16}} onClick={handleScan}>📷 模擬掃描設備 QR Code</Btn>
+          <form onSubmit={handleSubmit}>
+            <div className="row">
+              <Field label="故障地點"><input className="input" value={form.location}
+                onChange={e=>setForm(f=>({...f,location:e.target.value}))} placeholder="例：3樓 302 課室" /></Field>
+              <Field label="設備編號 Asset ID"><input className="input" value={form.assetId}
+                onChange={e=>setForm(f=>({...f,assetId:e.target.value}))} placeholder="例：PROJ-302" /></Field>
+            </div>
+            <Field label="故障類別">
+              <select className="input" value={form.categoryId} onChange={e=>setForm(f=>({...f,categoryId:e.target.value}))}>
+                {FAULT_CATEGORIES.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}
+              </select>
+            </Field>
+            <Field label="緊急程度">
+              <div style={{display:"flex",gap:8}}>
+                {["一般","影響上課需緊急處理"].map(u=>(
+                  <label key={u} style={{flex:1,textAlign:"center",fontSize:13,padding:"8px 12px",borderRadius:10,
+                    border:`1px solid ${form.urgency===u?"var(--d-red,#EF4444)":"var(--border,#3f3f46)"}`,
+                    background:form.urgency===u?"rgba(239,68,68,.1)":"transparent",
+                    color:form.urgency===u?"var(--d-red,#EF4444)":"var(--muted,#a1a1aa)",cursor:"pointer"}}>
+                    <input type="radio" style={{display:"none"}} checked={form.urgency===u}
+                      onChange={()=>setForm(f=>({...f,urgency:u}))} />
+                    {u}
+                  </label>
+                ))}
+              </div>
+            </Field>
+            <Field label="問題簡述">
+              <textarea className="input" rows={2} value={form.description}
+                onChange={e=>setForm(f=>({...f,description:e.target.value}))} placeholder="請簡述故障情況……" />
+            </Field>
+            <Btn type="submit" style={{width:"100%"}}>🚀 提交報修（自動派單）</Btn>
+          </form>
+        </Card>
+      ) : (
+        <Card>
+          <h2 style={{fontWeight:700,marginBottom:12}}>🔧 技術員視角 － 我的工單</h2>
+          <div style={{display:"flex",gap:8,marginBottom:16,flexWrap:"wrap"}}>
+            {technicians.map(t=>(
+              <Pill key={t.id} active={techFilter===t.id} onClick={()=>setTechFilter(t.id)}>
+                {t.name}（{t.skills.join("/")}）
+              </Pill>
+            ))}
+          </div>
+          {myTickets.length===0 && <p style={{fontSize:13,color:"var(--muted,#71717a)"}}>目前沒有分配到的工單</p>}
+          {myTickets.map(t=>(
+            <TicketCard key={t.id} t={t} actionable
+              onStart={()=>startRepair(t.id)} onWaitingParts={()=>markWaitingParts(t.id)}
+              onResume={()=>resumeRepair(t.id)} onResolve={()=>openResolve(t.id)} />
+          ))}
+        </Card>
+      )}
+
+      <Card>
+        <h3 style={{fontWeight:700,marginBottom:12,fontSize:14,color:"var(--muted,#a1a1aa)"}}>📑 全部工單一覽</h3>
+        {tickets.map(t=><TicketCard key={t.id} t={t} />)}
+      </Card>
+    </div>
+
+    <div style={{display:"flex",flexDirection:"column",gap:16}}>
+      {resolvingId && (
+        <Card>
+          <h3 style={{fontWeight:700,marginBottom:8}}>✅ 標記完成 － {resolvingId}</h3>
+          <Field label="維修簡述">
+            <textarea className="input" rows={3} value={resolveNote}
+              onChange={e=>setResolveNote(e.target.value)} placeholder="說明已處理的方式……" />
+          </Field>
+          <div style={{display:"flex",gap:8}}>
+            <Btn onClick={confirmResolve} style={{flex:1}}>確認完成</Btn>
+            <Btn variant="secondary" onClick={()=>setResolvingId(null)}>取消</Btn>
+          </div>
+        </Card>
+      )}
+      <Card>
+        <h3 style={{fontWeight:700,marginBottom:12,fontSize:14,color:"var(--muted,#a1a1aa)"}}>👥 技術員專長 / 負載</h3>
+        {technicians.map(t=>{
+          const load=tickets.filter(tk=>tk.assignedTech===t.id && tk.status!=="Resolved").length;
+          return <div key={t.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",
+            fontSize:13,border:"1px solid var(--border,#27272a)",borderRadius:10,padding:"8px 12px",marginBottom:8}}>
+            <div><p style={{margin:0,fontWeight:600}}>{t.name}</p>
+              <p style={{margin:0,fontSize:12,color:"var(--muted,#71717a)"}}>{t.skills.join("、")}</p></div>
+            <Badge color={load===0?"green":load<=2?"amber":"red"}>未結 {load} 張</Badge>
+          </div>;
+        })}
+      </Card>
+      <LogPanel logs={logs} title="🔔 系統通知日誌" />
+    </div>
+  </div>;
+}
+
+function TicketCard({t,actionable,onStart,onWaitingParts,onResume,onResolve}){
+  const cat=FAULT_CATEGORIES.find(c=>c.id===t.categoryId);
+  return <div className="ticket-row" style={{flexDirection:"column",alignItems:"stretch"}}>
+    <div style={{display:"flex",justifyContent:"space-between",gap:8,marginBottom:6}}>
+      <div>
+        <p style={{margin:0,fontWeight:700,fontSize:13}}>{t.id} · {t.assetId}</p>
+        <p style={{margin:0,fontSize:12,color:"var(--muted,#71717a)"}}>{t.location} · {cat?.label}</p>
+      </div>
+      <div style={{display:"flex",gap:6,flexShrink:0}}>
+        {t.urgency?.includes("緊急") && <Badge color="red">緊急</Badge>}
+        <Badge color={STATUS_COLOR[t.status]}>{STATUS_LABEL[t.status]}</Badge>
+      </div>
+    </div>
+    <p style={{fontSize:12,color:"var(--muted,#a1a1aa)",margin:"0 0 6px"}}>{t.description}</p>
+    <p style={{fontSize:11,color:"var(--muted,#71717a)",margin:"0 0 4px"}}>🧩 {t.dispatchReason}</p>
+    {t.resolutionNote && (
+      <p style={{fontSize:11,color:"var(--cg,#34C759)",margin:0}}>✅ {t.resolutionNote}（耗時 {t.durationMin} 分鐘）</p>
+    )}
+    {actionable && t.status!=="Resolved" && (
+      <div style={{display:"flex",gap:8,marginTop:10,flexWrap:"wrap"}}>
+        {t.status==="Pending" && <Btn style={{fontSize:12,padding:"6px 12px"}} onClick={onStart}>▶ 開始維修</Btn>}
+        {t.status==="In Progress" && <>
+          <Btn variant="secondary" style={{fontSize:12,padding:"6px 12px"}} onClick={onWaitingParts}>⏸ 標記待零件</Btn>
+          <Btn style={{fontSize:12,padding:"6px 12px"}} onClick={onResolve}>✅ 標記完成</Btn>
+        </>}
+        {t.status==="Waiting Parts" && <>
+          <Btn variant="secondary" style={{fontSize:12,padding:"6px 12px"}} onClick={onResume}>▶ 零件已到，恢復維修</Btn>
+          <Btn style={{fontSize:12,padding:"6px 12px"}} onClick={onResolve}>✅ 標記完成</Btn>
+        </>}
+      </div>
+    )}
+  </div>;
+}
+
+/* ══════════════════════════════════════════════════
+   App（頂層入口）
+══════════════════════════════════════════════════ */
+function App(){
+  const [module,setModule]=useState("m1");
+  return <div className="wrap">
+    <header style={{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:12,marginBottom:24}}>
+      <div>
+        <h1 style={{fontSize:20,fontWeight:700}}>🏫 校園 IT 支援中心</h1>
+        <p style={{color:"var(--muted,#71717a)",fontSize:13,margin:"4px 0 0"}}>M07 · 智能派單引擎展示</p>
+      </div>
+      <div style={{display:"flex",gap:8}}>
+        <Pill active={module==="m1"} onClick={()=>setModule("m1")}>🎚️ 模組一・場地技術調配</Pill>
+        <Pill active={module==="m2"} onClick={()=>setModule("m2")}>🛠️ 模組二・設備報修</Pill>
+      </div>
+    </header>
+    {module==="m1" ? <ModuleOne/> : <ModuleTwo/>}
+  </div>;
+}
+
+/* ══════════════════════════════════════════════════
+   初始化流程（三步驟）：
+   1. 更新連線狀態 UI
+   2. 若 DB 已連線，拉取真實數據覆蓋 DEMO
+   3. 渲染畫面
+══════════════════════════════════════════════════ */
+(async () => {
+  M07_DB.updateStatus();
+
+  if (M07_DB.hasDB()){
+    const [dbT1, dbB1, dbL1, dbT2, dbTk2, dbL2] = await Promise.all([
+      M07_DB.getTechniciansM1(), M07_DB.getBookingsM1(), M07_DB.getLogsM1(),
+      M07_DB.getTechniciansM2(), M07_DB.getTicketsM2(), M07_DB.getLogsM2(),
+    ]);
+    if (dbT1?.length) techniciansM1 = dbT1;
+    if (dbB1?.length) bookingsM1    = dbB1;
+    if (dbL1?.length) logsM1Init    = dbL1;
+    if (dbT2?.length) techniciansM2 = dbT2;
+    if (dbTk2?.length) ticketsM2Init = dbTk2;
+    if (dbL2?.length) logsM2Init    = dbL2;
+  }
+
+  const root = ReactDOM.createRoot(document.getElementById('root'));
+  root.render(<App />);
+})();
+</script>
+</body>
+</html>
