@@ -4,14 +4,31 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>任務系統 · M-01</title>
+<!-- 🔧 對齊 T-08：接入全站主題，db.js 用 defer 載入避免阻塞解析 -->
+<link rel="stylesheet" href="../Theme/theme.css">
+<script src="../Theme/theme.js"></script>
+<script src="../db.js" defer onerror="console.warn('[M-01] db.js 未找到，使用 DEMO 數據')"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
 /* ═══════════════════════════════════════════════════
-   🔧 命名空間修正（參照 T-08 的 class 撞名教訓）：
-   以下所有自訂 class / id / keyframes 皆加上 m1- 前綴，
-   避免未來整合進主框架或與其他模組同頁顯示時，
-   被外部同名 class（例如全域 .on / .mo / .mb）覆蓋樣式。
+   M-01 · 任務系統 Tasks
+   依賴 theme.css → --dark --card --border --text --muted --cg --co --cr
+   本地補充：--m1-*（AI 動效 / 工具列狀態燈）
+
+   🔧 對齊 T-08 的修正項目：
+   FIX ① db.js 用 defer 載入 + onerror fallback 通知（同 T-08）
+   FIX ② M01_DB 所有 get* 方法皆加 Array.isArray() 型別檢查，
+         防止 DB 回傳非陣列格式（例如 {data:[]} 或 null）繞過 fallback
+   FIX ③ initData() 整段失敗時 fallback 回 DEMO 資料，不讓畫面空白
+   FIX ④ 全域 window.addEventListener('error') 攔截，未捕捉例外
+         直接顯示在畫面上，避免「整頁靜默空白、查無原因」
+   FIX ⑤ 所有本地 CSS class / id 已加 m1- 前綴，避開跟 theme.css
+         全站共用 class（如 .sidebar/.main/.card/.modal/.toast）撞名
+   FIX ⑥ 加減分／兌換／任務與節點狀態切換／刪除／AI 建立，全部改為
+         「本地先更新 UI → 非阻塞呼叫 DB 寫入」，不讓使用者等網路
+   FIX ⑦ normalizeStudents() / normalizeNodes() 防禦性正規化，
+         DB 資料缺欄位時不會讓 .map/.filter 直接炸掉整頁
 ═══════════════════════════════════════════════════ */
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft JhengHei',sans-serif}
@@ -47,13 +64,206 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#818cf8!import
 .m1-aipulse{animation:m1-aipulse-kf 1.1s ease-in-out infinite}
 @keyframes m1-shimmer{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
 .m1-aibtn{background:linear-gradient(135deg,#4f46e5,#7c3aed,#6366f1,#4f46e5);background-size:300% 300%;animation:m1-shimmer 3.5s ease infinite;border:none;cursor:pointer;font-family:inherit}
+
+/* 🔧 FIX ⑥：DB 連線狀態燈 — 做法比照 T-08 的 .db-tag/.db-st/.db-dot */
+.m1-db-tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;letter-spacing:.05em;flex-shrink:0}
+.m1-db-live{background:rgba(34,197,94,.15);color:var(--cg,#16a34a)}
+.m1-db-demo{background:rgba(245,158,11,.15);color:var(--co,#b45309)}
+.m1-db-st{display:none;align-items:center;gap:5px}
+.m1-db-dot{width:7px;height:7px;border-radius:50%;background:var(--co,#f59e0b);transition:background .3s}
+.m1-db-txt{font-size:11px;color:#9ca3af;white-space:nowrap}
+@media(min-width:769px){.m1-db-st{display:flex}}
+
+/* 🔧 FIX ④：全域例外畫面 */
+.m1-fatal{padding:3rem 1.5rem;text-align:center;color:#ef4444;font-size:.9rem;line-height:1.6}
+.m1-fatal button{margin-top:1rem;padding:.5rem 1.2rem;border-radius:999px;border:none;background:#ef4444;color:#fff;font-weight:700;cursor:pointer;font-size:.8rem}
 </style>
 </head>
-<body style="background:#f8fafc;background-image:radial-gradient(circle,#cbd5e1 1px,transparent 1px);background-size:20px 20px">
+<body style="background:var(--dark,#f8fafc);background-image:radial-gradient(circle,#cbd5e1 1px,transparent 1px);background-size:20px 20px">
 <div id="m1-app" style="height:100vh;display:flex;flex-direction:column;overflow:hidden"></div>
 <div id="m1-notify"></div>
 <div id="m1-modal"></div>
 <script>
+/* ══════════════════════════════════════════════════
+   🔧 FIX ④：全域錯誤攔截 — 比照 T-08，任何未捕捉例外
+   直接顯示在畫面上，避免「整頁靜默空白、查無原因」
+══════════════════════════════════════════════════ */
+window.addEventListener('error', (e) => {
+  console.error('[M-01] Uncaught error:', e.error || e.message);
+  const app = document.getElementById('m1-app');
+  if (app && !app.querySelector('.m1-fatal')) {
+    app.innerHTML = `
+      <div class="m1-fatal">
+        💥 JS Error: ${e.message}<br>
+        <span style="font-size:10px;opacity:.7">${e.filename ? e.filename.split('/').pop() : ''}:${e.lineno || ''}</span>
+        <br><button onclick="location.reload()">重新整理</button>
+      </div>`;
+  }
+});
+
+/* ══════════════════════════════════════════════════
+   🔧 DB INTERFACE · M-01（比照 T-08 的 T08_DB 包裝模式）
+   window.DB = {
+     getStudents:      async () => Student[],
+     getTransactions:  async () => Transaction[],
+     getNodes:         async () => Node[],
+     getTemplates:     async () => CustomTemplate[],   // AI 建立的範本
+     getTasks:         async () => { [templateId]: Task[] },
+     adjustPoints:     async (studentId, delta, reason, by) => void,
+     redeemItem:       async (studentId, itemId) => void,
+     saveTemplate:     async (template) => void,
+     saveTask:         async (templateId, task) => void,
+     updateTaskStatus: async (templateId, taskId, status) => void,
+     deleteTask:       async (templateId, taskId) => void,
+     saveNode:         async (node) => void,
+     updateNodeStatus: async (nodeId, status) => void,
+     deleteNode:       async (nodeId) => void,
+   };
+══════════════════════════════════════════════════ */
+const M01_DB = {
+  hasDB: () => typeof window.DB !== 'undefined' && typeof window.DB.getStudents === 'function',
+
+  updateStatus() {
+    const dot  = document.getElementById('m1-db-dot');
+    const txt  = document.getElementById('m1-db-txt');
+    const chip = document.getElementById('m1-mode-chip');
+    if (!dot || !txt || !chip) return;
+    if (this.hasDB()) {
+      dot.style.background = 'var(--cg, #22c55e)';
+      txt.textContent = '資料庫已連線';
+      chip.textContent = 'LIVE';
+      chip.classList.remove('m1-db-demo');
+      chip.classList.add('m1-db-live');
+    } else {
+      dot.style.background = 'var(--co, #f59e0b)';
+      txt.textContent = 'Demo 模式';
+      chip.textContent = 'DEMO';
+      chip.classList.remove('m1-db-live');
+      chip.classList.add('m1-db-demo');
+    }
+  },
+
+  /* 🔧 FIX ②：每個 get* 都做 Array.isArray() 型別檢查，
+     防止 DB 回傳非陣列格式繞過 fallback，導致後續 render 整段中斷 */
+  async getStudents() {
+    if (this.hasDB()) {
+      try {
+        const data = await window.DB.getStudents();
+        if (Array.isArray(data) && data.length) return data;
+        if (data && !Array.isArray(data)) console.warn('[M-01] DB.getStudents() 回傳非陣列格式，fallback DEMO:', data);
+      } catch (err) { console.warn('[M-01] DB.getStudents() failed, fallback DEMO:', err); }
+    }
+    return DEMO_STUDENTS;
+  },
+  async getTransactions() {
+    if (this.hasDB() && typeof window.DB.getTransactions === 'function') {
+      try {
+        const data = await window.DB.getTransactions();
+        if (Array.isArray(data)) return data;
+      } catch (err) { console.warn('[M-01] DB.getTransactions() failed, fallback DEMO:', err); }
+    }
+    return DEMO_TXNS;
+  },
+  async getNodes() {
+    if (this.hasDB() && typeof window.DB.getNodes === 'function') {
+      try {
+        const data = await window.DB.getNodes();
+        if (Array.isArray(data) && data.length) return data;
+      } catch (err) { console.warn('[M-01] DB.getNodes() failed, fallback DEMO:', err); }
+    }
+    return DEMO_ND;
+  },
+  async getTemplates() {
+    if (this.hasDB() && typeof window.DB.getTemplates === 'function') {
+      try {
+        const data = await window.DB.getTemplates();
+        if (Array.isArray(data)) return data;
+      } catch (err) { console.warn('[M-01] DB.getTemplates() failed, fallback 空清單:', err); }
+    }
+    return [];
+  },
+  async getTasks() {
+    if (this.hasDB() && typeof window.DB.getTasks === 'function') {
+      try {
+        const data = await window.DB.getTasks();
+        if (data && typeof data === 'object' && !Array.isArray(data)) return data;
+      } catch (err) { console.warn('[M-01] DB.getTasks() failed, fallback 空清單:', err); }
+    }
+    return {};
+  },
+
+  /* 🔧 FIX ⑥：以下寫入方法皆為 fire-and-forget（不 await），
+     本地狀態先行更新 UI，DB 寫入失敗只記 console.warn，不阻斷操作 */
+  async adjustPoints(sid, delta, reason, by) {
+    if (this.hasDB() && typeof window.DB.adjustPoints === 'function') {
+      try { await window.DB.adjustPoints(sid, delta, reason, by); }
+      catch (err) { console.warn('[M-01] DB.adjustPoints() failed:', err); }
+    }
+  },
+  async redeemItem(sid, itemId) {
+    if (this.hasDB() && typeof window.DB.redeemItem === 'function') {
+      try { await window.DB.redeemItem(sid, itemId); }
+      catch (err) { console.warn('[M-01] DB.redeemItem() failed:', err); }
+    }
+  },
+  async saveTemplate(t) {
+    if (this.hasDB() && typeof window.DB.saveTemplate === 'function') {
+      try { await window.DB.saveTemplate(t); }
+      catch (err) { console.warn('[M-01] DB.saveTemplate() failed:', err); }
+    }
+  },
+  async saveTask(tplId, task) {
+    if (this.hasDB() && typeof window.DB.saveTask === 'function') {
+      try { await window.DB.saveTask(tplId, task); }
+      catch (err) { console.warn('[M-01] DB.saveTask() failed:', err); }
+    }
+  },
+  async updateTaskStatus(tplId, taskId, status) {
+    if (this.hasDB() && typeof window.DB.updateTaskStatus === 'function') {
+      try { await window.DB.updateTaskStatus(tplId, taskId, status); }
+      catch (err) { console.warn('[M-01] DB.updateTaskStatus() failed:', err); }
+    }
+  },
+  async deleteTask(tplId, taskId) {
+    if (this.hasDB() && typeof window.DB.deleteTask === 'function') {
+      try { await window.DB.deleteTask(tplId, taskId); }
+      catch (err) { console.warn('[M-01] DB.deleteTask() failed:', err); }
+    }
+  },
+  async saveNode(node) {
+    if (this.hasDB() && typeof window.DB.saveNode === 'function') {
+      try { await window.DB.saveNode(node); }
+      catch (err) { console.warn('[M-01] DB.saveNode() failed:', err); }
+    }
+  },
+  async updateNodeStatus(nodeId, status) {
+    if (this.hasDB() && typeof window.DB.updateNodeStatus === 'function') {
+      try { await window.DB.updateNodeStatus(nodeId, status); }
+      catch (err) { console.warn('[M-01] DB.updateNodeStatus() failed:', err); }
+    }
+  },
+  async deleteNode(nodeId) {
+    if (this.hasDB() && typeof window.DB.deleteNode === 'function') {
+      try { await window.DB.deleteNode(nodeId); }
+      catch (err) { console.warn('[M-01] DB.deleteNode() failed:', err); }
+    }
+  },
+};
+
+/* 🔧 FIX ⑦：防禦性正規化，DB 資料缺欄位也不會讓
+   後續 .map/.filter/.sort 直接炸掉整頁 */
+function normalizeStudents(data){
+  if(!Array.isArray(data) || !data.length) return DEMO_STUDENTS;
+  return data.map(s=>({
+    id:s.id, n:s.n||s.name||'未命名', cls:s.cls||'—',
+    pts:Number(s.pts)||0, e:s.e||'👤', tr:s.tr||'same'
+  }));
+}
+function normalizeNodes(data){
+  if(!Array.isArray(data) || !data.length) return DEMO_ND;
+  return data.map(n=>({ ...n, docs:Array.isArray(n.docs)?n.docs:[] }));
+}
+
 /* ═══ CONSTANTS ═══ */
 const COLOR_OPTS=[
   {c:'#3b82f6',bg:'#eff6ff',tc:'#1d4ed8',bc:'#bfdbfe',tbbg:'#dbeafe',tbtc:'#1e40af'},
@@ -114,7 +324,7 @@ const TT=[
   {id:'pbl',n:'專題研習計劃',e:'🎓',c:'#06b6d4',bg:'#ecfeff',tc:'#0e7490',bc:'#a5f3fc',tbbg:'#cffafe',tbtc:'#155e75',a:3,d:'小組分工草稿提交批改評語全流程',f:['小組管理','進度追蹤','批改評語','最終評分']},
   {id:'parentvol',n:'家長義工計劃',e:'👨‍👩‍👧',c:'#ec4899',bg:'#fdf2f8',tc:'#be185d',bc:'#fbcfe8',tbbg:'#fce7f3',tbtc:'#9d174d',a:2,d:'家長協助學校活動排班管理出席確認',f:['報名系統','排班管理','出席確認','服務報告']},
 ];
-const ND_INIT=[
+const DEMO_ND=[
   {id:1,n:'收集報名表',dl:'1月15日',st:'done',p:'王老師',docs:['報名表','家長同意書'],note:'已收齊全班32份'},
   {id:2,n:'收費截止',dl:'1月22日',st:'done',p:'陳主任',docs:['收費記錄'],note:'已收$28,800'},
   {id:3,n:'提交護照副本',dl:'2月1日',st:'active',p:'王老師',docs:['護照副本','身份證副本'],note:'待收：5名同學'},
@@ -150,6 +360,25 @@ const RL=[
 ];
 const NV=[{id:'dashboard',l:'總覽',e:'🏠'},{id:'tasks',l:'計劃中心',e:'🚩'},{id:'rewards_tab',l:'學生獎勵',e:'🏆'},{id:'nodes',l:'節點流程',e:'🗂️'},{id:'gantt',l:'甘特圖',e:'📊'},{id:'reports',l:'報表分析',e:'📈'}];
 
+/* 🔧 FIX ③：這些原本是寫死在 S 初始值裡的假資料，
+   現改名為 DEMO_* 常數，作為 M01_DB 連不上真實 DB 時的 fallback */
+const DEMO_STUDENTS=[
+  {id:1,n:'陳小明',cls:'5A',pts:450,e:'👦',tr:'up'},
+  {id:2,n:'李美玲',cls:'5A',pts:380,e:'👧',tr:'up'},
+  {id:3,n:'張偉豪',cls:'5B',pts:320,e:'👦',tr:'same'},
+  {id:4,n:'劉曉芳',cls:'5B',pts:290,e:'👧',tr:'down'},
+  {id:5,n:'黃志明',cls:'6A',pts:510,e:'👦',tr:'up'},
+  {id:6,n:'吳嘉欣',cls:'6A',pts:475,e:'👧',tr:'up'},
+];
+const DEMO_TXNS=[
+  {id:1,n:'陳小明',sid:1,t:'add',a:20,r:'默書滿分',by:'王老師',tm:'10分鐘前'},
+  {id:2,n:'李美玲',sid:2,t:'redeem',a:50,r:'兌換朱古力',by:'System',tm:'25分鐘前'},
+  {id:3,n:'張偉豪',sid:3,t:'add',a:15,r:'積極參與課堂',by:'陳老師',tm:'1小時前'},
+  {id:4,n:'劉曉芳',sid:4,t:'subtract',a:10,r:'遲交功課',by:'王老師',tm:'2小時前'},
+  {id:5,n:'黃志明',sid:5,t:'add',a:30,r:'比賽獲獎',by:'李老師',tm:'昨天'},
+  {id:6,n:'吳嘉欣',sid:6,t:'add',a:25,r:'協助清潔',by:'陳老師',tm:'昨天'},
+];
+
 /* ═══ STATE ═══ */
 let S={
   tab:'dashboard',role:'admin',rSub:'leaderboard',rF:'all',
@@ -158,29 +387,24 @@ let S={
   aiInput:{n:'',d:'',f:'',dl:'',p:'',note:''},
   aiResult:{},aiLog:[],aiProgress:0,
   tplDetail:null,CT:[],TK:{},tkF:'all',
-  ND:[...ND_INIT],
-  stus:[
-    {id:1,n:'陳小明',cls:'5A',pts:450,e:'👦',tr:'up'},
-    {id:2,n:'李美玲',cls:'5A',pts:380,e:'👧',tr:'up'},
-    {id:3,n:'張偉豪',cls:'5B',pts:320,e:'👦',tr:'same'},
-    {id:4,n:'劉曉芳',cls:'5B',pts:290,e:'👧',tr:'down'},
-    {id:5,n:'黃志明',cls:'6A',pts:510,e:'👦',tr:'up'},
-    {id:6,n:'吳嘉欣',cls:'6A',pts:475,e:'👧',tr:'up'},
-  ],
-  txns:[
-    {id:1,n:'陳小明',sid:1,t:'add',a:20,r:'默書滿分',by:'王老師',tm:'10分鐘前'},
-    {id:2,n:'李美玲',sid:2,t:'redeem',a:50,r:'兌換朱古力',by:'System',tm:'25分鐘前'},
-    {id:3,n:'張偉豪',sid:3,t:'add',a:15,r:'積極參與課堂',by:'陳老師',tm:'1小時前'},
-    {id:4,n:'劉曉芳',sid:4,t:'subtract',a:10,r:'遲交功課',by:'王老師',tm:'2小時前'},
-    {id:5,n:'黃志明',sid:5,t:'add',a:30,r:'比賽獲獎',by:'李老師',tm:'昨天'},
-    {id:6,n:'吳嘉欣',sid:6,t:'add',a:25,r:'協助清潔',by:'陳老師',tm:'昨天'},
-  ]
+  ND:[],      // 🔧 由 initData() 載入，不再寫死
+  stus:[],    // 🔧 由 initData() 載入，不再寫死
+  txns:[],    // 🔧 由 initData() 載入，不再寫死
 };
 let aiTimer=null;
 
-/* ═══ HELPERS ═══ */
-const dStu=()=>{const s=[...S.stus].sort((a,b)=>b.pts-a.pts);return S.role==='student'?s.filter(x=>x.id===1):S.role==='teacher'?s.filter(x=>x.cls==='5A'):s;};
-const dTx=()=>{if(S.role==='student')return S.txns.filter(t=>t.sid===1);if(S.role==='teacher'){const ids=S.stus.filter(s=>s.cls==='5A').map(s=>s.id);return S.txns.filter(t=>ids.includes(t.sid));}return S.txns;};
+/* ═══ HELPERS（🔧 FIX ⑦：皆加 Array.isArray 防呆）═══ */
+const dStu=()=>{
+  const arr=Array.isArray(S.stus)?S.stus:[];
+  const s=[...arr].sort((a,b)=>b.pts-a.pts);
+  return S.role==='student'?s.filter(x=>x.id===1):S.role==='teacher'?s.filter(x=>x.cls==='5A'):s;
+};
+const dTx=()=>{
+  const arr=Array.isArray(S.txns)?S.txns:[];
+  if(S.role==='student')return arr.filter(t=>t.sid===1);
+  if(S.role==='teacher'){const ids=(Array.isArray(S.stus)?S.stus:[]).filter(s=>s.cls==='5A').map(s=>s.id);return arr.filter(t=>ids.includes(t.sid));}
+  return arr;
+};
 const ce=()=>S.role==='admin'||S.role==='teacher';
 const ca=()=>S.role==='admin'||S.role==='principal';
 
@@ -291,19 +515,26 @@ function startAIThink(skip){
   },120);
 }
 function regenAI(){startAIThink(true);}
+
+/* 🔧 FIX ⑥：三種 AI 建立結果，確認加入時「本地先更新 → 非阻塞呼叫 DB 寫入」 */
 function doConfirmAI(){
   const r=S.aiResult;
   if(r._type==='template'){
     const{_type,conf,...td}=r;
     S.CT.push(td);S.TK[td.id]=[];
+    M01_DB.saveTemplate(td);
     cAIMod();S.tab='tasks';S.tplDetail=td.id;S.tkF='all';
     render();ntf('✨「'+td.n+'」AI 範本建立完成！');
   }else if(r._type==='node'){
-    S.ND=[...S.ND,{id:r.id,n:r.n,dl:r.dl,st:'pending',p:r.p,docs:r.docs,note:r.note}];
+    const node={id:r.id,n:r.n,dl:r.dl,st:'pending',p:r.p,docs:r.docs,note:r.note};
+    S.ND=[...S.ND,node];
+    M01_DB.saveNode(node);
     cAIMod();render();ntf('✨ 節點「'+r.n+'」AI 建立完成！');
   }else if(r._type==='task'){
-    if(!S.TK[S.aiTplId])S.TK[S.aiTplId]=[];
-    S.TK[S.aiTplId].push({id:r.id,n:r.n,dl:r.dl,p:r.p,st:'pending'});
+    if(!Array.isArray(S.TK[S.aiTplId]))S.TK[S.aiTplId]=[];
+    const task={id:r.id,n:r.n,dl:r.dl,p:r.p,st:'pending'};
+    S.TK[S.aiTplId].push(task);
+    M01_DB.saveTask(S.aiTplId,task);
     cAIMod();render();ntf('✨ 任務「'+r.n+'」AI 建立完成！');
   }
 }
@@ -540,11 +771,12 @@ function rDash(){return`<div class="space-y-5">
 
 /* ═══ TAB: TASKS ═══ */
 function rTasks(){
-  if(S.tplDetail){const tpl=[...TT,...S.CT].find(t=>t.id===S.tplDetail);if(tpl)return rTplDetail(tpl);}
+  const CT=Array.isArray(S.CT)?S.CT:[];
+  if(S.tplDetail){const tpl=[...TT,...CT].find(t=>t.id===S.tplDetail);if(tpl)return rTplDetail(tpl);}
   return`<div class="space-y-5">
   <div class="flex items-center justify-between">
     <div><h2 class="text-xl font-bold text-gray-900">計劃中心</h2>
-    <p class="text-sm text-gray-500 mt-0.5">${TT.length+S.CT.length} 種計劃${S.CT.length?' · '+S.CT.length+' 個 AI 建立':''}</p></div>
+    <p class="text-sm text-gray-500 mt-0.5">${TT.length+CT.length} 種計劃${CT.length?' · '+CT.length+' 個 AI 建立':''}</p></div>
     ${ce()?`<button onclick="oAIMod('template')" class="m1-aibtn flex items-center gap-2 px-4 py-2 text-white rounded-xl text-sm font-bold">✨ AI 生成範本</button>`:''}
   </div>
   <div>
@@ -565,12 +797,12 @@ function rTasks(){
       </div>`).join('')}
     </div>
   </div>
-  ${S.CT.length>0?`
+  ${CT.length>0?`
   <div>
-    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">✨ AI 建立的計劃（${S.CT.length}）</p>
+    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">✨ AI 建立的計劃（${CT.length}）</p>
     <div class="grid grid-cols-2 gap-4">
-      ${S.CT.map(t=>{
-        const tks=S.TK[t.id]||[];const dn=tks.filter(x=>x.st==='done').length;const pct=tks.length?Math.round((dn/tks.length)*100):0;
+      ${CT.map(t=>{
+        const tks=Array.isArray(S.TK[t.id])?S.TK[t.id]:[];const dn=tks.filter(x=>x.st==='done').length;const pct=tks.length?Math.round((dn/tks.length)*100):0;
         return`<div onclick="S.tplDetail='${t.id}';S.tkF='all';render()" class="bg-white rounded-2xl border shadow-sm p-5 m1-tc" style="border-color:${t.bc}">
           <div class="flex items-start justify-between mb-3">
             <div class="p-2.5 rounded-xl text-2xl" style="background:${t.bg}">${t.e}</div>
@@ -588,7 +820,7 @@ function rTasks(){
       }).join('')}
     </div>
   </div>`:''}
-  ${S.CT.length===0&&ce()?`
+  ${CT.length===0&&ce()?`
   <div class="border-2 border-dashed border-indigo-100 rounded-2xl p-10 text-center bg-gradient-to-b from-indigo-50/50 to-white">
     <div style="width:52px;height:52px;background:linear-gradient(135deg,#4f46e5,#7c3aed);border-radius:1rem;display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin:0 auto 1rem">✨</div>
     <p class="font-semibold text-gray-700 mb-1">用 AI 建立你的第一個計劃</p>
@@ -599,7 +831,7 @@ function rTasks(){
 
 /* ═══ TASK DETAIL VIEW ═══ */
 function rTplDetail(tpl){
-  if(!S.TK[tpl.id])S.TK[tpl.id]=[];
+  if(!Array.isArray(S.TK[tpl.id]))S.TK[tpl.id]=[];
   const tasks=S.TK[tpl.id];
   const done=tasks.filter(t=>t.st==='done').length;
   const pct=tasks.length?Math.round((done/tasks.length)*100):0;
@@ -753,8 +985,9 @@ function rRewards(){
 
 /* ═══ TAB: NODES ═══ */
 function rNodes(){
-  const ndDone=S.ND.filter(n=>n.st==='done').length;
-  const ndPct=S.ND.length?Math.round((ndDone/S.ND.length)*100):0;
+  const nd=Array.isArray(S.ND)?S.ND:[];
+  const ndDone=nd.filter(n=>n.st==='done').length;
+  const ndPct=nd.length?Math.round((ndDone/nd.length)*100):0;
   return`<div class="space-y-4">
   <div class="flex items-center justify-between">
     <div><h2 class="text-xl font-bold text-gray-900">節點流程管理</h2>
@@ -768,7 +1001,7 @@ function rNodes(){
         <p style="color:#e9d5ff" class="text-sm">2025年3月10日 — 3月17日（7天6夜）</p>
         <p style="color:#e9d5ff" class="text-sm mt-0.5">32名學生 · 3名老師 · 預算 $96,000</p>
       </div>
-      <div class="text-right"><div class="text-4xl font-bold">${ndDone}/${S.ND.length}</div><div style="color:#e9d5ff" class="text-sm">節點完成</div></div>
+      <div class="text-right"><div class="text-4xl font-bold">${ndDone}/${nd.length}</div><div style="color:#e9d5ff" class="text-sm">節點完成</div></div>
     </div>
     <div class="mt-4 h-2 rounded-full overflow-hidden" style="background:rgba(255,255,255,.2)">
       <div class="h-full bg-white rounded-full transition-all" style="width:${ndPct}%"></div>
@@ -776,7 +1009,7 @@ function rNodes(){
     <p style="color:#e9d5ff" class="text-xs mt-1.5">整體進度 ${ndPct}%</p>
   </div>
   <div class="space-y-3">
-    ${S.ND.map(n=>`
+    ${nd.map(n=>`
     <div class="bg-white rounded-2xl shadow-sm overflow-hidden ${n.st==='active'?'border-2 border-purple-200':'border border-gray-100'}">
       <div class="flex items-center gap-4 p-4 cursor-pointer" onclick="tgN(${n.id})">
         <div class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 text-lg ${n.st==='done'?'bg-green-100':n.st==='active'?'bg-purple-100':'bg-gray-100'}">
@@ -966,6 +1199,12 @@ function render(){
       <span class="font-bold text-gray-900 text-sm">任務系統 Demo</span>
       <span class="text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full font-medium">M-01</span>
       <span class="text-xs bg-purple-100 text-purple-600 px-2 py-0.5 rounded-full font-semibold">✨ AI 驅動</span>
+      <!-- 🔧 FIX ⑥：DB 連線狀態燈，比照 T-08 toolbar 右側的 db-tag/db-st -->
+      <span class="m1-db-tag m1-db-demo" id="m1-mode-chip">DEMO</span>
+      <div class="m1-db-st" id="m1-db-st">
+        <div class="m1-db-dot" id="m1-db-dot"></div>
+        <span class="m1-db-txt" id="m1-db-txt">檢查連線…</span>
+      </div>
     </div>
     <div class="flex items-center gap-1 bg-gray-100 rounded-xl p-1">
       ${RL.map(r=>`<button onclick="gRole('${r.id}')" class="m1-rb flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${S.role===r.id?'m1-on':'text-gray-500 hover:text-gray-700'}">${r.e} ${r.l}</button>`).join('')}
@@ -997,6 +1236,7 @@ function render(){
 
   if(S.tab==='reports')setTimeout(initCharts,80);
   rMod();
+  M01_DB.updateStatus(); // 🔧 header 每次重建，狀態燈要重新套用
 }
 
 /* ═══ HANDLERS ═══ */
@@ -1005,7 +1245,7 @@ function gRole(r){S.role=r;render();}
 function cType(id){
   if(id==='rewards')gTab('rewards_tab');
   else if(id==='studytour')gTab('nodes');
-  else{if(!S.TK[id])S.TK[id]=[];S.tplDetail=id;S.tkF='all';S.tab='tasks';render();}
+  else{if(!Array.isArray(S.TK[id]))S.TK[id]=[];S.tplDetail=id;S.tkF='all';S.tab='tasks';render();}
 }
 function sRS(t){S.rSub=t;render();}
 function sRF(f){S.rF=f;render();}
@@ -1016,40 +1256,90 @@ function cMod(){S.modal=false;document.getElementById('m1-modal').innerHTML='';}
 function sPT(t){S.ptT=t;rMod();}
 function sSel(id){S.selS=id;rMod();}
 function sPR(r){S.ptR=r;const el=document.getElementById('m1-ptR');if(el)el.value=r;rMod();}
+
+/* 🔧 FIX ⑥：本地先更新 → 非阻塞呼叫 M01_DB.adjustPoints() */
 function doPts(){
   const amt=parseInt(S.ptA);if(!S.selS||!amt||amt<=0||!S.ptR.trim())return;
   const stu=S.stus.find(s=>s.id===S.selS);if(!stu)return;
   const pt=S.ptT;
   S.stus=S.stus.map(s=>s.id===S.selS?{...s,pts:pt==='add'?s.pts+amt:Math.max(0,s.pts-amt)}:s);
-  S.txns=[{id:Date.now(),n:stu.n,sid:stu.id,t:pt,a:amt,r:S.ptR.trim(),by:S.role==='teacher'?'老師':'管理員',tm:'剛剛'},...S.txns];
+  const by=S.role==='teacher'?'老師':'管理員';
+  S.txns=[{id:Date.now(),n:stu.n,sid:stu.id,t:pt,a:amt,r:S.ptR.trim(),by,tm:'剛剛'},...S.txns];
+  M01_DB.adjustPoints(stu.id, pt==='add'?amt:-amt, S.ptR.trim(), by);
   cMod();render();ntf((pt==='add'?'已加 ':'已扣 ')+amt+' 積分 ✓');
 }
+
+/* 🔧 FIX ⑥：本地先更新 → 非阻塞呼叫 M01_DB.redeemItem() */
 function dRdm(stuId,itemId){
   const stu=S.stus.find(s=>s.id===stuId);const item=SH.find(i=>i.id===itemId);
   if(!stu||!item)return;
   if(stu.pts<item.c){ntf('積分不足！','err');return;}
   S.stus=S.stus.map(s=>s.id===stuId?{...s,pts:s.pts-item.c}:s);
   S.txns=[{id:Date.now(),n:stu.n,sid:stu.id,t:'redeem',a:item.c,r:'兌換'+item.n,by:'System',tm:'剛剛'},...S.txns];
+  M01_DB.redeemItem(stuId,itemId);
   render();ntf(stu.n+' 成功兌換 '+item.n+'！');
 }
+
+/* 🔧 FIX ⑥：本地先更新 → 非阻塞呼叫 M01_DB.updateTaskStatus() */
 function tkgSt(tplId,taskId){
-  if(!S.TK[tplId])return;
-  S.TK[tplId]=S.TK[tplId].map(t=>t.id===taskId?{...t,st:TK_CYCLE[t.st]}:t);render();
+  if(!Array.isArray(S.TK[tplId]))return;
+  let newSt=null;
+  S.TK[tplId]=S.TK[tplId].map(t=>{
+    if(t.id===taskId){newSt=TK_CYCLE[t.st];return{...t,st:newSt};}
+    return t;
+  });
+  if(newSt)M01_DB.updateTaskStatus(tplId,taskId,newSt);
+  render();
 }
 function tkDel(tplId,taskId){
-  if(!S.TK[tplId])return;
-  S.TK[tplId]=S.TK[tplId].filter(t=>t.id!==taskId);render();
+  if(!Array.isArray(S.TK[tplId]))return;
+  S.TK[tplId]=S.TK[tplId].filter(t=>t.id!==taskId);
+  M01_DB.deleteTask(tplId,taskId);
+  render();
 }
 function ndgSt(id){
-  S.ND=S.ND.map(n=>n.id===id?{...n,st:TK_CYCLE[n.st]}:n);
+  let newSt=null;
+  S.ND=S.ND.map(n=>{
+    if(n.id===id){newSt=TK_CYCLE[n.st];return{...n,st:newSt};}
+    return n;
+  });
+  if(newSt)M01_DB.updateNodeStatus(id,newSt);
   render();ntf('節點狀態已更新！');
 }
 function ndDel(id){
   S.ND=S.ND.filter(n=>n.id!==id);if(S.exN===id)S.exN=null;
+  M01_DB.deleteNode(id);
   render();ntf('節點已刪除！');
 }
 
-render();
+/* ══ BOOTSTRAP ══
+   🔧 FIX ①③：db.js 用 defer 載入，執行時機延到 DOM 解析完成之後；
+   initData() 透過 M01_DB 載入資料，失敗時全面 fallback 回 DEMO 常數 */
+async function initData(){
+  M01_DB.updateStatus();
+  try{
+    const[students,txns,nodes,templates,tasks]=await Promise.all([
+      M01_DB.getStudents(),
+      M01_DB.getTransactions(),
+      M01_DB.getNodes(),
+      M01_DB.getTemplates(),
+      M01_DB.getTasks(),
+    ]);
+    S.stus=normalizeStudents(students);
+    S.txns=Array.isArray(txns)?txns:DEMO_TXNS;
+    S.ND=normalizeNodes(nodes);
+    S.CT=Array.isArray(templates)?templates:[];
+    S.TK=(tasks&&typeof tasks==='object'&&!Array.isArray(tasks))?tasks:{};
+  }catch(err){
+    console.error('[M-01] initData() 嚴重錯誤，fallback DEMO:',err);
+    S.stus=DEMO_STUDENTS;S.txns=DEMO_TXNS;S.ND=DEMO_ND;S.CT=[];S.TK={};
+  }
+  render();
+}
+
+(async () => {
+  await initData();
+})();
 </script>
 </body>
 </html>
