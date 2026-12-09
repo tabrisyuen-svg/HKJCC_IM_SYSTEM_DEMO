@@ -138,6 +138,28 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dar
 .btn-green{background:var(--green);color:#fff;}
 .btn-outline{background:transparent;border:1px solid var(--border);color:var(--muted);}
 
+/* ── 新增：醫生證明書 / 相關證明 上傳區塊 ── */
+.upload-dropzone{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  border:2px dashed var(--border);border-radius:10px;padding:22px 14px;cursor:pointer;
+  transition:.2s;background:rgba(255,255,255,.02);margin-bottom:10px;
+}
+.upload-dropzone:hover{border-color:var(--green-light);background:rgba(27,110,60,.06);}
+.upload-ico{font-size:26px;}
+.upload-text{font-size:12px;color:var(--text);text-align:center;line-height:1.6;}
+.upload-preview-box{
+  display:flex;align-items:center;gap:12px;background:var(--card2);
+  border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;
+}
+.upload-thumb-img{width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--border);flex-shrink:0;}
+.upload-thumb-icon{width:52px;height:52px;border-radius:8px;background:rgba(239,68,68,.12);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.upload-file-info{flex:1;min-width:0;}
+.upload-file-name{font-size:13px;font-weight:600;word-break:break-all;}
+.upload-file-size{font-size:11px;color:var(--muted);margin-top:2px;}
+.upload-mock-btn{margin-top:2px;margin-bottom:14px;}
+.leave-note-hint{font-size:10px;color:var(--muted);margin-top:4px;line-height:1.6;}
+.doc-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#93C5FD;background:rgba(59,130,246,.12);padding:3px 8px;border-radius:20px;border:1px solid rgba(59,130,246,.25);white-space:nowrap;}
+
 /* Health tags */
 .tag{display:inline-block;padding:4px 10px;border-radius:20px;font-size:11px;margin:2px;}
 .tr{background:rgba(239,68,68,.15);color:#FCA5A5;border:1px solid rgba(239,68,68,.3);}
@@ -152,7 +174,7 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dar
 .ic p{font-size:14px;font-weight:500;}
 
 /* Toast */
-.toast{position:fixed;bottom:24px;right:24px;background:var(--green);color:#fff;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:600;transform:translateY(60px);opacity:0;transition:all .3s;z-index:200;pointer-events:none;}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--green);color:#fff;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:600;transform:translateY(60px);opacity:0;transition:all .3s;z-index:200;pointer-events:none;max-width:320px;line-height:1.5;}
 .toast.show{transform:translateY(0);opacity:1;}
 
 /* Alert box */
@@ -164,6 +186,7 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dar
   .stat-grid{grid-template-columns:1fr 1fr;}
   .form-row{grid-template-columns:1fr;}
   .main{padding:14px;}
+  .upload-preview-box{flex-wrap:wrap;}
 }
 </style>
 </head>
@@ -285,8 +308,8 @@ const STUDENTS = [
       {time:'11-05 15:00',color:'#8B5CF6',title:'老師備注',content:'陳大文近期數學表現進步明顯，繼續加油。',unread:false},
     ],
     leaveHistory:[
-      {date:'2026-10-16',days:1,reason:'發燒',status:'approved'},
-      {date:'2026-09-20',days:2,reason:'腸胃炎',status:'approved'},
+      {date:'2026-10-16',days:1,reason:'發燒',status:'approved',hasDoc:false,docName:''},
+      {date:'2026-09-20',days:2,reason:'腸胃炎',status:'approved',hasDoc:false,docName:''},
     ],
     timeline:[
       {date:'2026-11-05',color:'#22C55E',title:'出席記錄',detail:'全週出席，無遲到'},
@@ -319,7 +342,7 @@ const STUDENTS = [
       {time:'11-07 11:00',color:'#3B82F6',title:'活動通知',content:'聖誕聯歡晚會費用 HK$50 已確認收訖，謝謝。',unread:true},
     ],
     leaveHistory:[
-      {date:'2026-09-15',days:1,reason:'花粉過敏發作',status:'approved'},
+      {date:'2026-09-15',days:1,reason:'花粉過敏發作',status:'approved',hasDoc:false,docName:''},
     ],
     timeline:[
       {date:'2026-11-03',color:'#8B5CF6',title:'SEN 跟進',detail:'已完成本學期 IEP 評估'},
@@ -352,8 +375,8 @@ const STUDENTS = [
       {time:'11-08 09:00',color:'#F59E0B',title:'行為記錄',content:'上課使用手機，已扣分 -2，請家長留意。',unread:false},
     ],
     leaveHistory:[
-      {date:'2026-11-04',days:1,reason:'無故缺席',status:'rejected'},
-      {date:'2026-10-10',days:2,reason:'哮喘發作',status:'approved'},
+      {date:'2026-11-04',days:1,reason:'無故缺席',status:'rejected',hasDoc:false,docName:''},
+      {date:'2026-10-10',days:2,reason:'哮喘發作',status:'approved',hasDoc:false,docName:''},
     ],
     timeline:[
       {date:'2026-11-04',color:'#EF4444',title:'缺席記錄',detail:'無故缺席，家長已聯絡'},
@@ -386,7 +409,7 @@ const STUDENTS = [
       {time:'11-08 08:30',color:'#F59E0B',title:'學校通告',content:'11 月 14 日為科學博物館參觀日，請帶備工作紙。',unread:false},
     ],
     leaveHistory:[
-      {date:'2026-10-05',days:3,reason:'流感',status:'approved'},
+      {date:'2026-10-05',days:3,reason:'流感',status:'approved',hasDoc:false,docName:''},
     ],
     timeline:[
       {date:'2026-11-06',color:'#F5C518',title:'加分 +4',detail:'中文作文獲全級最高分'},
@@ -422,6 +445,7 @@ function doLogout() {
   document.getElementById('loginWrap').style.display = 'flex';
   document.getElementById('app').classList.remove('show');
   currentParent = null; currentStudent = null;
+  selectedFile = null; selectedFileDataUrl = null;
 }
 
 // ── Navigation ────────────────────────────────────────
@@ -525,6 +549,17 @@ function renderOverview() {
     </div>`;
 }
 
+// ── 共用：請假狀態 pill 對應 ─────────────────────────────
+function leaveStatusPill(status) {
+  const map = {
+    approved:    {cls:'p-green',  txt:'已批准'},
+    rejected:    {cls:'p-red',    txt:'未批准'},
+    pending:     {cls:'p-yellow', txt:'審批中'},
+    pending_doc: {cls:'p-blue',   txt:'⏳ 待班主任批核（已附醫生紙）'},
+  };
+  return map[status] || map.pending;
+}
+
 // ── Attendance ─────────────────────────────────────────
 function renderAttendance() {
   const s = currentStudent;
@@ -580,7 +615,7 @@ function renderAttendance() {
             <td>${l.date}</td>
             <td>${l.reason}</td>
             <td>${l.days} 天</td>
-            <td><span class="pill ${l.status==='approved'?'p-green':l.status==='rejected'?'p-red':'p-yellow'}">${l.status==='approved'?'已批准':l.status==='rejected'?'未批准':'審批中'}</span></td>
+            <td><span class="pill ${leaveStatusPill(l.status).cls}">${leaveStatusPill(l.status).txt}</span></td>
           </tr>`).join('')}
         </tbody>
       </table>
@@ -684,7 +719,25 @@ function renderHealth() {
     </div>`;
 }
 
-// ── Leave ──────────────────────────────────────────────
+// ── Leave（新增：醫生證明書上傳 + 提交後狀態閉環） ──────
+let selectedFile = null;
+let selectedFileDataUrl = null;
+
+// 模擬醫生紙（SVG data URL，純前端生成，無需外部圖片）
+const MOCK_DOC_DATAURL = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220">
+<rect width="320" height="220" fill="#ffffff"/>
+<rect x="10" y="10" width="300" height="200" fill="none" stroke="#999999" stroke-width="2" stroke-dasharray="5,4"/>
+<text x="160" y="45" font-size="17" text-anchor="middle" fill="#222222" font-family="sans-serif" font-weight="bold">醫生證明書</text>
+<text x="160" y="65" font-size="10" text-anchor="middle" fill="#666666" font-family="sans-serif">Medical Certificate (Demo)</text>
+<line x1="30" y1="80" x2="290" y2="80" stroke="#dddddd" stroke-width="1"/>
+<text x="30" y="100" font-size="11" fill="#444444" font-family="sans-serif">診斷：急性上呼吸道感染</text>
+<text x="30" y="122" font-size="11" fill="#444444" font-family="sans-serif">建議休息日數：3 天</text>
+<text x="30" y="144" font-size="11" fill="#444444" font-family="sans-serif">診症日期：2026-11-09</text>
+<text x="30" y="166" font-size="11" fill="#444444" font-family="sans-serif">醫生簽署：___________</text>
+<text x="160" y="200" font-size="9" text-anchor="middle" fill="#aaaaaa" font-family="sans-serif">此為模擬文件，僅供系統演示使用</text>
+</svg>`);
+
 function renderLeave() {
   const s = currentStudent;
   document.getElementById('page-leave').innerHTML = heroHTML() + `
@@ -701,44 +754,162 @@ function renderLeave() {
             <input class="form-input" id="leaveDays" type="number" min="1" max="30" value="1">
           </div>
         </div>
-        <label class="form-label">請假原因</label>
+
+        <label class="form-label">請假原因（病假／事假）</label>
         <input class="form-input" id="leaveReason" placeholder="例：發燒、家庭事務...">
+
+        <label class="form-label">上傳醫生證明書／相關證明（支援手機拍照或 PDF）</label>
+        <div id="uploadDropzone" class="upload-dropzone" onclick="document.getElementById('fileInput').click()">
+          <div class="upload-ico">📎</div>
+          <div class="upload-text">點擊上傳檔案<br><span style="color:var(--muted);font-size:11px">支援圖片拍照 / PDF，最大 10MB</span></div>
+        </div>
+        <input type="file" id="fileInput" accept="image/*,.pdf" style="display:none" onchange="handleFileSelect(event)">
+        <div id="uploadPreviewBox" class="upload-preview-box" style="display:none;">
+          <div id="uploadPreviewInner" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;"></div>
+          <button class="btn btn-outline" style="font-size:11px;padding:6px 10px;flex-shrink:0;" onclick="removeFile()">✕ 移除重選</button>
+        </div>
+        <button class="btn btn-outline upload-mock-btn" style="font-size:11px;" onclick="loadMockDoc()">🩺 一鍵載入模擬醫生紙（Demo）</button>
+
         <label class="form-label">備註（可選）</label>
         <input class="form-input" id="leaveNote" placeholder="例：已預約醫生、會提供醫生證明...">
+
         <div style="display:flex;gap:10px;margin-top:4px;">
           <button class="btn btn-green" onclick="submitLeave()">提交申請</button>
-          <button class="btn btn-outline" onclick="document.getElementById('leaveReason').value=''">清除</button>
+          <button class="btn btn-outline" onclick="resetLeaveForm()">清除</button>
         </div>
       </div>
     </div>
 
     <div class="card">
-      <div class="sec-title">📋 歷史請假記錄</div>
+      <div class="sec-title">📋 請假紀錄列表</div>
       <table class="t-table">
-        <thead><tr><th>日期</th><th>原因</th><th>天數</th><th>狀態</th></tr></thead>
+        <thead><tr><th>日期</th><th>原因</th><th>天數</th><th>證明文件</th><th>狀態</th></tr></thead>
         <tbody id="leaveHistBody">
-          ${s.leaveHistory.map(l=>`
-          <tr>
-            <td>${l.date}</td>
-            <td>${l.reason}</td>
-            <td>${l.days} 天</td>
-            <td><span class="pill ${l.status==='approved'?'p-green':l.status==='rejected'?'p-red':'p-yellow'}">${l.status==='approved'?'已批准':l.status==='rejected'?'未批准':'審批中'}</span></td>
-          </tr>`).join('')}
+          ${renderLeaveRows(s.leaveHistory)}
         </tbody>
       </table>
     </div>`;
+  renderFilePreview();
 }
 
+function renderLeaveRows(list) {
+  return list.map(l=>{
+    const st = leaveStatusPill(l.status);
+    const docCell = l.hasDoc
+      ? `<span class="doc-chip">📎 ${l.docName || '證明文件'}</span>`
+      : '<span style="color:var(--muted);font-size:12px;">—</span>';
+    const hint = l.status === 'pending_doc'
+      ? `<div class="leave-note-hint">批核後將自動更新考勤紀錄並歸檔至學生健康檔案</div>`
+      : '';
+    return `
+    <tr>
+      <td>${l.date}</td>
+      <td>${l.reason}</td>
+      <td>${l.days} 天</td>
+      <td>${docCell}</td>
+      <td><span class="pill ${st.cls}">${st.txt}</span>${hint}</td>
+    </tr>`;
+  }).join('');
+}
+
+// 真實檔案選擇
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) {
+    showToast('⚠️ 檔案過大，請選擇少於 10MB 的檔案');
+    e.target.value = '';
+    return;
+  }
+  selectedFile = file;
+  if (file.type.startsWith('image/')) {
+    const reader = new FileReader();
+    reader.onload = ev => { selectedFileDataUrl = ev.target.result; renderFilePreview(); };
+    reader.readAsDataURL(file);
+  } else {
+    selectedFileDataUrl = null; // PDF 等非圖片不產生縮圖
+    renderFilePreview();
+  }
+}
+
+// 依目前 selectedFile 狀態刷新上傳區塊 UI
+function renderFilePreview() {
+  const dropzone = document.getElementById('uploadDropzone');
+  const box = document.getElementById('uploadPreviewBox');
+  const inner = document.getElementById('uploadPreviewInner');
+  if (!dropzone || !box || !inner) return; // 目前不在請假頁面
+
+  if (!selectedFile) {
+    dropzone.style.display = 'flex';
+    box.style.display = 'none';
+    return;
+  }
+
+  dropzone.style.display = 'none';
+  box.style.display = 'flex';
+
+  const isPdf = (selectedFile.type === 'application/pdf') || /\.pdf$/i.test(selectedFile.name);
+  const sizeKB = selectedFile.size / 1024;
+  const sizeTxt = sizeKB > 1024 ? (sizeKB/1024).toFixed(2) + ' MB' : sizeKB.toFixed(1) + ' KB';
+
+  const thumbHTML = (selectedFileDataUrl && !isPdf)
+    ? `<img src="${selectedFileDataUrl}" class="upload-thumb-img">`
+    : `<div class="upload-thumb-icon">${isPdf ? '📄' : '🖼'}</div>`;
+
+  inner.innerHTML = `
+    ${thumbHTML}
+    <div class="upload-file-info">
+      <div class="upload-file-name">${selectedFile.name}</div>
+      <div class="upload-file-size">${sizeTxt}${selectedFile._mock ? ' · 模擬檔案' : ''}</div>
+    </div>`;
+}
+
+// 移除重選
+function removeFile() {
+  selectedFile = null;
+  selectedFileDataUrl = null;
+  const fi = document.getElementById('fileInput');
+  if (fi) fi.value = '';
+  renderFilePreview();
+}
+
+// 一鍵載入模擬醫生紙（方便演示，無需真實拍照）
+function loadMockDoc() {
+  selectedFile = { name: '醫生證明書_模擬.jpg', size: 186368, type: 'image/jpeg', _mock: true };
+  selectedFileDataUrl = MOCK_DOC_DATAURL;
+  renderFilePreview();
+  showToast('🩺 已載入模擬醫生紙');
+}
+
+// 清除表單（含移除已選檔案）
+function resetLeaveForm() {
+  selectedFile = null;
+  selectedFileDataUrl = null;
+  renderLeave();
+}
+
+// 提交請假申請 → 狀態閉環
 function submitLeave() {
   const reason = document.getElementById('leaveReason').value.trim();
   if (!reason) { showToast('請填寫請假原因'); return; }
+
+  const hasDoc = !!selectedFile;
+
   currentStudent.leaveHistory.unshift({
     date: document.getElementById('leaveDate').value,
-    days: parseInt(document.getElementById('leaveDays').value)||1,
+    days: parseInt(document.getElementById('leaveDays').value) || 1,
     reason,
-    status:'pending'
+    status: hasDoc ? 'pending_doc' : 'pending',
+    hasDoc,
+    docName: hasDoc ? selectedFile.name : '',
   });
-  showToast('請假申請已提交，等待老師批核 ✓');
+
+  showToast(hasDoc
+    ? '✅ 請假申請已提交（已附醫生證明），等待班主任批核'
+    : '請假申請已提交，等待老師批核 ✓');
+
+  selectedFile = null;
+  selectedFileDataUrl = null;
   renderLeave();
 }
 
@@ -791,7 +962,8 @@ function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2400);
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 2800);
 }
 </script>
 </body>
