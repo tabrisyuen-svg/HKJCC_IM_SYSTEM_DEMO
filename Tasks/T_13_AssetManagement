@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M11 · 校園資產 QR 借還與盤點系統</title>
+
+<!-- ⚠️ 依賴 Theme：與其他頁面共用 ../Theme/theme.css，缺少時用本地 fallback 值 -->
+<link rel="stylesheet" href="../Theme/theme.css" onerror="console.warn('[M11] theme.css 未找到，使用內建 fallback 樣式')">
+<script src="../Theme/theme.js" onerror="console.warn('[M11] theme.js 未找到，略過')"></script>
+<!-- ⚠️ DB依賴：../db.js 載入後自動切換真實數據，缺少時降級 DEMO 模式 -->
+<script src="../db.js" onerror="console.warn('[M11] db.js 未找到，使用 DEMO 數據')"></script>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js" crossorigin></script>
+
+<style>
+:root{
+  /* 本地補充色（theme.css 沒有定義的） */
+  --yellow:#F5C518;--d-red:#EF4444;--d-purple:#8B5CF6;
+  --d-blue:#3B82F6;--d-teal:#06B6D4;--d-lime:#22C55E;--d-orange:#F59E0B;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--dark,#0b0b0f);color:var(--text,#f4f4f5);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC","Microsoft JhengHei",sans-serif;}
+
+#dbStatusBar{display:flex;align-items:center;gap:8px;padding:8px 16px;
+  background:var(--card2,#15151a);border-bottom:1px solid var(--border,#27272a);
+  font-size:12px;color:var(--muted,#a1a1aa);}
+#dbDot{width:8px;height:8px;border-radius:50%;background:var(--co,#FF9500);flex-shrink:0;}
+#modeChip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--co,#FF9500);color:#fff;}
+
+.wrap{max-width:1280px;margin:0 auto;padding:16px;}
+.card{background:var(--card,#18181b);border:1px solid var(--border,#27272a);border-radius:16px;padding:16px;margin-bottom:16px;}
+.grid3{display:grid;grid-template-columns:2.1fr 1fr;gap:20px;}
+@media (max-width:960px){.grid3{grid-template-columns:1fr;}}
+h1,h2,h3{margin:0;}
+.btn{padding:8px 16px;border-radius:10px;font-size:13px;font-weight:700;border:none;cursor:pointer;transition:.15s;}
+.btn-primary{background:var(--cg,#34C759);color:#fff;}
+.btn-primary:hover{opacity:.85;}
+.btn-secondary{background:var(--card2,#1f1f23);color:var(--text,#f4f4f5);border:1px solid var(--border,#3f3f46);}
+.btn-secondary:hover{background:#27272a;}
+.btn-danger{background:var(--d-red,#EF4444);color:#fff;}
+.btn-ghost{background:transparent;color:var(--muted,#a1a1aa);}
+.btn:disabled{opacity:.35;cursor:not-allowed;}
+.btn-sm{padding:6px 10px;font-size:12px;}
+.pill{padding:8px 16px;border-radius:999px;font-size:13px;font-weight:700;border:1px solid var(--border,#3f3f46);
+  background:var(--card,#18181b);color:var(--muted,#a1a1aa);cursor:pointer;white-space:nowrap;}
+.pill.active{background:var(--cg,#34C759);color:#fff;border-color:var(--cg,#34C759);}
+.tabnav{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;}
+.tab-btn{padding:10px 18px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;
+  border:1px solid var(--border,#3f3f46);background:var(--card,#18181b);color:var(--muted,#a1a1aa);}
+.tab-btn.active{background:var(--cb,#3B82F6);color:#fff;border-color:var(--cb,#3B82F6);}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid;white-space:nowrap;}
+.badge-green{background:rgba(52,199,89,.15);color:var(--cg,#34C759);border-color:rgba(52,199,89,.3);}
+.badge-amber{background:rgba(255,149,0,.15);color:var(--co,#FF9500);border-color:rgba(255,149,0,.3);}
+.badge-red{background:rgba(239,68,68,.15);color:var(--d-red,#EF4444);border-color:rgba(239,68,68,.3);}
+.badge-blue{background:rgba(59,130,246,.15);color:var(--cb,#3B82F6);border-color:rgba(59,130,246,.3);}
+.badge-purple{background:rgba(139,92,246,.15);color:var(--d-purple,#8B5CF6);border-color:rgba(139,92,246,.3);}
+.badge-zinc{background:rgba(161,161,170,.15);color:var(--muted,#a1a1aa);border-color:rgba(161,161,170,.3);}
+label.field-label{display:block;font-size:11px;font-weight:700;color:var(--muted,#a1a1aa);margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em;}
+.field{margin-bottom:14px;}
+.input,select,textarea{width:100%;background:var(--card2,#1f1f23);border:1px solid var(--border,#3f3f46);
+  border-radius:10px;padding:8px 12px;font-size:13px;color:var(--text,#f4f4f5);outline:none;}
+.input:focus,select:focus,textarea:focus{border-color:var(--cg,#34C759);}
+.hint{font-size:11px;color:var(--muted,#71717a);margin-top:4px;}
+.row{display:flex;gap:12px;flex-wrap:wrap;}
+.row>*{flex:1;min-width:120px;}
+.scroll-y{max-height:420px;overflow-y:auto;padding-right:4px;}
+.log-item{font-size:12px;border-left:2px solid var(--border,#3f3f46);padding-left:10px;margin-bottom:8px;}
+.asset-row{border:1px solid var(--border,#27272a);border-radius:12px;padding:12px;margin-bottom:10px;}
+.asset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;}
+
+/* 進度條 */
+.progress-track{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--card2,#1f1f23);
+  border:1px solid var(--border,#3f3f46);margin:10px 0;}
+.progress-seg{height:100%;transition:width .3s;}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;
+  padding:16px;z-index:50;}
+.modal-box{background:var(--card,#18181b);border:1px solid var(--border,#3f3f46);border-radius:18px;
+  padding:20px;max-width:460px;width:100%;max-height:88vh;overflow-y:auto;}
+
+/* 假 QR Code 預覽 */
+.qr-grid{display:grid;grid-template-columns:repeat(9,1fr);width:108px;height:108px;background:#fff;padding:6px;border-radius:8px;}
+.qr-grid>div{width:12px;height:12px;}
+.qr-wrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
+
+.id-card{border:1px dashed var(--border,#3f3f46);border-radius:12px;padding:12px;margin-bottom:14px;}
+.id-row{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;color:var(--muted,#a1a1aa);}
+.id-row b{color:var(--text,#f4f4f5);font-weight:600;}
+</style>
+</head>
+<body>
+
+<div id="dbStatusBar">
+  <span id="dbDot"></span>
+  <span id="dbTxt">Demo 模式</span>
+  <span id="modeChip">DEMO</span>
+  <span style="margin-left:auto;color:var(--muted,#71717a);">M11 · 校園資產 QR 借還與盤點系統</span>
+</div>
+
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState } = React;
+
+/* ══════════════════════════════════════════════════
+   工具函式
+══════════════════════════════════════════════════ */
+function pad(n,len=2){ return n.toString().padStart(len,"0"); }
+function fmtDate(d){ return d.toISOString().slice(0,10); }
+function daysAgo(n){ const d=new Date(); d.setDate(d.getDate()-n); return fmtDate(d); }
+function daysFromNow(n){ const d=new Date(); d.setDate(d.getDate()+n); return fmtDate(d); }
+function nowLabel(){ const d=new Date();
+  return `${fmtDate(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function toDatetimeLocal(d){ return `${fmtDate(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function diffDays(dateStr){ // 目標日期 - 今天
+  const target=new Date(dateStr); const today=new Date();
+  target.setHours(0,0,0,0); today.setHours(0,0,0,0);
+  return Math.round((target-today)/86400000);
+}
+function money(n){ return "$"+Number(n).toLocaleString(); }
+let _idCounter=1;
+function uid(prefix){ return `${prefix}-${(_idCounter++).toString().padStart(4,"0")}`; }
+
+/* 假 QR Code 圖案產生器（示範用，非真實可掃碼） */
+function fakeQrGrid(str,size=9){
+  let h=0; for(let i=0;i<str.length;i++){ h=(h*31+str.charCodeAt(i))>>>0; }
+  const arr=[];
+  for(let i=0;i<size*size;i++){ h=(h*1103515245+12345)>>>0; arr.push((h>>16)%2===0); }
+  return arr;
+}
+function QrPreview({code}){
+  const grid=fakeQrGrid(code);
+  return <div className="qr-grid">
+    {grid.map((v,i)=><div key={i} style={{background:v?"#000":"transparent"}} />)}
+  </div>;
+}
+
+const CATEGORY_LABELS={IT:"IT 電腦設備",AV:"影音投影",STEAM:"STEAM 教具",SPORT:"體育器材"};
+const STATUS_LABELS={available:"在庫可用",borrowed:"已借出",repair:"維修中",decommission:"待報廢"};
+const STATUS_COLORS={available:"green",borrowed:"blue",repair:"red",decommission:"zinc"};
+
+/* ══════════════════════════════════════════════════
+   DB INTERFACE · M11
+   ⚠️ 此頁面設計為配合 ../db.js 使用
+   · db.js 存在且設定 window.DB → 自動切換真實數據
+   · 未偵測到 window.DB       → 使用下方 DEMO 數據
+   ──────────────────────────────────────────────────
+   db.js 實裝規範（供日後對接）：
+     window.DB = supabase.createClient(URL, KEY)
+   資料表參考：
+     m11_assets      → 資產主檔（編號/類別/狀態/購入保養資訊）
+     m11_repair_logs → 維修記錄
+     m11_borrow_logs → 借還記錄
+══════════════════════════════════════════════════ */
+const M11_DB = {
+  hasDB: () => typeof window.DB !== 'undefined',
+
+  updateStatus(){
+    const dot=document.getElementById('dbDot');
+    const txt=document.getElementById('dbTxt');
+    const chip=document.getElementById('modeChip');
+    if (this.hasDB()){
+      dot.style.background='var(--cg, #34C759)';
+      txt.textContent='Supabase 已連線';
+      chip.textContent='LIVE'; chip.style.background='var(--cg, #34C759)';
+    } else {
+      dot.style.background='var(--co, #FF9500)';
+      txt.textContent='Demo 模式';
+      chip.textContent='DEMO'; chip.style.background='var(--co, #FF9500)';
+    }
+  },
+
+  async getAssets(){
+    if (this.hasDB()){
+      const { data, error } = await window.DB.from('m11_assets').select('*');
+      if (!error && data?.length) return data;
+    }
+    return DEMO_ASSETS;
+  },
+  async getRepairLogs(){
+    if (this.hasDB()){
+      const { data, error } = await window.DB.from('m11_repair_logs').select('*');
+      if (!error && data?.length) return data;
+    }
+    return DEMO_REPAIR_LOGS;
+  },
+  async getBorrowLogs(){
+    if (this.hasDB()){
+      const { data, error } = await window.DB.from('m11_borrow_logs').select('*');
+      if (!error && data?.length) return data;
+    }
+    return DEMO_BORROW_LOGS;
+  },
+};
+
+/* ══ DEMO DATA ══════════════════════════════════
+   db.js 未接駁時的備用數據
+   實裝後此區塊仍保留作 fallback / 離線備份
+═══════════════════════════════════════════════ */
+const DEMO_ASSETS = [
+  { assetId:"IPAD-CART-01", name:"流動平板電腦車（30部 iPad）", category:"IT", status:"available",
+    location:"電腦室儲存室", purchaseDate:daysAgo(420), purchasePrice:180000,
+    warrantyExpiry:daysFromNow(345), lastMaintenanceDate:daysAgo(20), maintenanceIntervalDays:90,
+    usageCount:48, repairCount:1, cumulativeRepairCost:2500,
+    currentBorrower:null, borrowPurpose:null, borrowAt:null, expectedReturn:null, maintenanceScheduled:false },
+
+  // ⚠️ 示範重點資產：半年內報修4次、保養已逾期10天內到期，同時觸發「保養預警」與「採購建議」
+  { assetId:"PROJ-HALL-02", name:"禮堂雷射投影機", category:"AV", status:"available",
+    location:"學校禮堂 控制室", purchaseDate:daysAgo(760), purchasePrice:45000,
+    warrantyExpiry:daysAgo(30), lastMaintenanceDate:daysAgo(170), maintenanceIntervalDays:180,
+    usageCount:310, repairCount:4, cumulativeRepairCost:27000,
+    currentBorrower:null, borrowPurpose:null, borrowAt:null, expectedReturn:null, maintenanceScheduled:false },
+
+  { assetId:"CAM-STEAM-05", name:"航拍機套裝", category:"STEAM", status:"borrowed",
+    location:"STEAM 室", purchaseDate:daysAgo(300), purchasePrice:32000,
+    warrantyExpiry:daysFromNow(65), lastMaintenanceDate:daysAgo(40), maintenanceIntervalDays:120,
+    usageCount:22, repairCount:0, cumulativeRepairCost:0,
+    currentBorrower:"陳老師", borrowPurpose:"STEAM 課後活動 － 航拍攝影工作坊",
+    borrowAt:`${daysAgo(1)} 14:30`, expectedReturn:`${daysFromNow(2)}T16:00`, maintenanceScheduled:false },
+
+  // ⚠️ 示範：保養已嚴重逾期，觸發紅色逾期警示
+  { assetId:"SPORT-BAD-12", name:"羽毛球發球機", category:"SPORT", status:"repair",
+    location:"體育館 器材室", purchaseDate:daysAgo(900), purchasePrice:15000,
+    warrantyExpiry:daysAgo(540), lastMaintenanceDate:daysAgo(200), maintenanceIntervalDays:90,
+    usageCount:150, repairCount:2, cumulativeRepairCost:6000,
+    currentBorrower:null, borrowPurpose:null, borrowAt:null, expectedReturn:null, maintenanceScheduled:false },
+
+  { assetId:"PC-LAB-30", name:"電腦室手提電腦（15部）", category:"IT", status:"available",
+    location:"電腦室", purchaseDate:daysAgo(500), purchasePrice:225000,
+    warrantyExpiry:daysFromNow(130), lastMaintenanceDate:daysAgo(60), maintenanceIntervalDays:90,
+    usageCount:200, repairCount:0, cumulativeRepairCost:0,
+    currentBorrower:null, borrowPurpose:null, borrowAt:null, expectedReturn:null, maintenanceScheduled:false },
+
+  // ⚠️ 示範：保養剛好落在14天門檻邊界 + 維修成本達5成，雙重觸發
+  { assetId:"PROJ-3A-01", name:"3A 課室投影機", category:"AV", status:"available",
+    location:"3A 課室", purchaseDate:daysAgo(600), purchasePrice:18000,
+    warrantyExpiry:daysAgo(10), lastMaintenanceDate:daysAgo(166), maintenanceIntervalDays:180,
+    usageCount:280, repairCount:2, cumulativeRepairCost:9000,
+    currentBorrower:null, borrowPurpose:null, borrowAt:null, expectedReturn:null, maintenanceScheduled:false },
+
+  { assetId:"STEAM-3DPRINT-02", name:"3D 打印機", category:"STEAM", status:"borrowed",
+    location:"STEAM 室", purchaseDate:daysAgo(250), purchasePrice:28000,
+    warrantyExpiry:daysFromNow(115), lastMaintenanceDate:daysAgo(10), maintenanceIntervalDays:60,
+    usageCount:35, repairCount:1, cumulativeRepairCost:1500,
+    currentBorrower:"黃老師", borrowPurpose:"STEAM 創客課 － 立體模型打印",
+    borrowAt:`${daysAgo(3)} 09:00`, expectedReturn:`${daysFromNow(4)}T17:00`, maintenanceScheduled:false },
+
+  { assetId:"SPORT-MAT-08", name:"體操軟墊套裝", category:"SPORT", status:"available",
+    location:"體育館 器材室", purchaseDate:daysAgo(1200), purchasePrice:8000,
+    warrantyExpiry:daysAgo(800), lastMaintenanceDate:daysAgo(30), maintenanceIntervalDays:365,
+    usageCount:60, repairCount:0, cumulativeRepairCost:0,
+    currentBorrower:null, borrowPurpose:null, borrowAt:null, expectedReturn:null, maintenanceScheduled:false },
+
+  // ⚠️ 示範：機齡老舊 + 報修率高 + 維修成本達新機約65%，列入汰換建議
+  { assetId:"CAM-PHOTO-03", name:"攝影器材套裝（相機＋燈架）", category:"AV", status:"repair",
+    location:"視藝室", purchaseDate:daysAgo(1100), purchasePrice:52000,
+    warrantyExpiry:daysAgo(650), lastMaintenanceDate:daysAgo(50), maintenanceIntervalDays:180,
+    usageCount:190, repairCount:3, cumulativeRepairCost:34000,
+    currentBorrower:null, borrowPurpose:null, borrowAt:null, expectedReturn:null, maintenanceScheduled:false },
+
+  // ⚠️ 示範：維修成本達新機92%，已標示「待報廢」，不再納入保養/採購分析（已處理完畢）
+  { assetId:"IPAD-MINI-09", name:"iPad mini 教學套（10部）", category:"IT", status:"decommission",
+    location:"倉庫（待報廢）", purchaseDate:daysAgo(1600), purchasePrice:60000,
+    warrantyExpiry:daysAgo(1200), lastMaintenanceDate:daysAgo(400), maintenanceIntervalDays:90,
+    usageCount:400, repairCount:5, cumulativeRepairCost:55000,
+    currentBorrower:null, borrowPurpose:null, borrowAt:null, expectedReturn:null, maintenanceScheduled:false },
+];
+
+const DEMO_REPAIR_LOGS = [
+  { id:uid("RP"), assetId:"PROJ-HALL-02", date:daysAgo(165), cost:6000, note:"燈泡故障更換" },
+  { id:uid("RP"), assetId:"PROJ-HALL-02", date:daysAgo(110), cost:7500, note:"色彩偏移，主機板校準" },
+  { id:uid("RP"), assetId:"PROJ-HALL-02", date:daysAgo(60),  cost:8000, note:"過熱自動關機，風扇更換" },
+  { id:uid("RP"), assetId:"PROJ-HALL-02", date:daysAgo(15),  cost:5500, note:"訊號源不穩定，接口維修" },
+  { id:uid("RP"), assetId:"SPORT-BAD-12", date:daysAgo(190), cost:2500, note:"發球輪帶鬆脱" },
+  { id:uid("RP"), assetId:"SPORT-BAD-12", date:daysAgo(80),  cost:3500, note:"電源模組故障" },
+  { id:uid("RP"), assetId:"PROJ-3A-01",   date:daysAgo(150), cost:4000, note:"畫面閃爍，電源板維修" },
+  { id:uid("RP"), assetId:"PROJ-3A-01",   date:daysAgo(40),  cost:5000, note:"燈泡壽命將盡更換" },
+  { id:uid("RP"), assetId:"STEAM-3DPRINT-02", date:daysAgo(8), cost:1500, note:"噴頭堵塞清理" },
+  { id:uid("RP"), assetId:"CAM-PHOTO-03", date:daysAgo(300), cost:9000,  note:"感光元件維修" },
+  { id:uid("RP"), assetId:"CAM-PHOTO-03", date:daysAgo(120), cost:12000, note:"對焦馬達更換" },
+  { id:uid("RP"), assetId:"CAM-PHOTO-03", date:daysAgo(45),  cost:13000, note:"機身進水維修" },
+  { id:uid("RP"), assetId:"IPAD-MINI-09", date:daysAgo(500), cost:9000,  note:"電池老化更換" },
+  { id:uid("RP"), assetId:"IPAD-MINI-09", date:daysAgo(420), cost:10000, note:"螢幕破裂維修" },
+  { id:uid("RP"), assetId:"IPAD-MINI-09", date:daysAgo(300), cost:11000, note:"系統無法更新，主機板問題" },
+  { id:uid("RP"), assetId:"IPAD-MINI-09", date:daysAgo(180), cost:12000, note:"充電接口損壞" },
+  { id:uid("RP"), assetId:"IPAD-MINI-09", date:daysAgo(60),  cost:13000, note:"電池再次鼓脹，安全問題" },
+  { id:uid("RP"), assetId:"IPAD-CART-01", date:daysAgo(90),  cost:2500, note:"充電車其中一組插口故障" },
+];
+
+const DEMO_BORROW_LOGS = [
+  { id:uid("BR"), assetId:"CAM-STEAM-05", borrower:"陳老師", purpose:"STEAM 課後活動 － 航拍攝影工作坊",
+    borrowAt:`${daysAgo(1)} 14:30`, expectedReturn:`${daysFromNow(2)}T16:00`, returnedAt:null, condition:null },
+  { id:uid("BR"), assetId:"STEAM-3DPRINT-02", borrower:"黃老師", purpose:"STEAM 創客課 － 立體模型打印",
+    borrowAt:`${daysAgo(3)} 09:00`, expectedReturn:`${daysFromNow(4)}T17:00`, returnedAt:null, condition:null },
+  { id:uid("BR"), assetId:"PROJ-HALL-02", borrower:"李老師", purpose:"週會簡報",
+    borrowAt:`${daysAgo(7)} 08:00`, expectedReturn:`${daysAgo(7)}T10:00`, returnedAt:`${daysAgo(7)} 10:05`, condition:"normal" },
+  { id:uid("BR"), assetId:"IPAD-CART-01", borrower:"馬老師", purpose:"中二級電子學習課",
+    borrowAt:`${daysAgo(10)} 09:00`, expectedReturn:`${daysAgo(10)}T12:00`, returnedAt:`${daysAgo(10)} 11:55`, condition:"normal" },
+];
+
+const DEMO_NOTIFY_LOGS = [
+  { id:uid("NT"), time:nowLabel(), text:"系統已載入 10 項資產紀錄", tone:"zinc" },
+];
+
+/* 運行時活躍數據（DB 接駁後可被覆寫） */
+let assetsRuntime     = DEMO_ASSETS;
+let repairLogsRuntime = DEMO_REPAIR_LOGS;
+let borrowLogsRuntime = DEMO_BORROW_LOGS;
+let notifyLogsRuntime = DEMO_NOTIFY_LOGS;
+
+/* ══════════════════════════════════════════════════
+   共用 UI 元件
+══════════════════════════════════════════════════ */
+function Badge({children,color="zinc"}){ return <span className={`badge badge-${color}`}>{children}</span>; }
+function Btn({children,onClick,variant="primary",className="",disabled,type="button"}){
+  return <button type={type} disabled={disabled} onClick={onClick}
+    className={`btn btn-${variant} ${className}`}>{children}</button>;
+}
+function Field({label,children,hint}){
+  return <div className="field"><label className="field-label">{label}</label>{children}
+    {hint && <p className="hint">{hint}</p>}</div>;
+}
+function NotifyPanel({logs}){
+  return <div className="card">
+    <h3 style={{fontWeight:700,marginBottom:12,fontSize:14,color:"var(--muted,#a1a1aa)"}}>🔔 系統通知記錄</h3>
+    <div className="scroll-y">
+      {logs.map(l=>(
+        <div key={l.id} className="log-item" style={{borderColor:
+          l.tone==="green"?"#34d399": l.tone==="red"?"#f87171":
+          l.tone==="amber"?"#fbbf24": l.tone==="purple"?"#c084fc":
+          l.tone==="blue"?"#60a5fa":"#52525b"}}>
+          <div style={{display:"flex",justifyContent:"space-between",color:"var(--muted,#71717a)",marginBottom:2}}>
+            <span>🔔 系統</span><span>{l.time}</span>
+          </div>
+          <p style={{margin:0,color:"var(--text,#e4e4e7)"}}>{l.text}</p>
+        </div>
+      ))}
+    </div>
+  </div>;
+}
+
+/* ══════════════════════════════════════════════════
+   頁籤一：極速 QR Code 掃描借還與登記
+══════════════════════════════════════════════════ */
+const QUICK_SCAN_IDS=["IPAD-CART-01","PROJ-HALL-02","CAM-STEAM-05","SPORT-BAD-12"];
+
+function ScanTab({assets,repairLogs,pushNotify,updateAsset,addAsset,addBorrowLog,addRepairLog}){
+  const [scanId,setScanId]=useState(null);
+  const [selectId,setSelectId]=useState("");
+  const [borrowForm,setBorrowForm]=useState({borrower:"",purpose:"",expectedReturn:toDatetimeLocal(new Date(Date.now()+2*3600*1000))});
+  const [returnCondition,setReturnCondition]=useState("normal");
+
+  const [regForm,setRegForm]=useState({name:"",category:"IT",location:"",purchaseDate:fmtDate(new Date()),
+    purchasePrice:"",warrantyExpiry:"",maintenanceIntervalDays:90});
+  const [newAssetPreview,setNewAssetPreview]=useState(null);
+
+  const scanAsset = assets.find(a=>a.assetId===scanId);
+
+  function openScan(id){
+    setScanId(id);
+    setBorrowForm({borrower:"",purpose:"",expectedReturn:toDatetimeLocal(new Date(Date.now()+2*3600*1000))});
+    setReturnCondition("normal");
+  }
+  function closeScan(){ setScanId(null); }
+
+  function handleCheckout(e){
+    e.preventDefault();
+    if(!borrowForm.borrower.trim()) return alert("請輸入借用人姓名");
+    if(!borrowForm.purpose.trim()) return alert("請輸入借用用途");
+    updateAsset(scanAsset.assetId,{
+      status:"borrowed", currentBorrower:borrowForm.borrower, borrowPurpose:borrowForm.purpose,
+      borrowAt:nowLabel(), expectedReturn:borrowForm.expectedReturn, usageCount:scanAsset.usageCount+1,
+    });
+    addBorrowLog({ id:uid("BR"), assetId:scanAsset.assetId, borrower:borrowForm.borrower,
+      purpose:borrowForm.purpose, borrowAt:nowLabel(), expectedReturn:borrowForm.expectedReturn,
+      returnedAt:null, condition:null });
+    pushNotify(`📤 ${scanAsset.name}（${scanAsset.assetId}）已由 ${borrowForm.borrower} 掃描借出`,"blue");
+    closeScan();
+  }
+
+  function handleCheckin(e){
+    e.preventDefault();
+    const isNormal = returnCondition==="normal";
+    if(isNormal){
+      updateAsset(scanAsset.assetId,{ status:"available", currentBorrower:null, borrowPurpose:null,
+        borrowAt:null, expectedReturn:null });
+      pushNotify(`📥 ${scanAsset.name}（${scanAsset.assetId}）已掃描歸還，狀態正常`,"green");
+    } else {
+      const repairCost=2000;
+      updateAsset(scanAsset.assetId,{ status:"repair", currentBorrower:null, borrowPurpose:null,
+        borrowAt:null, expectedReturn:null, repairCount:scanAsset.repairCount+1,
+        cumulativeRepairCost:scanAsset.cumulativeRepairCost+repairCost });
+      addRepairLog({ id:uid("RP"), assetId:scanAsset.assetId, date:fmtDate(new Date()), cost:repairCost,
+        note:"歸還時發現異常，待工程師評估" });
+      pushNotify(`⚠️ ${scanAsset.name}（${scanAsset.assetId}）歸還時發現異常，已自動轉入 T-12 報修工單並通知IT主任`,"red");
+    }
+    closeScan();
+  }
+
+  function handleRegister(e){
+    e.preventDefault();
+    const { name, category, location, purchaseDate, purchasePrice, warrantyExpiry, maintenanceIntervalDays } = regForm;
+    if(!name.trim()||!location.trim()||!purchasePrice) return alert("請完整填寫設備名稱、位置及購入價格");
+    const existing = assets.filter(a=>new RegExp(`^${category}-\\d+$`).test(a.assetId));
+    const nums = existing.map(a=>parseInt(a.assetId.split("-").pop(),10));
+    const next = (nums.length?Math.max(...nums):0)+1;
+    const newId = `${category}-${pad(next)}`;
+    const newAsset = {
+      assetId:newId, name, category, status:"available", location,
+      purchaseDate, purchasePrice:Number(purchasePrice),
+      warrantyExpiry: warrantyExpiry||daysFromNow(365),
+      lastMaintenanceDate: purchaseDate, maintenanceIntervalDays:Number(maintenanceIntervalDays)||90,
+      usageCount:0, repairCount:0, cumulativeRepairCost:0,
+      currentBorrower:null, borrowPurpose:null, borrowAt:null, expectedReturn:null, maintenanceScheduled:false,
+    };
+    addAsset(newAsset);
+    pushNotify(`🆕 新資產已登記：${name}（${newId}）`,"purple");
+    setNewAssetPreview(newAsset);
+    setRegForm({name:"",category:"IT",location:"",purchaseDate:fmtDate(new Date()),
+      purchasePrice:"",warrantyExpiry:"",maintenanceIntervalDays:90});
+  }
+
+  const recentBorrows = [...assets].filter(a=>a.borrowAt).slice(0,5);
+
+  return <>
+    <div className="card">
+      <h2 style={{fontWeight:700,marginBottom:12}}>📷 模擬掃描器面板</h2>
+      <p className="hint" style={{marginBottom:12}}>點擊下方按鈕模擬掃描設備 QR Code，即時彈出「電子身份證」</p>
+      <div className="row" style={{marginBottom:12}}>
+        {QUICK_SCAN_IDS.map(id=>{
+          const a=assets.find(x=>x.assetId===id);
+          if(!a) return null;
+          return <Btn key={id} variant="secondary" onClick={()=>openScan(id)}>
+            📷 {a.assetId}
+          </Btn>;
+        })}
+      </div>
+      <Field label="或選擇其他資產模擬掃描">
+        <div className="row" style={{gap:8}}>
+          <select className="input" value={selectId} onChange={e=>setSelectId(e.target.value)}>
+            <option value="">－ 請選擇資產 －</option>
+            {assets.map(a=><option key={a.assetId} value={a.assetId}>{a.assetId} · {a.name}</option>)}
+          </select>
+          <Btn variant="secondary" disabled={!selectId} onClick={()=>openScan(selectId)}>📷 掃描</Btn>
+        </div>
+      </Field>
+    </div>
+
+    <div className="card">
+      <h2 style={{fontWeight:700,marginBottom:12}}>🆕 新資產快速登記</h2>
+      <form onSubmit={handleRegister}>
+        <Field label="設備名稱">
+          <input className="input" value={regForm.name} onChange={e=>setRegForm(f=>({...f,name:e.target.value}))}
+            placeholder="例：互動電子白板" />
+        </Field>
+        <div className="row">
+          <Field label="類別">
+            <select className="input" value={regForm.category} onChange={e=>setRegForm(f=>({...f,category:e.target.value}))}>
+              {Object.entries(CATEGORY_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+            </select>
+          </Field>
+          <Field label="存放位置">
+            <input className="input" value={regForm.location} onChange={e=>setRegForm(f=>({...f,location:e.target.value}))}
+              placeholder="例：2樓 STEAM 室" />
+          </Field>
+        </div>
+        <div className="row">
+          <Field label="購入日期"><input type="date" className="input" value={regForm.purchaseDate}
+            onChange={e=>setRegForm(f=>({...f,purchaseDate:e.target.value}))} /></Field>
+          <Field label="購入價格 (HKD)"><input type="number" className="input" value={regForm.purchasePrice}
+            onChange={e=>setRegForm(f=>({...f,purchasePrice:e.target.value}))} placeholder="例：15000" /></Field>
+        </div>
+        <div className="row">
+          <Field label="保養到期日（留空預設一年）"><input type="date" className="input" value={regForm.warrantyExpiry}
+            onChange={e=>setRegForm(f=>({...f,warrantyExpiry:e.target.value}))} /></Field>
+          <Field label="保養週期（天）"><input type="number" className="input" value={regForm.maintenanceIntervalDays}
+            onChange={e=>setRegForm(f=>({...f,maintenanceIntervalDays:e.target.value}))} /></Field>
+        </div>
+        <p className="hint" style={{marginBottom:12}}>ℹ️ 新登記資產採用標準編號格式「類別-序號」；歷史資產保留原有命名。</p>
+        <Btn type="submit" style={{width:"100%"}}>🚀 生成資產編號並登記</Btn>
+      </form>
+
+      {newAssetPreview && (
+        <div className="id-card" style={{marginTop:16}}>
+          <p style={{fontWeight:700,marginBottom:10}}>✅ 已生成 QR Code 標籤預覽</p>
+          <div className="qr-wrap">
+            <QrPreview code={newAssetPreview.assetId} />
+            <div>
+              <p style={{margin:0,fontWeight:700}}>{newAssetPreview.assetId}</p>
+              <p style={{margin:0,fontSize:12,color:"var(--muted,#a1a1aa)"}}>{newAssetPreview.name}</p>
+              <p style={{margin:"4px 0 0",fontSize:11,color:"var(--muted,#71717a)"}}>{CATEGORY_LABELS[newAssetPreview.category]} · {newAssetPreview.location}</p>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+
+    <div className="card">
+      <h3 style={{fontWeight:700,marginBottom:12,fontSize:14,color:"var(--muted,#a1a1aa)"}}>📑 最近借還活動</h3>
+      {recentBorrows.length===0 && <p className="hint">暫無借還記錄</p>}
+      {recentBorrows.map(a=>(
+        <div key={a.assetId} className="asset-row" style={{marginBottom:8}}>
+          <div style={{display:"flex",justifyContent:"space-between",gap:8}}>
+            <div>
+              <p style={{margin:0,fontWeight:600,fontSize:13}}>{a.name}（{a.assetId}）</p>
+              <p style={{margin:0,fontSize:12,color:"var(--muted,#71717a)"}}>
+                {a.currentBorrower?`👤 ${a.currentBorrower} · ${a.borrowPurpose}`:"已歸還"}
+              </p>
+            </div>
+            <Badge color={STATUS_COLORS[a.status]}>{STATUS_LABELS[a.status]}</Badge>
+          </div>
+        </div>
+      ))}
+    </div>
+
+    {scanAsset && (
+      <div className="modal-overlay" onClick={closeScan}>
+        <div className="modal-box" onClick={e=>e.stopPropagation()}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
+            <h3 style={{fontWeight:700}}>📇 電子身份證</h3>
+            <button onClick={closeScan} style={{background:"none",border:"none",color:"var(--muted,#71717a)",cursor:"pointer",fontSize:16}}>✕</button>
+          </div>
+          <div className="qr-wrap" style={{marginBottom:12}}>
+            <QrPreview code={scanAsset.assetId} />
+            <div>
+              <p style={{margin:0,fontWeight:700,fontSize:15}}>{scanAsset.name}</p>
+              <p style={{margin:"2px 0 0",fontSize:12,color:"var(--muted,#71717a)"}}>{scanAsset.assetId}</p>
+            </div>
+          </div>
+          <div className="id-card">
+            <div className="id-row"><span>類別</span><b>{CATEGORY_LABELS[scanAsset.category]}</b></div>
+            <div className="id-row"><span>存放位置</span><b>{scanAsset.location}</b></div>
+            <div className="id-row"><span>購入日期</span><b>{scanAsset.purchaseDate}</b></div>
+            <div className="id-row"><span>保養到期日</span><b>{scanAsset.warrantyExpiry}</b></div>
+            <div className="id-row"><span>當前狀態</span><b><Badge color={STATUS_COLORS[scanAsset.status]}>{STATUS_LABELS[scanAsset.status]}</Badge></b></div>
+            <div className="id-row"><span>歷史維修次數</span><b>{repairLogs.filter(r=>r.assetId===scanAsset.assetId).length} 次</b></div>
+          </div>
+
+          {scanAsset.status==="available" && (
+            <form onSubmit={handleCheckout}>
+              <h4 style={{margin:"0 0 10px",fontSize:13,color:"var(--cg,#34C759)"}}>📤 掃描借出</h4>
+              <Field label="借用人姓名">
+                <input className="input" value={borrowForm.borrower}
+                  onChange={e=>setBorrowForm(f=>({...f,borrower:e.target.value}))} placeholder="例：陳老師" />
+              </Field>
+              <Field label="借用用途">
+                <textarea className="input" rows={2} value={borrowForm.purpose}
+                  onChange={e=>setBorrowForm(f=>({...f,purpose:e.target.value}))} placeholder="例：科學週開幕禮簡報" />
+              </Field>
+              <Field label="預計歸還時間">
+                <input type="datetime-local" className="input" value={borrowForm.expectedReturn}
+                  onChange={e=>setBorrowForm(f=>({...f,expectedReturn:e.target.value}))} />
+              </Field>
+              <Btn type="submit" style={{width:"100%"}}>✅ 確認掃描借出</Btn>
+            </form>
+          )}
+
+          {scanAsset.status==="borrowed" && (
+            <form onSubmit={handleCheckin}>
+              <h4 style={{margin:"0 0 10px",fontSize:13,color:"var(--cb,#3B82F6)"}}>📥 掃描歸還</h4>
+              <div className="id-card">
+                <div className="id-row"><span>借用人</span><b>{scanAsset.currentBorrower}</b></div>
+                <div className="id-row"><span>借用用途</span><b>{scanAsset.borrowPurpose}</b></div>
+              </div>
+              <Field label="設備狀態">
+                <div className="row">
+                  {[["normal","✅ 正常"],["abnormal","⚠️ 發現異常"]].map(([v,label])=>(
+                    <label key={v} style={{flex:1,textAlign:"center",fontSize:13,padding:"8px 12px",borderRadius:10,cursor:"pointer",
+                      border:`1px solid ${returnCondition===v?(v==="normal"?"var(--cg,#34C759)":"var(--d-red,#EF4444)"):"var(--border,#3f3f46)"}`,
+                      background:returnCondition===v?(v==="normal"?"rgba(52,199,89,.1)":"rgba(239,68,68,.1)"):"transparent",
+                      color:returnCondition===v?(v==="normal"?"var(--cg,#34C759)":"var(--d-red,#EF4444)"):"var(--muted,#a1a1aa)"}}>
+                      <input type="radio" style={{display:"none"}} checked={returnCondition===v} onChange={()=>setReturnCondition(v)} />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </Field>
+              {returnCondition==="abnormal" && (
+                <p className="hint" style={{color:"var(--d-red,#EF4444)",marginBottom:10}}>
+                  ⚠️ 確認後將自動轉入 T-12 報修工單，並通知 IT 主任處理
+                </p>
+              )}
+              <Btn type="submit" variant={returnCondition==="abnormal"?"danger":"primary"} style={{width:"100%"}}>
+                確認掃描歸還
+              </Btn>
+            </form>
+          )}
+
+          {(scanAsset.status==="repair"||scanAsset.status==="decommission") && (
+            <p className="hint">⛔ 此設備目前狀態為「{STATUS_LABELS[scanAsset.status]}」，暫無法借出。</p>
+          )}
+        </div>
+      </div>
+    )}
+  </>;
+}
+
+/* ══════════════════════════════════════════════════
+   頁籤二：全校資產總覽與智能盤點
+══════════════════════════════════════════════════ */
+function InventoryTab({assets,pushNotify}){
+  const [catFilter,setCatFilter]=useState("ALL");
+  const [statusFilter,setStatusFilter]=useState("ALL");
+  const [search,setSearch]=useState("");
+  const [stocktake,setStocktake]=useState(null); // {startedAt, list:[{assetId,result}]}
+
+  const filtered = assets.filter(a=>{
+    if(catFilter!=="ALL" && a.category!==catFilter) return false;
+    if(statusFilter!=="ALL" && a.status!==statusFilter) return false;
+    if(search.trim() && !(`${a.name}${a.assetId}`.toLowerCase().includes(search.trim().toLowerCase()))) return false;
+    return true;
+  });
+
+  function startStocktake(){
+    const list = filtered.filter(a=>a.status!=="decommission").map(a=>({assetId:a.assetId,result:"pending"}));
+    if(list.length===0) return alert("目前篩選條件下沒有可盤點的資產");
+    setStocktake({ startedAt:nowLabel(), list });
+    pushNotify(`📋 已開啟年度盤點任務，共 ${list.length} 項資產待盤點`,"purple");
+  }
+  function markItem(assetId,result){
+    setStocktake(s=>({...s, list: s.list.map(item=>item.assetId===assetId?{...item,result}:item)}));
+  }
+  function resetItem(assetId){ markItem(assetId,"pending"); }
+
+  function finishStocktake(){
+    const missing = stocktake.list.filter(i=>i.result==="missing").length;
+    pushNotify(`🏁 盤點任務結束：共 ${stocktake.list.length} 項，異常失蹤 ${missing} 項`, missing>0?"red":"green");
+    setStocktake(null);
+  }
+
+  function exportReport(){
+    const rows=[["資產編號","資產名稱","類別","盤點結果","盤點時間"]];
+    stocktake.list.forEach(item=>{
+      const a=assets.find(x=>x.assetId===item.assetId);
+      const resultLabel = item.result==="confirmed"?"已確認在場": item.result==="missing"?"異常失蹤":"未盤點";
+      rows.push([item.assetId, a?.name||"", a?CATEGORY_LABELS[a.category]:"", resultLabel, stocktake.startedAt]);
+    });
+    const csv = rows.map(r=>r.map(v=>`"${v}"`).join(",")).join("\n");
+    const blob = new Blob(["\uFEFF"+csv], {type:"text/csv;charset=utf-8;"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href=url; a.download=`盤點報告_${fmtDate(new Date())}.csv`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    pushNotify("📤 盤點報告已匯出為 CSV 檔案","blue");
+  }
+
+  const stCounts = stocktake ? {
+    confirmed: stocktake.list.filter(i=>i.result==="confirmed").length,
+    missing:   stocktake.list.filter(i=>i.result==="missing").length,
+    pending:   stocktake.list.filter(i=>i.result==="pending").length,
+    total: stocktake.list.length,
+  } : null;
+
+  return <>
+    <div className="card">
+      <h2 style={{fontWeight:700,marginBottom:12}}>📦 資產分類篩選與搜尋</h2>
+      <div className="row">
+        <Field label="類別">
+          <select className="input" value={catFilter} onChange={e=>setCatFilter(e.target.value)}>
+            <option value="ALL">全部類別</option>
+            {Object.entries(CATEGORY_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+          </select>
+        </Field>
+        <Field label="狀態">
+          <select className="input" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}>
+            <option value="ALL">全部狀態</option>
+            {Object.entries(STATUS_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+          </select>
+        </Field>
+        <Field label="搜尋名稱 / 編號">
+          <input className="input" value={search} onChange={e=>setSearch(e.target.value)} placeholder="例：投影機 / PROJ" />
+        </Field>
+      </div>
+      <p className="hint">共 {filtered.length} 項資產符合篩選條件</p>
+    </div>
+
+    <div className="card">
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12,flexWrap:"wrap",gap:8}}>
+        <h2 style={{fontWeight:700}}>🔍 年度盤點模式</h2>
+        {!stocktake
+          ? <Btn onClick={startStocktake}>🚀 開始年度盤點</Btn>
+          : <div style={{display:"flex",gap:8}}>
+              <Btn variant="secondary" onClick={exportReport}>📤 匯出盤點報告</Btn>
+              <Btn variant="danger" onClick={finishStocktake}>🏁 結束本次盤點</Btn>
+            </div>}
+      </div>
+
+      {stocktake && <>
+        <div className="progress-track">
+          <div className="progress-seg" style={{width:`${stCounts.confirmed/stCounts.total*100}%`,background:"var(--cg,#34C759)"}} />
+          <div className="progress-seg" style={{width:`${stCounts.missing/stCounts.total*100}%`,background:"var(--d-red,#EF4444)"}} />
+          <div className="progress-seg" style={{width:`${stCounts.pending/stCounts.total*100}%`,background:"var(--muted,#52525b)"}} />
+        </div>
+        <div className="row" style={{marginBottom:16,fontSize:12}}>
+          <Badge color="green">已盤點 {stCounts.confirmed}</Badge>
+          <Badge color="red">異常失蹤 {stCounts.missing}</Badge>
+          <Badge color="zinc">未盤點 {stCounts.pending}</Badge>
+          <span style={{color:"var(--muted,#71717a)",flex:"none"}}>共 {stCounts.total} 項</span>
+        </div>
+        <div className="scroll-y">
+          {stocktake.list.map(item=>{
+            const a=assets.find(x=>x.assetId===item.assetId);
+            return <div key={item.assetId} className="asset-row" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
+              <div>
+                <p style={{margin:0,fontWeight:600,fontSize:13}}>{a?.name}</p>
+                <p style={{margin:0,fontSize:12,color:"var(--muted,#71717a)"}}>{item.assetId}</p>
+              </div>
+              <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
+                {item.result==="pending" && <>
+                  <Btn className="btn-sm" onClick={()=>markItem(item.assetId,"confirmed")}>✅ 模擬掃描確認</Btn>
+                  <Btn className="btn-sm" variant="danger" onClick={()=>markItem(item.assetId,"missing")}>🚨 標記失蹤</Btn>
+                </>}
+                {item.result!=="pending" && <>
+                  <Badge color={item.result==="confirmed"?"green":"red"}>
+                    {item.result==="confirmed"?"已確認在場":"異常失蹤"}
+                  </Badge>
+                  <button onClick={()=>resetItem(item.assetId)}
+                    style={{fontSize:11,color:"var(--muted,#71717a)",background:"none",border:"none",cursor:"pointer"}}>重置</button>
+                </>}
+              </div>
+            </div>;
+          })}
+        </div>
+      </>}
+      {!stocktake && <p className="hint">點擊「開始年度盤點」將以目前篩選條件下的資產建立盤點清單</p>}
+    </div>
+
+    <div className="card">
+      <h3 style={{fontWeight:700,marginBottom:12,fontSize:14,color:"var(--muted,#a1a1aa)"}}>📑 資產列表</h3>
+      <div className="asset-grid">
+        {filtered.map(a=>(
+          <div key={a.assetId} className="asset-row">
+            <div style={{display:"flex",justifyContent:"space-between",gap:6,marginBottom:6}}>
+              <Badge color="zinc">{CATEGORY_LABELS[a.category]}</Badge>
+              <Badge color={STATUS_COLORS[a.status]}>{STATUS_LABELS[a.status]}</Badge>
+            </div>
+            <p style={{margin:0,fontWeight:700,fontSize:13}}>{a.name}</p>
+            <p style={{margin:"2px 0 6px",fontSize:12,color:"var(--muted,#71717a)"}}>{a.assetId} · {a.location}</p>
+            <p style={{margin:0,fontSize:11,color:"var(--muted,#52525b)"}}>維修 {a.repairCount} 次 · 使用 {a.usageCount} 次</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </>;
+}
+
+/* ══════════════════════════════════════════════════
+   頁籤三：預測維護與智能採購建議
+══════════════════════════════════════════════════ */
+function PredictTab({assets,repairLogs,pushNotify,updateAsset}){
+  const [summary,setSummary]=useState(null);
+
+  const activeAssets = assets.filter(a=>a.status!=="decommission");
+
+  const maintenanceList = activeAssets.map(a=>{
+    const nextDueDays = a.maintenanceIntervalDays - diffDays(a.lastMaintenanceDate)*-1; // placeholder not used
+    const nextDue = new Date(a.lastMaintenanceDate);
+    nextDue.setDate(nextDue.getDate()+a.maintenanceIntervalDays);
+    const daysLeft = diffDays(fmtDate(nextDue));
+    return { ...a, nextDue: fmtDate(nextDue), daysLeft };
+  }).filter(a=>a.daysLeft<=14)
+    .sort((x,y)=>x.daysLeft-y.daysLeft);
+
+  function scheduleMaintenance(assetId,nextDue){
+    updateAsset(assetId,{maintenanceScheduled:true});
+    pushNotify(`📅 已為 ${assetId} 排定保養日程，預計 ${nextDue} 進行`,"green");
+  }
+
+  const procurementList = activeAssets.map(a=>{
+    const ratio = a.purchasePrice>0 ? a.cumulativeRepairCost/a.purchasePrice : 0;
+    const ageYears = (Date.now()-new Date(a.purchaseDate).getTime())/(365*86400000);
+    const flagged = a.repairCount>=3 || ratio>=0.5 || (ageYears>=5 && a.repairCount>=1);
+    return { ...a, ratio, ageYears, flagged };
+  }).filter(a=>a.flagged).sort((x,y)=>y.ratio-x.ratio);
+
+  function generateSummary(){
+    if(procurementList.length===0){ alert("目前沒有符合汰換建議的資產"); return; }
+    const totalBudget = procurementList.reduce((s,a)=>s+Math.round(a.purchasePrice*1.1),0);
+    const lines = procurementList.map((a,i)=>
+      `${i+1}. ${a.name}（${a.assetId}）\n` +
+      `   機齡：約 ${a.ageYears.toFixed(1)} 年｜歷史報修：${a.repairCount} 次\n` +
+      `   累計維修成本：${money(a.cumulativeRepairCost)}（約佔新機價格 ${(a.ratio*100).toFixed(0)}%）\n` +
+      `   建議：${a.ratio>=0.5?"優先汰換":"加強檢查，列入觀察名單"}｜預估換新預算：${money(Math.round(a.purchasePrice*1.1))}`
+    ).join("\n\n");
+    const text =
+`📝 下學年設備汰換與採購建議摘要
+生成日期：${fmtDate(new Date())}
+───────────────────────────────
+共 ${procurementList.length} 項設備建議納入下學年汰換／採購計劃：
+
+${lines}
+
+───────────────────────────────
+預估總採購預算：${money(totalBudget)}
+（本摘要由系統根據歷史維修記錄與機齡自動分析生成，可作為申請政府／校董會撥款之參考文件）`;
+    setSummary(text);
+    pushNotify("📝 已生成下學年設備汰換與採購建議摘要","purple");
+  }
+
+  function copySummary(){
+    navigator.clipboard?.writeText(summary).then(()=>pushNotify("📋 摘要已複製到剪貼板","blue"))
+      .catch(()=>alert("複製失敗，請手動選取文字"));
+  }
+  function downloadSummary(){
+    const blob = new Blob([summary], {type:"text/plain;charset=utf-8;"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href=url; a.download=`設備採購建議摘要_${fmtDate(new Date())}.txt`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    pushNotify("💾 摘要已匯出為文字檔","blue");
+  }
+
+  return <>
+    <div className="card">
+      <h2 style={{fontWeight:700,marginBottom:4}}>🛠️ 定期保養排程預警</h2>
+      <p className="hint" style={{marginBottom:12}}>根據「上次保養日期」與保養週期，自動標示 14 天內到期或已逾期之設備</p>
+      {maintenanceList.length===0 && <p className="hint">目前沒有即將到期或逾期的保養項目 🎉</p>}
+      {maintenanceList.map(a=>(
+        <div key={a.assetId} className="asset-row" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+          <div>
+            <p style={{margin:0,fontWeight:600,fontSize:13}}>{a.name}（{a.assetId}）</p>
+            <p style={{margin:"2px 0 0",fontSize:12,color:"var(--muted,#71717a)"}}>
+              預計保養日：{a.nextDue} · {CATEGORY_LABELS[a.category]} · {a.location}
+            </p>
+          </div>
+          <div style={{display:"flex",gap:8,alignItems:"center"}}>
+            <Badge color={a.daysLeft<0?"red":"amber"}>
+              {a.daysLeft<0 ? `已逾期 ${-a.daysLeft} 天` : `即將到期（${a.daysLeft} 天內）`}
+            </Badge>
+            {a.maintenanceScheduled
+              ? <Badge color="green">已排定</Badge>
+              : <Btn className="btn-sm" onClick={()=>scheduleMaintenance(a.assetId,a.nextDue)}>📅 一鍵排定保養日程</Btn>}
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <div className="card">
+      <h2 style={{fontWeight:700,marginBottom:4}}>💡 數據驅動採購建議報告</h2>
+      <p className="hint" style={{marginBottom:12}}>根據歷史故障頻率、維修成本佔比與機齡，自動列出建議汰換之設備</p>
+      {procurementList.length===0 && <p className="hint">目前沒有符合汰換條件的設備</p>}
+      {procurementList.map(a=>(
+        <div key={a.assetId} className="asset-row">
+          <div style={{display:"flex",justifyContent:"space-between",gap:8,marginBottom:6,flexWrap:"wrap"}}>
+            <p style={{margin:0,fontWeight:700,fontSize:13}}>{a.name}（{a.assetId}）</p>
+            <Badge color={a.ratio>=0.5?"red":"amber"}>{a.ratio>=0.5?"建議優先汰換":"列入觀察"}</Badge>
+          </div>
+          <p style={{margin:"0 0 2px",fontSize:12,color:"var(--muted,#a1a1aa)"}}>
+            機齡約 {a.ageYears.toFixed(1)} 年 · 歷史報修 {a.repairCount} 次
+          </p>
+          <p style={{margin:0,fontSize:12,color:"var(--muted,#a1a1aa)"}}>
+            累計維修成本 {money(a.cumulativeRepairCost)}（佔新機價格 <b style={{color:"var(--d-red,#EF4444)"}}>{(a.ratio*100).toFixed(0)}%</b>）
+          </p>
+        </div>
+      ))}
+      <Btn style={{width:"100%",marginTop:8}} onClick={generateSummary}>📝 生成下學年設備汰換與採購建議摘要</Btn>
+    </div>
+
+    {summary && (
+      <div className="card">
+        <h3 style={{fontWeight:700,marginBottom:10}}>📄 建議摘要預覽</h3>
+        <pre style={{whiteSpace:"pre-wrap",fontSize:12,background:"var(--card2,#1f1f23)",
+          border:"1px solid var(--border,#3f3f46)",borderRadius:10,padding:12,
+          color:"var(--text,#e4e4e7)",lineHeight:1.6}}>{summary}</pre>
+        <div className="row" style={{marginTop:10}}>
+          <Btn variant="secondary" onClick={copySummary}>📋 複製摘要文字</Btn>
+          <Btn variant="secondary" onClick={downloadSummary}>💾 匯出為文字檔</Btn>
+        </div>
+      </div>
+    )}
+  </>;
+}
+
+/* ══════════════════════════════════════════════════
+   App（頂層入口，統一管理共享狀態）
+══════════════════════════════════════════════════ */
+function App(){
+  const [assets,setAssets]=useState(assetsRuntime);
+  const [repairLogs,setRepairLogs]=useState(repairLogsRuntime);
+  const [borrowLogs,setBorrowLogs]=useState(borrowLogsRuntime);
+  const [notifyLogs,setNotifyLogs]=useState(notifyLogsRuntime);
+  const [tab,setTab]=useState("scan");
+
+  function pushNotify(text,tone="zinc"){ setNotifyLogs(prev=>[{id:uid("NT"),time:nowLabel(),text,tone},...prev]); }
+  function updateAsset(assetId,patch){ setAssets(prev=>prev.map(a=>a.assetId===assetId?{...a,...patch}:a)); }
+  function addAsset(a){ setAssets(prev=>[a,...prev]); }
+  function addBorrowLog(entry){ setBorrowLogs(prev=>[entry,...prev]); }
+  function addRepairLog(entry){ setRepairLogs(prev=>[entry,...prev]); }
+
+  const ctx = { assets, repairLogs, borrowLogs, pushNotify, updateAsset, addAsset, addBorrowLog, addRepairLog };
+
+  return <div className="wrap">
+    <header style={{marginBottom:16}}>
+      <h1 style={{fontSize:20,fontWeight:700}}>📦 校園資產 QR 借還與盤點系統</h1>
+      <p style={{color:"var(--muted,#71717a)",fontSize:13,margin:"4px 0 0"}}>M11 · 掃描借還 ・ 全校盤點 ・ 預測維護與採購建議</p>
+    </header>
+
+    <div className="tabnav">
+      <div className={`tab-btn ${tab==="scan"?"active":""}`} onClick={()=>setTab("scan")}>📷 掃描借還與登記</div>
+      <div className={`tab-btn ${tab==="inventory"?"active":""}`} onClick={()=>setTab("inventory")}>📋 資產總覽與盤點</div>
+      <div className={`tab-btn ${tab==="predict"?"active":""}`} onClick={()=>setTab("predict")}>💡 預測維護與採購建議</div>
+    </div>
+
+    <div className="grid3">
+      <div>
+        {tab==="scan" && <ScanTab {...ctx} />}
+        {tab==="inventory" && <InventoryTab assets={assets} pushNotify={pushNotify} />}
+        {tab==="predict" && <PredictTab assets={assets} repairLogs={repairLogs} pushNotify={pushNotify} updateAsset={updateAsset} />}
+      </div>
+      <div><NotifyPanel logs={notifyLogs} /></div>
+    </div>
+  </div>;
+}
+
+/* ══════════════════════════════════════════════════
+   初始化流程（三步驟）：
+   1. 更新連線狀態 UI
+   2. 若 DB 已連線，拉取真實數據覆蓋 DEMO
+   3. 渲染畫面
+══════════════════════════════════════════════════ */
+(async () => {
+  M11_DB.updateStatus();
+
+  if (M11_DB.hasDB()){
+    const [dbAssets, dbRepairLogs, dbBorrowLogs] = await Promise.all([
+      M11_DB.getAssets(), M11_DB.getRepairLogs(), M11_DB.getBorrowLogs(),
+    ]);
+    if (dbAssets?.length)     assetsRuntime     = dbAssets;
+    if (dbRepairLogs?.length) repairLogsRuntime = dbRepairLogs;
+    if (dbBorrowLogs?.length) borrowLogsRuntime = dbBorrowLogs;
+  }
+
+  const root = ReactDOM.createRoot(document.getElementById('root'));
+  root.render(<App />);
+})();
+</script>
+</body>
+</html>
