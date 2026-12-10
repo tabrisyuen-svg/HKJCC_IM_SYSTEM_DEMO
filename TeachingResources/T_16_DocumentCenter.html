@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>T-16 · 校本智能文書與行政一鍵流中心</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['"Noto Sans TC"','ui-sans-serif','system-ui','sans-serif'] },
+        colors: { brand: { 50:'#ecfdf5',100:'#d1fae5',600:'#059669',700:'#047857' } }
+      }
+    }
+  }
+</script>
+<style>
+  *{ -webkit-tap-highlight-color: transparent; }
+  body{ font-family:'Noto Sans TC',ui-sans-serif,system-ui,sans-serif; }
+
+  /* Tab switcher */
+  .tab-btn{ padding:10px 16px;border-radius:10px;font-size:12.5px;font-weight:700;
+    color:#64748b;white-space:nowrap;transition:all .15s;cursor:pointer;border:none;background:transparent; }
+  .tab-btn:hover{ color:#0f172a; }
+  .tab-btn.tab-active{ background:#fff;color:#047857;box-shadow:0 1px 4px rgba(0,0,0,.08); }
+
+  /* Integration buttons */
+  .integ-btn{ font-size:11.5px;font-weight:700;padding:7px 12px;border-radius:20px;
+    background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;cursor:pointer;transition:opacity .15s;white-space:nowrap; }
+  .integ-btn:hover{ opacity:.75; }
+  .integ-btn:active{ opacity:.5; }
+
+  /* Fade/slide reveal */
+  .reveal{ opacity:0;transform:translateY(10px);transition:all .4s ease; }
+  .reveal.show{ opacity:1;transform:translateY(0); }
+
+  /* Spinner */
+  .spin{ animation:spin 1s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  /* Step dot states */
+  .step-dot{ width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:800;flex-shrink:0;transition:all .3s; background:#e2e8f0;color:#94a3b8; }
+  .step-dot.loading{ background:#dbeafe;color:#2563eb; }
+  .step-dot.done{ background:#059669;color:#fff; }
+
+  /* Trait toggle chip */
+  .trait-chip{ border:1.5px solid #e2e8f0;border-radius:12px;padding:12px 14px;cursor:pointer;
+    transition:all .15s;background:#f8fafc;display:flex;align-items:flex-start;gap:10px; }
+  .trait-chip.disabled{ opacity:.45;cursor:not-allowed; }
+  .trait-chip.checked{ border-color:#059669;background:#ecfdf5; }
+  .trait-chip input{ margin-top:2px;accent-color:#059669; }
+
+  /* Letter paper */
+  .paper{ background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.05); }
+  .paper-topbar{ height:6px;background:linear-gradient(90deg,#059669,#2563eb);border-radius:16px 16px 0 0; }
+
+  ::-webkit-scrollbar{ width:6px;height:6px; }
+  ::-webkit-scrollbar-thumb{ background:#cbd5e1;border-radius:3px; }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+<!-- ═══════════════ HEADER ═══════════════ -->
+<header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+  <div class="max-w-7xl mx-auto px-4 md:px-6 py-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-blue-600 flex items-center justify-center text-white font-black text-sm flex-shrink-0">T16</div>
+        <div class="min-w-0">
+          <h1 class="text-[15px] font-extrabold text-slate-900 leading-tight truncate">校本智能文書與行政一鍵流中心</h1>
+          <p class="text-[11px] text-slate-400 leading-tight">OmniStompboxs School · 香港智慧校園管理系統 · 2026/27學年</p>
+        </div>
+      </div>
+      <span class="inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 flex-shrink-0">
+        ⚡ 零 AI 成本 · 校本標準句庫自動化引擎
+      </span>
+    </div>
+
+    <!-- 上游模組連動 -->
+    <div class="flex flex-wrap items-center gap-2 mt-3">
+      <button class="integ-btn" onclick="fillFromT08Global()">🔗 模擬從 T-08 帶入活動（全港中學生創客大賽）</button>
+      <button class="integ-btn" onclick="fillFromT14Global()">🔗 模擬從 T-14 帶入學生 SLP 履歷（陳大文 · 6A班）</button>
+      <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-3 py-1.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 已連動 P-01 家長端
+      </span>
+    </div>
+
+    <!-- Tab switcher -->
+    <div class="flex gap-1 bg-slate-100 p-1 rounded-xl mt-3 overflow-x-auto">
+      <button id="tabbtn-letter" class="tab-btn tab-active" onclick="switchTab('letter')">✉️ 中英雙向家長信生成與回執統計</button>
+      <button id="tabbtn-workflow" class="tab-btn" onclick="switchTab('workflow')">🚀 校外學習與比賽行政一鍵流</button>
+      <button id="tabbtn-recommend" class="tab-btn" onclick="switchTab('recommend')">🎓 積木式大學推薦信生成器</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 md:px-6 py-6">
+
+<!-- ═══════════════════════════════════════════
+     分頁一：中英雙向家長信生成與回執統計
+═══════════════════════════════════════════ -->
+<section id="panel-letter">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- 左側：結構化填空 -->
+    <div class="lg:col-span-5 space-y-4">
+      <div class="paper p-5">
+        <h2 class="text-[14px] font-extrabold text-slate-900 mb-1">📝 結構化填空與雙語句庫套版</h2>
+        <p class="text-[11px] text-slate-400 mb-4">填妥下方資料，右側將即時以校本標準句庫渲染正式通告</p>
+
+        <div class="space-y-3">
+          <div>
+            <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">通告類型範本</label>
+            <select id="t1-type" class="w-full mt-1 px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[13px] outline-none focus:border-emerald-500" onchange="t1Render()">
+              <option value="trip">校外考察／學習活動通告</option>
+              <option value="team">校隊訓練及比賽通知</option>
+              <option value="fee">收費及自願參與活動通告</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">活動名稱</label>
+            <input id="t1-name" type="text" placeholder="例：全港中學生創客大賽" oninput="t1Render()"
+              class="w-full mt-1 px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[13px] outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">日期與時間</label>
+            <input id="t1-datetime" type="text" placeholder="例：2026年3月15日（星期日）上午8:00 - 下午5:00" oninput="t1Render()"
+              class="w-full mt-1 px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[13px] outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">集合與活動地點</label>
+            <input id="t1-location" type="text" placeholder="例：集合：學校大堂；活動：香港科學園會議中心" oninput="t1Render()"
+              class="w-full mt-1 px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[13px] outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">費用</label>
+            <input id="t1-fee" type="text" placeholder="例：$0（全免）或 $150" oninput="t1Render()"
+              class="w-full mt-1 px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[13px] outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">活動目的</label>
+            <textarea id="t1-purpose" rows="2" placeholder="簡述活動對學生之學習意義..." oninput="t1Render()"
+              class="w-full mt-1 px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[13px] outline-none focus:border-emerald-500 resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- 語系切換 -->
+        <div class="mt-4">
+          <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">語系版本</label>
+          <div class="flex gap-1 bg-slate-100 p-1 rounded-lg mt-1">
+            <button id="t1-lang-zh" class="flex-1 py-2 rounded-md text-[12px] font-bold text-slate-500" onclick="t1SetLang('zh')">繁體中文版</button>
+            <button id="t1-lang-en" class="flex-1 py-2 rounded-md text-[12px] font-bold text-slate-500" onclick="t1SetLang('en')">English Version</button>
+            <button id="t1-lang-bi" class="flex-1 py-2 rounded-md text-[12px] font-bold text-slate-500" onclick="t1SetLang('bi')">中英雙語對照</button>
+          </div>
+        </div>
+
+        <!-- 自動檢查 -->
+        <div id="t1-warnings" class="mt-3 hidden rounded-lg bg-amber-50 border border-amber-200 p-3 space-y-1"></div>
+      </div>
+    </div>
+
+    <!-- 右側：預覽 + 回執統計 -->
+    <div class="lg:col-span-7 space-y-4">
+      <div class="paper overflow-hidden">
+        <div class="paper-topbar"></div>
+        <div class="p-6" id="t1-preview-wrap">
+          <div class="text-center mb-1">
+            <div class="text-[18px] font-black text-slate-900">OmniStompboxs School</div>
+            <div class="text-[11px] text-slate-400">校務處通告　School Office Circular</div>
+          </div>
+          <div class="text-right text-[10.5px] text-slate-400 mb-4">通告編號 Circular No.：ESC-2026-045</div>
+          <h3 id="t1-title" class="text-center text-[15px] font-extrabold text-slate-900 mb-4"></h3>
+          <div id="t1-body" class="text-[13px]"></div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button onclick="t1DownloadWord()" class="flex-1 min-w-[160px] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-[12.5px] font-bold hover:opacity-80">📥 下載 Word (.docx) 模擬檔</button>
+        <button onclick="t1Publish()" class="flex-1 min-w-[160px] px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-[12.5px] font-bold hover:opacity-90">🚀 發佈至 P-01 家長端</button>
+      </div>
+
+      <!-- 回執統計 -->
+      <div class="paper p-5">
+        <h3 class="text-[13px] font-extrabold text-slate-900 mb-3">📊 電子回條回收率統計（P-01 即時同步）</h3>
+        <div id="t1-stats-placeholder" class="py-8 text-center text-[12px] text-slate-400">
+          📭 尚未發佈通告，發佈後將於此即時顯示電子回條簽署回收率統計
+        </div>
+        <div id="t1-stats-filled" class="hidden reveal">
+          <div class="flex flex-wrap items-center gap-6">
+            <div class="relative w-28 h-28 flex-shrink-0">
+              <div class="w-28 h-28 rounded-full" style="background:conic-gradient(#059669 0% 93.3%, #ef4444 93.3% 98.3%, #cbd5e1 98.3% 100%)"></div>
+              <div class="absolute inset-2 rounded-full bg-white flex flex-col items-center justify-center">
+                <span class="text-[16px] font-black text-slate-900">98.3%</span>
+                <span class="text-[9px] text-slate-400">已回覆</span>
+              </div>
+            </div>
+            <div class="flex-1 min-w-[200px] grid grid-cols-2 gap-3">
+              <div class="bg-emerald-50 rounded-lg px-3 py-2 border border-emerald-100">
+                <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-600"></span><span class="text-[10px] text-slate-500 font-semibold">同意參加</span></div>
+                <div class="text-[18px] font-black text-emerald-700" id="stat-agree">0</div>
+              </div>
+              <div class="bg-red-50 rounded-lg px-3 py-2 border border-red-100">
+                <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-red-500"></span><span class="text-[10px] text-slate-500 font-semibold">不同意</span></div>
+                <div class="text-[18px] font-black text-red-600" id="stat-disagree">0</div>
+              </div>
+              <div class="bg-slate-50 rounded-lg px-3 py-2 border border-slate-200">
+                <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-400"></span><span class="text-[10px] text-slate-500 font-semibold">未回覆</span></div>
+                <div class="text-[18px] font-black text-slate-600" id="stat-noreply">0</div>
+              </div>
+              <div class="bg-blue-50 rounded-lg px-3 py-2 border border-blue-100">
+                <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-500"></span><span class="text-[10px] text-slate-500 font-semibold">已簽署</span></div>
+                <div class="text-[13px] font-black text-blue-700" id="stat-signed">0/0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     分頁二：校外學習與比賽行政一鍵流
+═══════════════════════════════════════════ -->
+<section id="panel-workflow" class="hidden">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- 左側：輸入 -->
+    <div class="lg:col-span-4 space-y-4">
+      <div class="paper p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-[14px] font-extrabold text-slate-900">🏁 比賽基本資料</h2>
+          <button class="integ-btn" onclick="t2FillFromT08()">🔗 從 T-08 帶入</button>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">比賽名稱</label>
+            <input id="t2-name" type="text" placeholder="例：全港中學生創客大賽"
+              class="w-full mt-1 px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[13px] outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">比賽日期</label>
+            <input id="t2-date" type="text" placeholder="例：2026年3月15日（星期日）"
+              class="w-full mt-1 px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[13px] outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">帶隊老師</label>
+            <input id="t2-teacher" type="text" placeholder="例：黃美儀老師"
+              class="w-full mt-1 px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[13px] outline-none focus:border-blue-500">
+          </div>
+        </div>
+      </div>
+
+      <div class="paper p-5">
+        <h2 class="text-[14px] font-extrabold text-slate-900 mb-1">👥 參賽學生名單</h2>
+        <p class="text-[11px] text-slate-400 mb-3">勾選學生，4項行政文件將自動帶入其班別學號</p>
+        <div id="t2-student-list" class="space-y-1.5 max-h-72 overflow-y-auto"></div>
+      </div>
+
+      <button onclick="t2RunWorkflow()" class="w-full px-4 py-3.5 rounded-xl bg-blue-600 text-white text-[13.5px] font-bold hover:opacity-90 shadow-lg shadow-blue-200">
+        ⚡ 啟動行政一鍵流（4項自動執行）
+      </button>
+    </div>
+
+    <!-- 右側：進度 + 結果 -->
+    <div class="lg:col-span-8 space-y-4">
+      <div id="t2-progress-wrap" class="paper p-5 hidden">
+        <h3 class="text-[13px] font-extrabold text-slate-900 mb-4">🔄 行政一鍵流執行進度</h3>
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          <div class="flex items-center gap-2 flex-1 min-w-[90px]">
+            <div class="step-dot" id="step-dot-1">1</div>
+            <span class="text-[11px] font-semibold text-slate-600 whitespace-nowrap">家長同意書</span>
+          </div>
+          <div class="h-px bg-slate-200 flex-1"></div>
+          <div class="flex items-center gap-2 flex-1 min-w-[90px]">
+            <div class="step-dot" id="step-dot-2">2</div>
+            <span class="text-[11px] font-semibold text-slate-600 whitespace-nowrap">公假申報表</span>
+          </div>
+          <div class="h-px bg-slate-200 flex-1"></div>
+          <div class="flex items-center gap-2 flex-1 min-w-[90px]">
+            <div class="step-dot" id="step-dot-3">3</div>
+            <span class="text-[11px] font-semibold text-slate-600 whitespace-nowrap">配合電郵</span>
+          </div>
+          <div class="h-px bg-slate-200 flex-1"></div>
+          <div class="flex items-center gap-2 flex-1 min-w-[90px]">
+            <div class="step-dot" id="step-dot-4">4</div>
+            <span class="text-[11px] font-semibold text-slate-600 whitespace-nowrap">雲端資料夾</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 動作 1 -->
+      <div id="t2-action1" class="paper p-5 hidden reveal">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-[13px] font-extrabold text-slate-900">✅ 動作 1：自動生成 Word 格式家長同意書</h3>
+          <button onclick="t2DownloadConsent()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold hover:opacity-80">📥 下載 .docx</button>
+        </div>
+        <div id="t2-action1-preview" class="text-[12px] text-slate-600 bg-slate-50 rounded-lg p-3 whitespace-pre-line leading-relaxed border border-slate-200"></div>
+      </div>
+
+      <!-- 動作 2 -->
+      <div id="t2-action2" class="paper p-5 hidden reveal">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-[13px] font-extrabold text-slate-900">✅ 動作 2：自動填寫《校外活動及公假申報表》</h3>
+          <button onclick="t2DownloadLeaveForm()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold hover:opacity-80">📥 下載 .docx</button>
+        </div>
+        <p class="text-[11px] text-slate-400 mb-2">已自動帶入參賽學生班別學號，供呈交助理校長／教務處審批</p>
+        <div id="t2-action2-table" class="overflow-x-auto"></div>
+      </div>
+
+      <!-- 動作 3 -->
+      <div id="t2-action3" class="paper p-5 hidden reveal">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-[13px] font-extrabold text-slate-900">✅ 動作 3：自動起草《公假配合電郵》</h3>
+          <button onclick="t2CopyEmail()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:opacity-90">📋 一鍵複製電郵內文</button>
+        </div>
+        <pre id="t2-action3-email" class="text-[12px] text-slate-600 bg-slate-50 rounded-lg p-3 whitespace-pre-wrap leading-relaxed border border-slate-200 font-sans"></pre>
+      </div>
+
+      <!-- 動作 4 -->
+      <div id="t2-action4" class="paper p-5 hidden reveal">
+        <h3 class="text-[13px] font-extrabold text-slate-900 mb-2">✅ 動作 4：自動建立雲端專屬歸檔資料夾</h3>
+        <div id="t2-action4-tree" class="text-[12.5px] bg-slate-50 rounded-lg p-4 border border-slate-200 font-mono leading-relaxed"></div>
+        <button class="mt-2 px-3 py-1.5 rounded-lg bg-slate-200 text-slate-400 text-[11px] font-bold cursor-not-allowed" title="Demo 模式停用">🔗 開啟 Supabase Storage 檢視（Demo 模式停用）</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     分頁三：積木式大學推薦信生成器
+═══════════════════════════════════════════ -->
+<section id="panel-recommend" class="hidden">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- 左側：選擇與積木 -->
+    <div class="lg:col-span-5 space-y-4">
+      <div class="paper p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-[14px] font-extrabold text-slate-900">🎓 選擇學生</h2>
+          <button class="integ-btn" onclick="t3LoadProfile()">🔗 從 T-14 帶入 SLP 履歷</button>
+        </div>
+        <select id="t3-student" class="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[13px] outline-none focus:border-emerald-500" onchange="t3OnStudentChange()">
+          <option value="chan">陳大文　6A班</option>
+          <option value="lee">李美玲　6B班</option>
+        </select>
+
+        <div id="t3-profile-empty" class="mt-3 text-[11.5px] text-slate-400 bg-slate-50 rounded-lg p-3 border border-dashed border-slate-300">
+          📭 尚未載入學生 SLP 履歷，請點擊「🔗 從 T-14 帶入 SLP 履歷」
+        </div>
+        <div id="t3-profile" class="mt-3 hidden reveal bg-emerald-50 rounded-lg p-3 border border-emerald-100 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[12.5px] font-bold text-slate-800" id="t3-profile-name"></span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white" id="t3-profile-hours"></span>
+          </div>
+          <div id="t3-profile-awards" class="text-[11px] text-slate-600 space-y-0.5"></div>
+        </div>
+      </div>
+
+      <div class="paper p-5">
+        <h2 class="text-[14px] font-extrabold text-slate-900 mb-3">📋 推薦信範本</h2>
+        <select id="t3-template" class="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[13px] outline-none focus:border-emerald-500 mb-3" onchange="t3Render()">
+          <option value="jupas">JUPAS 本地大學通用推薦信</option>
+          <option value="stem">工程及創科（STEM）學系專項推薦信</option>
+          <option value="overseas">海外大學申請（UCAS / Common App）推薦信</option>
+        </select>
+        <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">推薦人姓名及職位（選填）</label>
+        <input id="t3-signer" type="text" placeholder="例：Mr. CHAN Kwok-wai, Principal" oninput="t3Render()"
+          class="w-full mt-1 px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[13px] outline-none focus:border-emerald-500">
+      </div>
+
+      <div class="paper p-5">
+        <h2 class="text-[14px] font-extrabold text-slate-900 mb-1">🧩 積木式核心優勢句庫</h2>
+        <p class="text-[11px] text-slate-400 mb-3">每勾選一項特質，右側將自動插入對應英文段落，並自然嵌入該生真實履歷紀錄</p>
+        <div class="space-y-2" id="t3-traits">
+          <label class="trait-chip" data-trait="leadership">
+            <input type="checkbox" onchange="t3Render()"> <span class="text-[12.5px] font-semibold">🏅 卓越領導才能與團隊協作</span>
+          </label>
+          <label class="trait-chip" data-trait="service">
+            <input type="checkbox" onchange="t3Render()"> <span class="text-[12.5px] font-semibold">❤️ 熱心社會服務與同理心</span>
+          </label>
+          <label class="trait-chip" data-trait="stem">
+            <input type="checkbox" onchange="t3Render()"> <span class="text-[12.5px] font-semibold">🔬 數理邏輯與創科解難能力</span>
+          </label>
+          <label class="trait-chip" data-trait="resilience">
+            <input type="checkbox" onchange="t3Render()"> <span class="text-[12.5px] font-semibold">💪 堅毅自律與抗逆力</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右側：預覽 -->
+    <div class="lg:col-span-7 space-y-4">
+      <div class="flex justify-end gap-2">
+        <button onclick="t3CopyAll()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-[12.5px] font-bold hover:opacity-80">📋 一鍵複製全文</button>
+        <button onclick="t3DownloadWord()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-[12.5px] font-bold hover:opacity-90">📥 匯出可編輯 Word 檔案 (.docx)</button>
+      </div>
+      <div class="paper overflow-hidden">
+        <div class="paper-topbar"></div>
+        <div class="p-6" id="t3-preview-wrap">
+          <div class="text-center mb-4">
+            <div class="text-[18px] font-black text-slate-900">OmniStompboxs School</div>
+            <div class="text-[11px] text-slate-400">Letter of Recommendation</div>
+          </div>
+          <div id="t3-preview" class="text-[13px] leading-relaxed text-slate-800"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-[12.5px] font-semibold px-5 py-2.5 rounded-full opacity-0 translate-y-4 transition-all duration-300 pointer-events-none z-50 whitespace-nowrap shadow-lg"></div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   共用工具：Toast / Word 模擬下載 / 剪貼簿複製
+══════════════════════════════════════════════════ */
+function showToast(msg){
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.remove('opacity-0','translate-y-4');
+  toast.classList.add('opacity-100','translate-y-0');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>{
+    toast.classList.add('opacity-0','translate-y-4');
+    toast.classList.remove('opacity-100','translate-y-0');
+  }, 2600);
+}
+
+function downloadAsWord(filename, htmlBody){
+  const doc = `<html><head><meta charset="utf-8"><style>body{font-family:'PMingLiU','Times New Roman',serif;padding:40px;line-height:1.8;}</style></head><body>${htmlBody}</body></html>`;
+  const blob = new Blob(['\ufeff', doc], {type:'application/msword'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename.replace(/[\\/:*?"<>|]/g,'') + '.doc';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('📥 Word 檔案已開始下載（.doc 格式，可直接以 Word 開啟編輯）');
+}
+
+function copyText(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>showToast('📋 已複製到剪貼簿')).catch(()=>fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); showToast('📋 已複製到剪貼簿'); }
+  catch(e){ showToast('⚠️ 複製失敗，請手動選取文字複製'); }
+  document.body.removeChild(ta);
+}
+const delay = ms => new Promise(res=>setTimeout(res, ms));
+
+/* ══════════════════════════════════════════════════
+   TAB SWITCHER
+══════════════════════════════════════════════════ */
+function switchTab(tab){
+  ['letter','workflow','recommend'].forEach(t=>{
+    document.getElementById('panel-'+t).classList.toggle('hidden', t!==tab);
+    document.getElementById('tabbtn-'+t).classList.toggle('tab-active', t===tab);
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   全域上游模組連動
+══════════════════════════════════════════════════ */
+function fillFromT08Global(){
+  t1FillFromT08();
+  t2FillFromT08();
+  showToast('🔗 已從 T-08 帶入「全港中學生創客大賽」活動數據（日期／地點／費用／參賽名單）');
+}
+function fillFromT14Global(){
+  document.getElementById('t3-student').value = 'chan';
+  t3LoadProfile();
+  showToast('🔗 已從 T-14 帶入陳大文（6A班）SLP 履歷資料');
+}
+
+/* ══════════════════════════════════════════════════
+   分頁一：中英雙向家長信生成與回執統計
+══════════════════════════════════════════════════ */
+const LETTER_TEMPLATES = {
+  trip: {
+    titleZh:'校外考察／學習活動通告', titleEn:'Notice of Outside School Learning Activity',
+    build(v){ return [
+      {zh:'敬啟者：', en:'Dear Parents / Guardians,'},
+      {zh:`為配合課程發展及擴闊學生視野，本校將安排學生參與「${v.name||'（活動名稱）'}」，藉以提升學生之學習體驗及全人發展，詳情如下：`,
+       en:`In order to enrich students' learning experience and support their whole-person development, our school will arrange for students to take part in "${v.name||'(Activity Name)'}". Details are as follows:`},
+      {zh:`日期及時間：${v.datetime||'（請填寫）'}`, en:`Date &amp; Time: ${v.datetime||'(To be filled)'}`},
+      {zh:`集合及活動地點：${v.location||'（請填寫）'}`, en:`Assembly &amp; Venue: ${v.location||'(To be filled)'}`},
+      {zh:`費用：${v.fee||'（請填寫）'}`, en:`Fee: ${v.fee||'(To be filled)'}`},
+      {zh:`活動目的：${v.purpose||'（請填寫）'}`, en:`Purpose: ${v.purpose||'(To be filled)'}`},
+      {zh:'請 家長／監護人細閱以上資料，填妥及簽署下方回條，並於指定限期前交回班主任，以便本校及早安排各項事宜。如對本活動有任何疑問，歡迎於辦公時間致電本校辦公室查詢。',
+       en:'Parents/Guardians are kindly requested to read the above information carefully, complete and sign the reply slip below, and return it to the class teacher by the specified deadline. Should you have any enquiries, please feel free to contact our school office during office hours.'},
+      {zh:'校　長　謹啟', en:'Principal'}
+    ];}
+  },
+  team: {
+    titleZh:'校隊訓練及比賽通知', titleEn:'Notice of School Team Training & Competition',
+    build(v){ return [
+      {zh:'敬啟者：', en:'Dear Parents / Guardians,'},
+      {zh:`為提升學生之競技水平，並代表本校參與校際比賽爭取榮譽，本校校隊將安排「${v.name||'（活動名稱）'}」訓練及比賽，詳情如下：`,
+       en:`To enhance students' competitive standards and represent our school in inter-school competitions, the school team will arrange training and participate in "${v.name||'(Activity Name)'}". Details are as follows:`},
+      {zh:`日期及時間：${v.datetime||'（請填寫）'}`, en:`Date &amp; Time: ${v.datetime||'(To be filled)'}`},
+      {zh:`集合及活動地點：${v.location||'（請填寫）'}`, en:`Assembly &amp; Venue: ${v.location||'(To be filled)'}`},
+      {zh:`費用：${v.fee||'（請填寫）'}`, en:`Fee: ${v.fee||'(To be filled)'}`},
+      {zh:`活動目的：${v.purpose||'（請填寫）'}`, en:`Purpose: ${v.purpose||'(To be filled)'}`},
+      {zh:'獲選學生須準時出席所有訓練及比賽，不得無故缺席，以維護團隊精神及校譽。請家長／監護人填妥及簽署下方回條，並於限期前交回班主任。',
+       en:'Selected students are required to attend all training sessions and competitions punctually. Unauthorised absence is not permitted. Parents/Guardians are requested to complete and sign the reply slip below and return it by the deadline.'},
+      {zh:'校　長　謹啟', en:'Principal'}
+    ];}
+  },
+  fee: {
+    titleZh:'收費及自願參與活動通告', titleEn:'Notice of Fee-charging Voluntary Activity',
+    build(v){ return [
+      {zh:'敬啟者：', en:'Dear Parents / Guardians,'},
+      {zh:`本校現安排「${v.name||'（活動名稱）'}」活動，費用及詳情如下，敬請家長／監護人考慮是否讓子女自願參加：`,
+       en:`Our school is now arranging the activity "${v.name||'(Activity Name)'}". The fee and details are set out below. Parents/Guardians are invited to consider whether to allow their child to participate on a voluntary basis:`},
+      {zh:`日期及時間：${v.datetime||'（請填寫）'}`, en:`Date &amp; Time: ${v.datetime||'(To be filled)'}`},
+      {zh:`集合及活動地點：${v.location||'（請填寫）'}`, en:`Assembly &amp; Venue: ${v.location||'(To be filled)'}`},
+      {zh:`費用：${v.fee||'（請填寫）'}`, en:`Fee: ${v.fee||'(To be filled)'}`},
+      {zh:`活動目的：${v.purpose||'（請填寫）'}`, en:`Purpose: ${v.purpose||'(To be filled)'}`},
+      {zh:'費用將用於活動所需之交通、場地及材料支出，多退少補，一經繳付將不設退款（除活動取消）。參加與否純屬自願，不會影響學生之校內評核。',
+       en:'The fee collected will be used to cover transportation, venue and material costs, with surplus/shortfall adjusted accordingly. Fees once paid are non-refundable (except in case of cancellation). Participation is entirely voluntary and will not affect internal assessment.'},
+      {zh:'校　長　謹啟', en:'Principal'}
+    ];}
+  }
+};
+
+let t1State = { lang:'bi', published:false };
+
+function t1ReadForm(){
+  return {
+    type: document.getElementById('t1-type').value,
+    name: document.getElementById('t1-name').value.trim(),
+    datetime: document.getElementById('t1-datetime').value.trim(),
+    location: document.getElementById('t1-location').value.trim(),
+    fee: document.getElementById('t1-fee').value.trim(),
+    purpose: document.getElementById('t1-purpose').value.trim(),
+  };
+}
+
+function t1SetLang(lang){
+  t1State.lang = lang;
+  ['zh','en','bi'].forEach(l=>{
+    const btn = document.getElementById('t1-lang-'+l);
+    btn.classList.toggle('bg-white', l===lang);
+    btn.classList.toggle('shadow', l===lang);
+    btn.classList.toggle('text-emerald-700', l===lang);
+    btn.classList.toggle('text-slate-500', l!==lang);
+  });
+  t1Render();
+}
+
+function t1AutoCheck(v){
+  const w = [];
+  if(!v.name) w.push('⚠️ 尚未輸入「活動名稱」，預覽將顯示佔位文字。');
+  if(!v.datetime) w.push('⚠️ 尚未輸入「日期與時間」。');
+  else if(!/[0-9]/.test(v.datetime)) w.push('⚠️ 「日期與時間」格式可能有誤，建議格式：2026年3月15日（星期日）上午8:00');
+  if(!v.fee) w.push('⚠️ 「費用」未填寫，如免費請註明「$0（全免）」以免家長誤會。');
+  else if(!/\$|免費|全免/.test(v.fee)) w.push('⚠️ 「費用」建議以「$」金額或「免費」字眼標明，格式更清晰。');
+  if(!v.purpose) w.push('⚠️ 尚未輸入「活動目的」，建議簡述活動對學生學習之意義。');
+  if(v.name && /^\s|\s$/.test(v.name)) w.push('⚠️ 「活動名稱」前後含有空格，建議移除。');
+  if(v.name && /\(|\)/.test(v.name) && /[\u4e00-\u9fff]/.test(v.name)) w.push('⚠️ 偵測到中文內容中使用半角括號，建議改用全角「（）」。');
+  return w;
+}
+
+function t1Render(){
+  const v = t1ReadForm();
+  const tpl = LETTER_TEMPLATES[v.type];
+  const sections = tpl.build(v);
+  const lang = t1State.lang;
+
+  // 標題
+  const titleEl = document.getElementById('t1-title');
+  titleEl.innerHTML = lang==='zh' ? tpl.titleZh
+    : lang==='en' ? tpl.titleEn
+    : `${tpl.titleZh}<br><span class="text-[11px] font-semibold text-slate-400">${tpl.titleEn}</span>`;
+
+  // 內文
+  let html = '';
+  sections.forEach(s=>{
+    if(lang==='zh'){ if(s.zh) html += `<p class="mb-3 leading-relaxed text-slate-800">${s.zh}</p>`; }
+    else if(lang==='en'){ if(s.en) html += `<p class="mb-3 leading-relaxed text-slate-800">${s.en}</p>`; }
+    else {
+      if(s.zh) html += `<p class="mb-1 leading-relaxed text-slate-800">${s.zh}</p>`;
+      if(s.en) html += `<p class="mb-3 leading-relaxed text-slate-400 italic text-[12px]">${s.en}</p>`;
+    }
+  });
+  document.getElementById('t1-body').innerHTML = html;
+
+  // 自動檢查
+  const warnings = t1AutoCheck(v);
+  const wbox = document.getElementById('t1-warnings');
+  if(warnings.length){
+    wbox.classList.remove('hidden');
+    wbox.innerHTML = warnings.map(w=>`<p class="text-[11px] text-amber-700 font-medium">${w}</p>`).join('');
+  } else { wbox.classList.add('hidden'); }
+}
+
+function t1FillFromT08(){
+  document.getElementById('t1-type').value = 'trip';
+  document.getElementById('t1-name').value = '全港中學生創客大賽';
+  document.getElementById('t1-datetime').value = '2026年3月15日（星期日）上午8:00 - 下午6:00';
+  document.getElementById('t1-location').value = '集合：學校大堂；活動：香港科學園會議中心';
+  document.getElementById('t1-fee').value = '$0（學校全額資助）';
+  document.getElementById('t1-purpose').value = '讓學生透過參與全港性創科競賽，提升 STEM 探究、團隊協作及解難能力，並為學校爭取榮譽。';
+  t1Render();
+}
+
+function t1Publish(){
+  const v = t1ReadForm();
+  if(!v.name){ showToast('⚠️ 請先填寫「活動名稱」再發佈'); return; }
+  t1State.published = true;
+  document.getElementById('t1-stats-placeholder').classList.add('hidden');
+  const filled = document.getElementById('t1-stats-filled');
+  filled.classList.remove('hidden');
+  requestAnimationFrame(()=>filled.classList.add('show'));
+
+  animateNumber('stat-agree', 112);
+  animateNumber('stat-disagree', 6);
+  animateNumber('stat-noreply', 2);
+  document.getElementById('stat-signed').textContent = '118/120';
+
+  showToast('🚀 通告已發佈至 P-01 家長端，電子回條回收率將即時同步更新');
+}
+
+function animateNumber(id, target){
+  const el = document.getElementById(id);
+  let cur = 0;
+  const step = Math.ceil(target/20);
+  const timer = setInterval(()=>{
+    cur += step;
+    if(cur >= target){ cur = target; clearInterval(timer); }
+    el.textContent = cur;
+  }, 25);
+}
+
+function t1DownloadWord(){
+  const v = t1ReadForm();
+  if(!v.name){ showToast('⚠️ 請先填寫「活動名稱」再下載'); return; }
+  const tpl = LETTER_TEMPLATES[v.type];
+  const title = t1State.lang==='en' ? tpl.titleEn : tpl.titleZh;
+  const body = document.getElementById('t1-body').innerHTML;
+  const html = `
+    <div style="text-align:center;font-size:20px;font-weight:bold;">OmniStompboxs School</div>
+    <div style="text-align:center;font-size:13px;color:#555;margin-bottom:16px;">校務處通告 School Office Circular</div>
+    <div style="text-align:right;font-size:12px;">通告編號 Circular No.：ESC-2026-045</div>
+    <h2 style="text-align:center;">${title}</h2>
+    ${body}`;
+  downloadAsWord(`${v.name}_通告`, html);
+}
+
+/* ══════════════════════════════════════════════════
+   分頁二：校外學習與比賽行政一鍵流
+══════════════════════════════════════════════════ */
+const DEMO_STUDENTS_POOL = [
+  {cls:'3A',no:5, name:'黃子軒'}, {cls:'3A',no:12,name:'林穎芯'},
+  {cls:'3B',no:3, name:'陳信宏'}, {cls:'4A',no:18,name:'鄭嘉怡'},
+  {cls:'4B',no:7, name:'蔡俊賢'}, {cls:'5A',no:9, name:'周慧敏'},
+  {cls:'5C',no:21,name:'鍾柏熙'}, {cls:'6A',no:12,name:'陳大文'},
+  {cls:'6B',no:8, name:'李美玲'}, {cls:'6C',no:4, name:'馮梓豪'},
+];
+const T08_TEAM_MAKER = ['3A-5','3A-12','4A-18','5C-21','6A-12'];
+
+function t2InitStudentList(){
+  const box = document.getElementById('t2-student-list');
+  box.innerHTML = DEMO_STUDENTS_POOL.map(s=>{
+    const id = `t2chk-${s.cls}-${s.no}`;
+    return `<label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer text-[12.5px]">
+      <input type="checkbox" id="${id}" data-cls="${s.cls}" data-no="${s.no}" data-name="${s.name}" class="accent-blue-600">
+      <span class="font-semibold text-slate-700">${s.cls}</span>
+      <span class="text-slate-400">學號${s.no}</span>
+      <span class="text-slate-800">${s.name}</span>
+    </label>`;
+  }).join('');
+}
+
+function t2FillFromT08(){
+  document.getElementById('t2-name').value = '全港中學生創客大賽';
+  document.getElementById('t2-date').value = '2026年3月15日（星期日）';
+  document.getElementById('t2-teacher').value = '黃美儀老師';
+  DEMO_STUDENTS_POOL.forEach(s=>{
+    const cb = document.getElementById(`t2chk-${s.cls}-${s.no}`);
+    cb.checked = T08_TEAM_MAKER.includes(`${s.cls}-${s.no}`);
+  });
+  showToast('🔗 已從 T-08 帶入比賽資料及參賽學生名單（5人）');
+}
+
+function t2ReadForm(){
+  const students = DEMO_STUDENTS_POOL.filter(s=>document.getElementById(`t2chk-${s.cls}-${s.no}`).checked);
+  return {
+    name: document.getElementById('t2-name').value.trim(),
+    date: document.getElementById('t2-date').value.trim(),
+    teacher: document.getElementById('t2-teacher').value.trim(),
+    students
+  };
+}
+
+async function t2RunWorkflow(){
+  const v = t2ReadForm();
+  if(!v.name || !v.date || !v.teacher || v.students.length===0){
+    showToast('⚠️ 請先填寫比賽名稱／日期／帶隊老師，並選擇至少一位參賽學生');
+    return;
+  }
+  document.getElementById('t2-progress-wrap').classList.remove('hidden');
+  [1,2,3,4].forEach(n=>{
+    const dot = document.getElementById(`step-dot-${n}`);
+    dot.className = 'step-dot'; dot.textContent = n;
+    document.getElementById(`t2-action${n}`).classList.add('hidden');
+    document.getElementById(`t2-action${n}`).classList.remove('show');
+  });
+
+  await t2RunStep(1, ()=>t2RenderAction1(v));
+  await t2RunStep(2, ()=>t2RenderAction2(v));
+  await t2RunStep(3, ()=>t2RenderAction3(v));
+  await t2RunStep(4, ()=>t2RenderAction4(v));
+
+  showToast('🎉 行政一鍵流已完成！4項文件與雲端資料夾已全部生成');
+}
+
+async function t2RunStep(n, renderFn){
+  const dot = document.getElementById(`step-dot-${n}`);
+  dot.className = 'step-dot loading';
+  dot.innerHTML = '<svg class="spin w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" stroke-dasharray="40" stroke-linecap="round"/></svg>';
+  await delay(650);
+  renderFn();
+  const card = document.getElementById(`t2-action${n}`);
+  card.classList.remove('hidden');
+  requestAnimationFrame(()=>card.classList.add('show'));
+  dot.className = 'step-dot done';
+  dot.textContent = '✓';
+  await delay(250);
+}
+
+function t2StudentListText(v, sep){
+  return v.students.map(s=>`${s.cls}班 ${s.name}（學號${s.no}）`).join(sep);
+}
+
+function t2RenderAction1(v){
+  const list = t2StudentListText(v, '\n');
+  const text =
+`OmniStompboxs School　家長同意書 Parental Consent Form
+
+比賽名稱：${v.name}
+比賽日期：${v.date}
+帶隊老師：${v.teacher}
+
+茲同意本人子女參加上述比賽活動，並明白活動期間之注意事項及已購買之保險安排。
+
+參賽學生名單：
+${list}
+
+家長／監護人簽署：＿＿＿＿＿＿＿＿＿＿　日期：＿＿＿＿＿＿＿＿＿＿`;
+  document.getElementById('t2-action1-preview').textContent = text;
+  t2Cache.consent = text;
+}
+function t2DownloadConsent(){ downloadAsWord(`${t2ReadForm().name}_家長同意書`, '<pre style="white-space:pre-wrap;">'+t2Cache.consent+'</pre>'); }
+
+function t2RenderAction2(v){
+  const rows = v.students.map(s=>`
+    <tr class="border-b border-slate-200">
+      <td class="px-3 py-2 text-[12px]">${s.cls}</td>
+      <td class="px-3 py-2 text-[12px]">${s.no}</td>
+      <td class="px-3 py-2 text-[12px] font-semibold">${s.name}</td>
+      <td class="px-3 py-2 text-[12px]">${v.date}</td>
+      <td class="px-3 py-2 text-[12px]">${v.name}</td>
+      <td class="px-3 py-2 text-[12px] text-slate-400">＿＿＿＿＿</td>
+    </tr>`).join('');
+  const table = `<table class="w-full text-left border-collapse">
+    <thead><tr class="bg-slate-100 text-[11px] text-slate-500 font-bold">
+      <td class="px-3 py-2">班別</td><td class="px-3 py-2">學號</td><td class="px-3 py-2">姓名</td>
+      <td class="px-3 py-2">缺課日期</td><td class="px-3 py-2">缺課原因</td><td class="px-3 py-2">審批簽署</td>
+    </tr></thead><tbody>${rows}</tbody></table>`;
+  document.getElementById('t2-action2-table').innerHTML = table;
+  t2Cache.leaveForm = `《校外活動及公假申報表》<br>帶隊老師：${v.teacher}　比賽：${v.name}　日期：${v.date}<br>${table}<br>助理校長簽署：＿＿＿＿＿＿＿＿＿　教務處簽署：＿＿＿＿＿＿＿＿＿`;
+}
+function t2DownloadLeaveForm(){ downloadAsWord(`${t2ReadForm().name}_公假申報表`, t2Cache.leaveForm); }
+
+function t2RenderAction3(v){
+  const list = v.students.map(s=>`・${s.cls}班　${s.name}（學號${s.no}）`).join('\n');
+  const email =
+`主旨：【公假配合通知】${v.date} ${v.name} 參賽學生缺課安排
+
+各位老師：
+
+　　${v.teacher}將於 ${v.date} 帶領以下學生代表學校參加「${v.name}」競賽，當日煩請豁免以下學生的課堂點名及書面功課，並容許他們於返校後補交，謝謝合作：
+
+${list}
+
+　　如對以上安排有任何疑問，歡迎與${v.teacher}聯絡。
+
+教務處　謹啟`;
+  document.getElementById('t2-action3-email').textContent = email;
+  t2Cache.email = email;
+}
+function t2CopyEmail(){ copyText(t2Cache.email); }
+
+function t2RenderAction4(v){
+  const tree =
+`📁 2026-27
+ └─ 📁 External_Competitions
+      └─ 📁 ${v.name}
+           ├─ 📁 家長回條
+           ├─ 📁 學生名單
+           └─ 📁 保險備案
+
+✅ 已在 Supabase Storage 建立路徑：
+/2026-27/External_Competitions/${v.name}/`;
+  document.getElementById('t2-action4-tree').textContent = tree;
+}
+
+const t2Cache = {};
+
+/* ══════════════════════════════════════════════════
+   分頁三：積木式大學推薦信生成器
+══════════════════════════════════════════════════ */
+const DEMO_T14_STUDENTS = {
+  chan: {
+    name:'陳大文', nameEn:'CHAN Tai-man', cls:'6A', no:12, gender:'he',
+    serviceHours:65,
+    awards:['全港中學生創客大賽　冠軍','學界機械人大賽　亞軍','校內數學奧林匹克　金獎'],
+    leadershipRole:'學生會會長及STEM學會主席',
+    makerAchievement:'帶領團隊於「全港中學生創客大賽」中奪得冠軍，展現卓越的創新科技及解難能力',
+  },
+  lee: {
+    name:'李美玲', nameEn:'LEE Mei-ling', cls:'6B', no:8, gender:'she',
+    serviceHours:80,
+    awards:['校內創科展覽　最具創意獎','社區義工服務　嘉許獎','合唱團　傑出團員獎'],
+    leadershipRole:'合唱團團長及社區義工隊隊長',
+    makerAchievement:'於校內創科展覽中憑一項環保創新方案獲頒「最具創意獎」，展現敏銳的科學探究觸覺',
+  }
+};
+const PRON = { he:{s:'he',o:'him',p:'his'}, she:{s:'she',o:'her',p:'her'} };
+
+const REC_TEMPLATES = {
+  jupas: {
+    greeting:'To Whom It May Concern,',
+    opening:s=>`I am writing to wholeheartedly recommend ${s.nameEn}, a Year 6 student of Class ${s.cls} (Student No. ${s.no}) at OmniStompboxs School, for admission to your esteemed institution through the JUPAS scheme.`,
+    closing:s=>`In light of the above, I am confident that ${s.nameEn} possesses the academic ability, character and potential to excel at university level. I recommend ${PRON[s.gender].o} to your programme without reservation.`,
+  },
+  stem: {
+    greeting:'Dear Members of the Admissions Committee,',
+    opening:s=>`It is my pleasure to recommend ${s.nameEn} for admission into your Engineering / STEM programme. I have closely observed ${PRON[s.gender].p} growth in scientific thinking and technological innovation throughout ${PRON[s.gender].p} secondary education.`,
+    closing:s=>`Given ${PRON[s.gender].p} demonstrated technical aptitude and passion for innovation, I am confident ${s.nameEn} will make a valuable contribution to your programme and thrive in a STEM-focused academic environment.`,
+  },
+  overseas: {
+    greeting:'Dear Admissions Tutor,',
+    opening:s=>`I am delighted to write this letter of recommendation for ${s.nameEn}, who is applying for undergraduate study at your university. Having taught and mentored ${PRON[s.gender].o} throughout ${PRON[s.gender].p} time at OmniStompboxs School, I can attest to ${PRON[s.gender].p} exceptional qualities both inside and outside the classroom.`,
+    closing:s=>`I am certain that ${s.nameEn} will be a wonderful addition to your university community, and I give ${PRON[s.gender].o} my highest recommendation without any reservation.`,
+  }
+};
+
+function buildTraitParagraph(key, s){
+  const p = PRON[s.gender];
+  const Subj = p.s.charAt(0).toUpperCase()+p.s.slice(1);
+  const Poss = p.p.charAt(0).toUpperCase()+p.p.slice(1);
+  switch(key){
+    case 'leadership':
+      return `Throughout ${s.nameEn}'s school life, I have been consistently impressed by ${p.p} outstanding leadership and team collaboration skills. Serving as the ${s.leadershipRole}, ${p.s} has shown a remarkable ability to coordinate, inspire and guide fellow students towards shared goals, earning the respect of both peers and teachers alike.`;
+    case 'service':
+      return `${s.nameEn} has accumulated an impressive ${s.serviceHours} hours of community service, a testament to ${p.p} genuine compassion and strong sense of social responsibility. ${Subj} approaches every act of service with sincerity and humility, qualities that extend well beyond the classroom.`;
+    case 'stem':
+      return `${s.nameEn}'s strong aptitude for logical reasoning and problem-solving was most evident when ${p.s} ${s.makerAchievement}. This accomplishment speaks volumes about ${p.p} analytical mind, innovative spirit and capacity for applying theoretical knowledge to real-world challenges.`;
+    case 'resilience':
+      return `Despite facing numerous academic and personal challenges along the way, ${s.nameEn} has shown remarkable perseverance, self-discipline and resilience. ${Subj} consistently rises to meet high expectations, demonstrating a maturity and determination well beyond ${p.p} years.`;
+  }
+}
+
+let t3State = { loaded:false };
+
+function t3OnStudentChange(){
+  t3State.loaded = false;
+  document.getElementById('t3-profile').classList.add('hidden');
+  document.getElementById('t3-profile-empty').classList.remove('hidden');
+  document.querySelectorAll('#t3-traits input').forEach(cb=>{ cb.checked=false; cb.disabled=true; });
+  document.querySelectorAll('.trait-chip').forEach(c=>c.classList.add('disabled'));
+  t3Render();
+}
+
+async function t3LoadProfile(){
+  const key = document.getElementById('t3-student').value;
+  document.getElementById('t3-profile-empty').textContent = '⏳ 正在從 T-14 載入學生履歷...';
+  await delay(500);
+  const s = DEMO_T14_STUDENTS[key];
+  document.getElementById('t3-profile-name').textContent = `${s.name}（${s.cls}班 · 學號${s.no}）`;
+  document.getElementById('t3-profile-hours').textContent = `服務 ${s.serviceHours} 小時`;
+  document.getElementById('t3-profile-awards').innerHTML = s.awards.map(a=>`<div>🏆 ${a}</div>`).join('');
+  document.getElementById('t3-profile-empty').classList.add('hidden');
+  document.getElementById('t3-profile').classList.remove('hidden');
+  requestAnimationFrame(()=>document.getElementById('t3-profile').classList.add('show'));
+
+  document.querySelectorAll('#t3-traits input').forEach(cb=>cb.disabled=false);
+  document.querySelectorAll('.trait-chip').forEach(c=>c.classList.remove('disabled'));
+  t3State.loaded = true;
+  showToast(`✅ 已載入 ${s.name} 的 T-14 SLP 履歷（${s.awards.length}項獎項 · ${s.serviceHours}小時服務）`);
+  t3Render();
+}
+
+function t3Render(){
+  document.querySelectorAll('.trait-chip').forEach(c=>{
+    c.classList.toggle('checked', c.querySelector('input').checked);
+  });
+
+  const preview = document.getElementById('t3-preview');
+  if(!t3State.loaded){
+    preview.innerHTML = `<p class="text-slate-400 text-center py-10">📭 請先點擊「🔗 從 T-14 帶入 SLP 履歷」載入學生資料</p>`;
+    return;
+  }
+  const key = document.getElementById('t3-student').value;
+  const s = DEMO_T14_STUDENTS[key];
+  const tplKey = document.getElementById('t3-template').value;
+  const tpl = REC_TEMPLATES[tplKey];
+  const signer = document.getElementById('t3-signer').value.trim() || 'Mr. CHAN Kwok-wai, Principal';
+
+  const traitOrder = ['leadership','service','stem','resilience'];
+  const checked = traitOrder.filter(k=>document.querySelector(`[data-trait="${k}"] input`).checked);
+
+  let html = `<p class="mb-3 font-semibold">${tpl.greeting}</p>`;
+  html += `<p class="mb-3">${tpl.opening(s)}</p>`;
+  checked.forEach(k=>{ html += `<p class="mb-3">${buildTraitParagraph(k,s)}</p>`; });
+  if(checked.length===0) html += `<p class="mb-3 text-slate-400 italic text-[12px]">（請於左側勾選學生特質標籤，段落將自動插入於此）</p>`;
+  html += `<p class="mb-3">${tpl.closing(s)}</p>`;
+  html += `<p class="mb-1">Yours sincerely,</p>`;
+  html += `<p class="font-semibold">${signer.replace(/\n/g,'<br>')}</p>`;
+
+  preview.innerHTML = html;
+  t3Cache.plainText = buildPlainText(tpl, s, checked, signer);
+}
+
+function buildPlainText(tpl, s, checked, signer){
+  const parts = [tpl.greeting, '', tpl.opening(s), ''];
+  checked.forEach(k=>{ parts.push(buildTraitParagraph(k,s)); parts.push(''); });
+  parts.push(tpl.closing(s));
+  parts.push('');
+  parts.push('Yours sincerely,');
+  parts.push(signer);
+  return parts.join('\n');
+}
+
+const t3Cache = {};
+
+function t3CopyAll(){
+  if(!t3State.loaded){ showToast('⚠️ 請先載入學生履歷'); return; }
+  copyText(t3Cache.plainText);
+}
+function t3DownloadWord(){
+  if(!t3State.loaded){ showToast('⚠️ 請先載入學生履歷'); return; }
+  const s = DEMO_T14_STUDENTS[document.getElementById('t3-student').value];
+  downloadAsWord(`${s.name}_推薦信`, '<pre style="white-space:pre-wrap;">'+t3Cache.plainText+'</pre>');
+}
+
+/* ══════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════ */
+(()=>{
+  t2InitStudentList();
+  t1SetLang('bi');
+  t3OnStudentChange();
+})();
+</script>
+</body>
+</html>
