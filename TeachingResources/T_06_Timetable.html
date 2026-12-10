@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>T-06 · Timetable</title>
+<title>T-06 · 智能課表與代課排班系統</title>
 <link rel="stylesheet" href="../Theme/theme.css">
 <script src="../Theme/theme.js"></script>
 <!-- ⚠️ DB依賴：db.js 載入後自動切換真實數據，缺少時降級 DEMO 模式 -->
 <script src="db.js" onerror="console.warn('[T-06] db.js 未找到，使用 DEMO 數據')"></script>
 <style>
 /* ═══════════════════════════════════════════════════
-   T-06 · 時間表管理
+   T-06 · 時間表管理 + 智能代課調度 + 考試監考排班
    依賴 theme.css → --dark --card --card2 --border --text --muted --cg --shadow
    本地補充：--warn
 ═══════════════════════════════════════════════════ */
@@ -67,11 +67,33 @@ body{
   cursor:pointer;outline:none;appearance:none;-webkit-appearance:none;font-family:inherit;
 }
 
+/* ══ 模式切換 Tab Switcher ══ */
+.mode-tabs{
+  display:flex;gap:6px;background:var(--card,#fff);
+  border-bottom:1px solid var(--border,#e5e5ea);
+  padding:10px 16px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+  position:sticky;top:48px;z-index:19;
+}
+.mode-tabs::-webkit-scrollbar{display:none;}
+.mode-tab{
+  flex-shrink:0;padding:8px 16px;border-radius:20px;
+  font-size:12.5px;font-weight:700;cursor:pointer;
+  background:var(--card2,#f2f2f7);color:var(--muted,#8e8e93);
+  border:1px solid var(--border,#e5e5ea);white-space:nowrap;
+  transition:all .15s;-webkit-tap-highlight-color:transparent;
+}
+.mode-tab:hover{opacity:.8;}
+.mode-tab.active{background:var(--cg,#34c759);color:#fff;border-color:var(--cg,#34c759);}
+
+/* Panel 顯示切換 */
+.panel{display:none;}
+.panel.active{display:block;}
+
 /* Day tabs bar (mobile) */
 .day-tabs-bar{
   display:none;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
   background:var(--card,#fff);border-bottom:1px solid var(--border,#e5e5ea);
-  padding:0 16px;position:sticky;top:49px;z-index:19;
+  padding:0 16px;position:sticky;top:92px;z-index:18;
 }
 .day-tabs-bar::-webkit-scrollbar{display:none;}
 .day-pill{
@@ -184,6 +206,48 @@ tr.break-row td{
 }
 .toast.show{transform:translateX(-50%) translateY(0);opacity:1;}
 
+/* ══ 新增：Section Card 共用樣式（Cover / Exam 分頁） ══ */
+.section-card{
+  background:var(--card,#fff);border:1px solid var(--border,#e5e5ea);
+  border-radius:14px;padding:16px;margin-bottom:16px;
+  box-shadow:0 2px 12px var(--shadow,rgba(0,0,0,.06));
+}
+.section-title{font-size:14px;font-weight:800;margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+.section-sub{font-size:11px;color:var(--muted,#8e8e93);margin-bottom:14px;line-height:1.5;}
+
+.rule-row{
+  display:flex;align-items:center;gap:8px;font-size:12.5px;
+  padding:9px 0;border-bottom:1px solid var(--border,#e5e5ea);
+  cursor:pointer;line-height:1.5;
+}
+.rule-row:last-of-type{border-bottom:none;}
+.rule-row input[type=checkbox]{accent-color:var(--cg,#34c759);width:15px;height:15px;flex-shrink:0;}
+
+.period-check-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}
+.period-chip{
+  border:1.5px solid var(--border,#e5e5ea);border-radius:10px;padding:8px 10px;
+  font-size:12px;cursor:pointer;background:var(--card2,#f2f2f7);
+  display:flex;flex-direction:column;gap:2px;min-width:86px;transition:all .15s;
+}
+.period-chip input{display:none;}
+.period-chip.selected{border-color:var(--cg,#34c759);background:rgba(52,199,89,.08);}
+.period-chip.disabled{opacity:.5;cursor:not-allowed;}
+
+.candidate-card{
+  border:1px solid var(--border,#e5e5ea);border-radius:12px;padding:12px;
+  margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;
+  gap:10px;background:var(--card2,#f2f2f7);flex-wrap:wrap;
+}
+.candidate-info{display:flex;flex-direction:column;gap:5px;}
+.tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:#DCFCE7;color:#15803D;white-space:nowrap;}
+.tag.blue{background:#DBEAFE;color:#1D4ED8;}
+.tag.gray{background:var(--border,#e5e5ea);color:var(--muted,#8e8e93);}
+.tag.warn{background:#FEF3C7;color:#B45309;}
+
+.result-table{width:100%;border-collapse:collapse;font-size:12px;}
+.result-table th{padding:8px;text-align:left;border-bottom:1px solid var(--border,#e5e5ea);background:var(--card2,#f2f2f7);}
+.result-table td{padding:8px;border-bottom:1px solid var(--border,#e5e5ea);border-left:none;border-right:none;border-top:none;}
+
 /* Responsive */
 @media(max-width:600px){
   .phdr-title  {display:none;}
@@ -241,29 +305,140 @@ tr.break-row td{
   </div>
 </div>
 
-<div class="day-tabs-bar no-print" id="dayTabsBar">
-  <span class="day-pill" data-day="mon" onclick="filterDay('mon')">週一</span>
-  <span class="day-pill" data-day="tue" onclick="filterDay('tue')">週二</span>
-  <span class="day-pill" data-day="wed" onclick="filterDay('wed')">週三</span>
-  <span class="day-pill" data-day="thu" onclick="filterDay('thu')">週四</span>
-  <span class="day-pill" data-day="fri" onclick="filterDay('fri')">週五</span>
+<!-- ══ 模式切換 Tab Switcher ══ -->
+<div class="mode-tabs no-print" id="modeTabs">
+  <div class="mode-tab active" data-mode="schedule" onclick="switchMode('schedule')">📅 日常課節時間表</div>
+  <div class="mode-tab" data-mode="cover" onclick="switchMode('cover')">🔄 教師請假與智能代課調度</div>
+  <div class="mode-tab" data-mode="exam" onclick="switchMode('exam')">📝 考試時間表與監考自動排班</div>
 </div>
 
-<div class="main">
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th class="col-time">時間</th>
-          <th data-col="mon">週一<span class="sub">Mon</span></th>
-          <th data-col="tue">週二<span class="sub">Tue</span></th>
-          <th data-col="wed">週三<span class="sub">Wed</span></th>
-          <th data-col="thu">週四<span class="sub">Thu</span></th>
-          <th data-col="fri">週五<span class="sub">Fri</span></th>
-        </tr>
-      </thead>
-      <tbody id="tbody"></tbody>
-    </table>
+<!-- ══════════════ 分頁一：日常課節時間表 ══════════════ -->
+<div class="panel active" id="panelSchedule">
+  <div class="day-tabs-bar no-print" id="dayTabsBar">
+    <span class="day-pill" data-day="mon" onclick="filterDay('mon')">週一</span>
+    <span class="day-pill" data-day="tue" onclick="filterDay('tue')">週二</span>
+    <span class="day-pill" data-day="wed" onclick="filterDay('wed')">週三</span>
+    <span class="day-pill" data-day="thu" onclick="filterDay('thu')">週四</span>
+    <span class="day-pill" data-day="fri" onclick="filterDay('fri')">週五</span>
+  </div>
+
+  <div class="main">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-time">時間</th>
+            <th data-col="mon">週一<span class="sub">Mon</span></th>
+            <th data-col="tue">週二<span class="sub">Tue</span></th>
+            <th data-col="wed">週三<span class="sub">Wed</span></th>
+            <th data-col="thu">週四<span class="sub">Thu</span></th>
+            <th data-col="fri">週五<span class="sub">Fri</span></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ 分頁二：教師請假與智能代課調度 ══════════════ -->
+<div class="panel" id="panelCover">
+  <div class="main">
+
+    <div class="section-card">
+      <div class="section-title">📝 模擬教師請假申報</div>
+      <div class="section-sub">選擇請假教師、日期及節數，系統將自動比對全校空堂、任教科目及工作量，推薦最佳代課人選。</div>
+
+      <div class="form-group">
+        <label class="form-label">請假教師</label>
+        <select class="form-input" id="leaveTeacherSelect" onchange="onLeaveTeacherChange()">
+          <option value="">請選擇教師…</option>
+          <option value="s1">陳志明老師（數學科）</option>
+          <option value="s2">黃美儀老師（英文科）</option>
+          <option value="s3">李家豪老師（數學科）</option>
+          <option value="s4">張雅婷老師（中文科）</option>
+          <option value="s5">林俊昇老師（科學科）</option>
+          <option value="s6">周淑芬老師（英文科）</option>
+          <option value="s7">鄭偉倫老師（數學科）</option>
+          <option value="s8">何慧敏老師（中文科）</option>
+          <option value="s9">葉子豪老師（體育科）</option>
+          <option value="s10">譚雪兒老師（電腦科）</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">請假日期</label>
+        <select class="form-input" id="leaveDaySelect" onchange="onLeaveTeacherChange()">
+          <option value="mon">星期一</option>
+          <option value="tue">星期二</option>
+          <option value="wed">星期三</option>
+          <option value="thu">星期四</option>
+          <option value="fri">星期五</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="leavePeriodGroup" style="display:none">
+        <label class="form-label">請假節數（勾選需要安排代課的課節）</label>
+        <div class="period-check-grid" id="leavePeriodGrid"></div>
+      </div>
+
+      <button class="btn btn-accent" style="width:100%;margin-top:10px" onclick="findCandidatesForSelected()">⚡ 尋找最佳代課人選</button>
+    </div>
+
+    <div class="section-card" id="candidateResultsCard" style="display:none">
+      <div class="section-title">🎯 系統智能推薦代課候選人</div>
+      <div class="section-sub">按匹配度排序（同科優先 ＞ 工作量較低），點擊「指派代課」即時生效。</div>
+      <div id="candidateResultsContainer"></div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">📋 今日代課總表</div>
+      <div id="coverTotalTable">
+        <p style="font-size:12px;color:var(--muted)">今日暫無代課安排。</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════ 分頁三：考試時間表與監考自動排班 ══════════════ -->
+<div class="panel" id="panelExam">
+  <div class="main">
+
+    <div class="section-card">
+      <div class="section-title">⚙️ 排程參數與約束條件設定</div>
+      <div class="section-sub">設定考試及監考排程的核心規則，系統將以此作為自動編排依據。</div>
+
+      <label class="rule-row">
+        <input type="checkbox" id="ruleFatigue" checked>
+        <span>✅ 學生防疲勞規則：每班每日最多安排 1 門核心主科（中/英/數）</span>
+      </label>
+      <label class="rule-row">
+        <input type="checkbox" id="ruleNoConsec" checked>
+        <span>✅ 教師防連監規則：同一教師不連續監考兩節</span>
+      </label>
+      <label class="rule-row">
+        <input type="checkbox" id="ruleWorkload" checked>
+        <span>✅ 工作量均衡規則：每位教師總監考節數上限
+          <input type="number" id="maxInvigInput" value="6" min="1" max="12"
+            style="width:48px;padding:3px 5px;border:1px solid var(--border);border-radius:6px;font-size:12px;margin:0 4px"
+            onclick="event.stopPropagation()">
+          節，並避開請假時段
+        </span>
+      </label>
+
+      <button class="btn btn-accent" style="width:100%;margin-top:14px" onclick="generateExamSchedule()">⚡ 一鍵自動生成考試及監考表</button>
+    </div>
+
+    <div class="section-card" id="examResultCard" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:4px">
+        <div class="section-title" style="margin-bottom:0">📅 考試日程與監考人員分配表</div>
+        <button class="btn" onclick="exportExamCSV()">📊 匯出監考及考試總表</button>
+      </div>
+      <div class="section-sub">每節監考教師可透過下拉選單手動更換；若違反規則將即時顯示琥珀色警示。</div>
+      <div id="examTableContainer"></div>
+    </div>
+
   </div>
 </div>
 
@@ -418,14 +593,14 @@ const DEMO = {
   },
 };
 
-/* ══ STATE ══ */
+/* ══ STATE（分頁一） ══ */
 let currentClass='1A', activeDay=null, editing=null, liveData={};
 
 function getData(){
   return (T06_DB.hasDB()&&liveData[currentClass]) ? liveData[currentClass] : (DEMO[currentClass]||{});
 }
 
-/* ══ RENDER ══ */
+/* ══ RENDER（分頁一） ══ */
 function render(){
   const tbody = document.getElementById('tbody');
   const data  = getData();
@@ -490,7 +665,7 @@ async function changeClass(){
   render();
 }
 
-/* ══ MODAL ══ */
+/* ══ MODAL（分頁一） ══ */
 function openModal(pid,day,label){
   editing = {pid,day};
   const cell = getData()[pid]?.[day];
@@ -535,7 +710,7 @@ async function clearCell(){
   showToast('已清除');
 }
 
-/* ══ EXPORT ══ */
+/* ══ EXPORT（分頁一） ══ */
 function exportCSV(){
   const d=getData();
   let csv=`Class ${currentClass} 時間表\n節次,時間,週一,週二,週三,週四,週五\n`;
@@ -553,6 +728,402 @@ function exportCSV(){
   showToast('CSV 匯出完成 ✓');
 }
 function exportPDF(){ window.print(); }
+
+/* ══════════════════════════════════════════════════
+   分頁二：教師請假與智能代課調度 (Cover System)
+   純前端規則引擎：空堂比對 + 同科優先 + 工作量均衡
+══════════════════════════════════════════════════ */
+const STAFF = [
+  {id:'s1',  name:'陳志明老師', subject:'數學'},
+  {id:'s2',  name:'黃美儀老師', subject:'英文'},
+  {id:'s3',  name:'李家豪老師', subject:'數學'},
+  {id:'s4',  name:'張雅婷老師', subject:'中文'},
+  {id:'s5',  name:'林俊昇老師', subject:'科學'},
+  {id:'s6',  name:'周淑芬老師', subject:'英文'},
+  {id:'s7',  name:'鄭偉倫老師', subject:'數學'},
+  {id:'s8',  name:'何慧敏老師', subject:'中文'},
+  {id:'s9',  name:'葉子豪老師', subject:'體育'},
+  {id:'s10', name:'譚雪兒老師', subject:'電腦'},
+];
+const PERIODS_FULL = ['p1','p2','p3','p4','p5','p6','p7','p8'];
+
+/* 產生每位教師每日固定「空堂/任教」分佈（決定性演算法，確保可重現） */
+function buildStaffSchedule(){
+  const sched = {};
+  STAFF.forEach((t,ti)=>{
+    sched[t.id] = {};
+    DAYS.forEach((day,di)=>{
+      const seed  = ti*7 + di*3 + 1;
+      const count = 4 + (seed % 3);          // 每日 4~6 節任教
+      const busy  = [];
+      let cursor  = seed % 8;
+      for(let i=0;i<count;i++){
+        busy.push(PERIODS_FULL[cursor % 8]);
+        cursor += 1 + (seed % 2);
+      }
+      sched[t.id][day] = Array.from(new Set(busy));
+    });
+  });
+  return sched;
+}
+const STAFF_SCHEDULE = buildStaffSchedule();
+
+let coverAssignments = {};   // coverAssignments[day][periodId] = {teacherId, originalTeacherId}
+let coverLog         = [];   // 今日代課總表紀錄
+let candidateCache   = {};   // periodId -> 候選人清單
+let lastSearchTeacher= null;
+let lastSearchDay    = null;
+
+function isTeacherBusyThatPeriod(teacherId, day, periodId){
+  const normalBusy = STAFF_SCHEDULE[teacherId][day] || [];
+  if(normalBusy.includes(periodId)) return true;
+  const dayAssignments = coverAssignments[day] || {};
+  const a = dayAssignments[periodId];
+  if(a && a.teacherId===teacherId) return true;
+  return false;
+}
+
+function dailyWorkload(teacherId, day){
+  const normalBusy = STAFF_SCHEDULE[teacherId][day] || [];
+  const dayAssignments = coverAssignments[day] || {};
+  let coverCount = 0;
+  Object.values(dayAssignments).forEach(a=>{ if(a.teacherId===teacherId) coverCount++; });
+  return normalBusy.length + coverCount;
+}
+
+function loadLabel(n){
+  if(n<=2) return '工作量輕鬆';
+  if(n<=4) return '工作量適中';
+  return '工作量偏重';
+}
+
+function findCoverCandidates(originalTeacherId, day, periodId){
+  const original = STAFF.find(s=>s.id===originalTeacherId);
+  return STAFF
+    .filter(t=>t.id!==originalTeacherId)
+    .filter(t=>!isTeacherBusyThatPeriod(t.id, day, periodId))
+    .map(t=>{
+      const load = dailyWorkload(t.id, day);
+      const subjectMatch = t.subject === original.subject;
+      const score = (subjectMatch?100:0) + Math.max(0,(6-load))*5;
+      return {...t, load, subjectMatch, score};
+    })
+    .sort((a,b)=>b.score-a.score);
+}
+
+function onLeaveTeacherChange(){
+  const teacherId = document.getElementById('leaveTeacherSelect').value;
+  const day       = document.getElementById('leaveDaySelect').value;
+  const group     = document.getElementById('leavePeriodGroup');
+  const grid      = document.getElementById('leavePeriodGrid');
+  if(!teacherId){ group.style.display='none'; return; }
+
+  const teacher = STAFF.find(s=>s.id===teacherId);
+  const busy = (STAFF_SCHEDULE[teacherId][day]||[])
+    .slice()
+    .sort((a,b)=>PERIODS_FULL.indexOf(a)-PERIODS_FULL.indexOf(b));
+  const dayAssignments = coverAssignments[day] || {};
+  const CLASSES = ['1A','1B','2A','2B'];
+
+  if(busy.length===0){
+    grid.innerHTML = '<p style="font-size:12px;color:var(--muted)">該教師當日沒有課堂。</p>';
+  } else {
+    grid.innerHTML = busy.map((pid,idx)=>{
+      const already = dayAssignments[pid] && dayAssignments[pid].originalTeacherId===teacherId;
+      const pLabel  = PERIODS.find(p=>p.id===pid)?.label || pid;
+      const cls     = CLASSES[idx % 4];
+      return `<label class="period-chip ${already?'disabled':''} ${already?'':'selected'}">
+        <input type="checkbox" value="${pid}" ${already?'disabled':'checked'}
+          onchange="this.parentElement.classList.toggle('selected',this.checked)">
+        <span style="font-weight:700">${pLabel}</span>
+        <span style="font-size:10px;color:var(--muted)">${cls}班 · ${teacher.subject}</span>
+        ${already?'<span style="font-size:10px;color:var(--cg)">✓ 已安排代課</span>':''}
+      </label>`;
+    }).join('');
+  }
+  group.style.display='';
+}
+
+function findCandidatesForSelected(){
+  const teacherId = document.getElementById('leaveTeacherSelect').value;
+  const day       = document.getElementById('leaveDaySelect').value;
+  if(!teacherId){ showToast('請先選擇請假教師'); return; }
+
+  const checked = Array.from(document.querySelectorAll('#leavePeriodGrid input[type=checkbox]:checked')).map(i=>i.value);
+  if(checked.length===0){ showToast('請勾選至少一節課需要安排代課'); return; }
+
+  lastSearchTeacher = teacherId;
+  lastSearchDay     = day;
+  candidateCache     = {};
+  checked.forEach(pid=>{
+    candidateCache[pid] = findCoverCandidates(teacherId, day, pid).slice(0,4);
+  });
+
+  renderCandidateResults();
+  document.getElementById('candidateResultsCard').style.display='';
+}
+
+function renderCandidateResults(){
+  const container = document.getElementById('candidateResultsContainer');
+  const teacher   = STAFF.find(s=>s.id===lastSearchTeacher);
+  const CLASSES   = ['1A','1B','2A','2B'];
+  const pids      = Object.keys(candidateCache);
+
+  if(pids.length===0 || !teacher){
+    container.innerHTML = '';
+    document.getElementById('candidateResultsCard').style.display='none';
+    return;
+  }
+
+  const hasPending = pids.some(pid=>!(coverAssignments[lastSearchDay]?.[pid]));
+
+  container.innerHTML =
+    (hasPending ? `<button class="btn btn-accent" style="width:100%;margin-bottom:12px" onclick="assignAllTop()">✅ 一鍵指派全部（首選代課）</button>` : '') +
+    pids.map((pid,idx)=>{
+      const pLabel   = PERIODS.find(p=>p.id===pid)?.label || pid;
+      const cls      = CLASSES[idx % 4];
+      const assigned = coverAssignments[lastSearchDay]?.[pid];
+      const candidates = candidateCache[pid];
+
+      let body;
+      if(assigned){
+        const coverT = STAFF.find(s=>s.id===assigned.teacherId);
+        body = `<div class="candidate-card" style="background:rgba(52,199,89,.08);border-color:var(--cg)">
+          <div class="candidate-info">
+            <strong style="font-size:13px">✅ 已指派：${coverT.name}</strong>
+            <span style="font-size:11px;color:var(--muted)">已發送代課通知予相關老師及同步更新點名權限</span>
+          </div>
+        </div>`;
+      } else if(candidates.length===0){
+        body = `<p style="font-size:12px;color:var(--warn)">⚠️ 暫無符合條件的空堂教師</p>`;
+      } else {
+        body = candidates.map(c=>`
+          <div class="candidate-card">
+            <div class="candidate-info">
+              <strong style="font-size:13px">${c.name}（${c.subject}科）</strong>
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
+                ${c.subjectMatch?'<span class="tag">🟢 同科優先</span>':''}
+                <span class="tag blue">🟢 該節空堂</span>
+                <span class="tag gray">今日已任教 ${c.load}/6 節（${loadLabel(c.load)}）</span>
+              </div>
+            </div>
+            <button class="btn btn-accent" onclick="assignCover('${pid}','${c.id}')">指派代課</button>
+          </div>`).join('');
+      }
+
+      return `<div style="margin-bottom:16px;padding-bottom:12px;border-bottom:1px dashed var(--border)">
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:8px">
+          ${pLabel} · ${cls}班 ${teacher.subject}
+          <span style="color:var(--muted);font-weight:400">（原任教師：${teacher.name}）</span>
+        </div>
+        ${body}
+      </div>`;
+    }).join('');
+}
+
+function assignCover(periodId, teacherId){
+  if(!coverAssignments[lastSearchDay]) coverAssignments[lastSearchDay]={};
+  coverAssignments[lastSearchDay][periodId] = {teacherId, originalTeacherId:lastSearchTeacher};
+
+  const original = STAFF.find(s=>s.id===lastSearchTeacher);
+  const coverT    = STAFF.find(s=>s.id===teacherId);
+
+  coverLog.unshift({
+    day: lastSearchDay,
+    dayName: DAY_NAMES[lastSearchDay],
+    periodLabel: PERIODS.find(p=>p.id===periodId)?.label || periodId,
+    originalTeacherId: lastSearchTeacher,
+    originalTeacherName: original.name,
+    coverTeacherId: teacherId,
+    coverTeacherName: coverT.name,
+    subject: original.subject,
+  });
+
+  renderCandidateResults();
+  renderCoverTotalTable();
+  showToast(`✅ 已指派 ${coverT.name} 代課，並同步更新點名權限`);
+}
+
+function assignAllTop(){
+  Object.keys(candidateCache).forEach(pid=>{
+    if(coverAssignments[lastSearchDay]?.[pid]) return;
+    const top = candidateCache[pid][0];
+    if(top) assignCover(pid, top.id);
+  });
+}
+
+function renderCoverTotalTable(){
+  const el = document.getElementById('coverTotalTable');
+  if(coverLog.length===0){
+    el.innerHTML = '<p style="font-size:12px;color:var(--muted)">今日暫無代課安排。</p>';
+    return;
+  }
+  el.innerHTML = `<table class="result-table">
+    <thead><tr>
+      <th>星期</th><th>節次</th><th>科目</th><th>原任教師</th><th>代課教師</th><th>狀態</th>
+    </tr></thead>
+    <tbody>
+      ${coverLog.map(r=>`<tr>
+        <td>${r.dayName}</td>
+        <td>${r.periodLabel}</td>
+        <td>${r.subject}</td>
+        <td>${r.originalTeacherName}</td>
+        <td style="font-weight:700;color:var(--cg)">${r.coverTeacherName}</td>
+        <td><span class="tag">✅ 已通知</span></td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+/* ══════════════════════════════════════════════════
+   分頁三：考試時間表與監考自動排班 (Exam & Invigilation)
+══════════════════════════════════════════════════ */
+const EXAM_SESSIONS = [
+  {id:'e1', date:'6月10日(二)', day:'tue', time:'08:30–09:30', grade:'中一', subject:'中文', classes:['1A','1B']},
+  {id:'e2', date:'6月10日(二)', day:'tue', time:'10:00–11:00', grade:'中一', subject:'英文', classes:['1A','1B']},
+  {id:'e3', date:'6月11日(三)', day:'wed', time:'08:30–09:30', grade:'中一', subject:'數學', classes:['1A','1B']},
+  {id:'e4', date:'6月11日(三)', day:'wed', time:'10:00–11:00', grade:'中二', subject:'中文', classes:['2A','2B']},
+  {id:'e5', date:'6月12日(四)', day:'thu', time:'08:30–09:30', grade:'中二', subject:'英文', classes:['2A','2B']},
+  {id:'e6', date:'6月12日(四)', day:'thu', time:'10:00–11:00', grade:'中二', subject:'數學', classes:['2A','2B']},
+];
+
+let invigAssignments = {};  // invigAssignments[sessionId][class] = teacherId
+
+function isOnLeave(teacherId, day){
+  return coverLog.some(r=>r.originalTeacherId===teacherId && r.day===day);
+}
+
+function generateExamSchedule(){
+  const enforceNoConsec = document.getElementById('ruleNoConsec').checked;
+  const enforceWorkload = document.getElementById('ruleWorkload').checked;
+  const maxLimit = parseInt(document.getElementById('maxInvigInput').value,10) || 6;
+
+  invigAssignments = {};
+  const invigCount = {}; STAFF.forEach(t=>invigCount[t.id]=0);
+  const assignedDateSet = {};
+
+  EXAM_SESSIONS.forEach(session=>{
+    invigAssignments[session.id] = {};
+    if(!assignedDateSet[session.date]) assignedDateSet[session.date] = new Set();
+
+    session.classes.forEach(cls=>{
+      let candidates = STAFF.filter(t=>{
+        if(enforceNoConsec && assignedDateSet[session.date].has(t.id)) return false;
+        if(enforceWorkload && invigCount[t.id] >= maxLimit) return false;
+        if(enforceWorkload && isOnLeave(t.id, session.day)) return false;
+        return true;
+      }).sort((a,b)=>invigCount[a.id]-invigCount[b.id]);
+
+      const chosen = candidates[0] || STAFF.slice().sort((a,b)=>invigCount[a.id]-invigCount[b.id])[0];
+      invigAssignments[session.id][cls] = chosen.id;
+      invigCount[chosen.id]++;
+      assignedDateSet[session.date].add(chosen.id);
+    });
+  });
+
+  renderExamTable();
+  document.getElementById('examResultCard').style.display='';
+  showToast('✅ 考試及監考表已自動生成');
+}
+
+function computeInvigCounts(){
+  const counts = {}; STAFF.forEach(t=>counts[t.id]=0);
+  Object.values(invigAssignments).forEach(classMap=>{
+    Object.values(classMap).forEach(tid=>{ counts[tid]=(counts[tid]||0)+1; });
+  });
+  return counts;
+}
+
+function cellWarnings(sessionId, cls, teacherId){
+  const session = EXAM_SESSIONS.find(s=>s.id===sessionId);
+  const counts  = computeInvigCounts();
+  const maxLimit = parseInt(document.getElementById('maxInvigInput').value,10) || 6;
+  const warnings = [];
+
+  const sameDate = EXAM_SESSIONS.filter(s=>s.date===session.date);
+  let consec = false;
+  sameDate.forEach(s=>{
+    Object.entries(invigAssignments[s.id]||{}).forEach(([c,tid])=>{
+      if(tid===teacherId && !(s.id===sessionId && c===cls)) consec = true;
+    });
+  });
+  if(consec) warnings.push('⚠️ 該師將連續監考兩節');
+  if(counts[teacherId] > maxLimit) warnings.push(`⚠️ 超出總監考節數上限（${counts[teacherId]}/${maxLimit}）`);
+  if(isOnLeave(teacherId, session.day)) warnings.push('⚠️ 該師當日請假，請留意');
+
+  return warnings;
+}
+
+function changeInvig(sessionId, cls, teacherId){
+  invigAssignments[sessionId][cls] = teacherId;
+  renderExamTable();
+}
+
+function renderExamTable(){
+  const container = document.getElementById('examTableContainer');
+  const grouped = {};
+  EXAM_SESSIONS.forEach(s=>{ (grouped[s.date] = grouped[s.date]||[]).push(s); });
+
+  container.innerHTML = Object.entries(grouped).map(([date, sessions])=>{
+    return `<div style="margin-bottom:14px">
+      <div style="font-size:12.5px;font-weight:800;margin-bottom:6px;padding:4px 0;border-bottom:2px solid var(--border)">📅 ${date}</div>
+      ${sessions.map(s=>`
+        <div style="font-size:11.5px;color:var(--muted);margin:8px 0 4px">${s.time} · ${s.grade} ${s.subject}</div>
+        <table class="result-table" style="margin-bottom:8px">
+          <thead><tr>
+            <th style="width:90px">考室/班別</th>
+            <th>監考教師</th>
+            <th>狀態</th>
+          </tr></thead>
+          <tbody>
+            ${s.classes.map(cls=>{
+              const tid = invigAssignments[s.id]?.[cls];
+              const warnings = tid ? cellWarnings(s.id, cls, tid) : [];
+              return `<tr>
+                <td>${cls} 試場</td>
+                <td>
+                  <select class="form-input" style="padding:5px 8px;font-size:12px" onchange="changeInvig('${s.id}','${cls}',this.value)">
+                    ${STAFF.map(t=>`<option value="${t.id}" ${t.id===tid?'selected':''}>${t.name}（${t.subject}）</option>`).join('')}
+                  </select>
+                </td>
+                <td>
+                  ${warnings.length
+                    ? `<span style="color:var(--warn);font-weight:600;font-size:11px">${warnings.join('；')}</span>`
+                    : '<span style="color:var(--cg);font-weight:600;font-size:11px">✅ 合規</span>'}
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      `).join('')}
+    </div>`;
+  }).join('');
+}
+
+function exportExamCSV(){
+  let csv = '日期,時段,年級,科目,考室/班別,監考教師\n';
+  EXAM_SESSIONS.forEach(s=>{
+    s.classes.forEach(cls=>{
+      const tid  = invigAssignments[s.id]?.[cls];
+      const name = tid ? STAFF.find(t=>t.id===tid).name : '';
+      csv += `${s.date},${s.time},${s.grade},${s.subject},${cls},${name}\n`;
+    });
+  });
+  const a = Object.assign(document.createElement('a'),{
+    href: URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'})),
+    download: 'Exam_Invigilation_Schedule.csv',
+  });
+  a.click();
+  showToast('📊 監考及考試總表已匯出 ✓（模擬下載）');
+}
+
+/* ══ MODE SWITCHER ══ */
+function switchMode(mode){
+  document.querySelectorAll('.mode-tab').forEach(t=>t.classList.toggle('active', t.dataset.mode===mode));
+  document.getElementById('panelSchedule').classList.toggle('active', mode==='schedule');
+  document.getElementById('panelCover').classList.toggle('active', mode==='cover');
+  document.getElementById('panelExam').classList.toggle('active', mode==='exam');
+}
 
 /* ══ TOAST ══ */
 function showToast(msg){
