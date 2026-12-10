@@ -38,6 +38,7 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dar
 .fbtn:hover{opacity:.85;}
 .fbtn-green{background:var(--green);color:#fff;}
 .fbtn-blue{background:var(--t01-blue);color:#fff;}
+.fbtn-purple{background:var(--t01-purple);color:#fff;}
 
 .sgrid{display:grid;grid-template-columns:270px 1fr;gap:13px;align-items:start;}
 
@@ -61,6 +62,7 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dar
 .hdr-teach{background:linear-gradient(135deg,var(--green),#0F4A28);}
 .hdr-material{background:linear-gradient(135deg,#1a3a6e,#0d2040);}
 .hdr-worksheet{background:linear-gradient(135deg,#5a3a00,#3d2600);}
+.hdr-paper{background:linear-gradient(135deg,#0F6E3C,#063A1F);}
 .pphdr{padding:20px;display:flex;align-items:flex-start;gap:14px;position:relative;overflow:hidden;}
 .pphdr::before{content:'';position:absolute;right:-18px;top:-18px;width:100px;height:100px;border-radius:50%;background:rgba(245,197,24,.08);}
 .phico{width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;background:rgba(0,0,0,.3);flex-shrink:0;border:2px solid rgba(245,197,24,.3);}
@@ -151,6 +153,8 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dar
 .gen-hdr-right{margin-left:auto;display:flex;align-items:center;gap:8px;}
 .gen-close{background:var(--card2);border:1px solid var(--border);color:var(--muted);border-radius:7px;padding:6px 12px;font-size:12px;cursor:pointer;transition:all .2s;}
 .gen-close:hover{border-color:#EF4444;color:#FCA5A5;}
+.gen-return-btn{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:6px 13px;font-size:12px;cursor:pointer;font-weight:600;transition:all .2s;white-space:nowrap;}
+.gen-return-btn:hover{border-color:var(--green);color:#4ADE80;}
 .gen-body{display:grid;grid-template-columns:350px 1fr;flex:1;overflow:hidden;min-height:0;}
 .gen-left{border-right:1px solid var(--border);overflow-y:auto;padding:15px;}
 .gen-right{overflow-y:auto;padding:15px;background:rgba(10,18,28,.4);}
@@ -198,16 +202,27 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dar
 
 .preview-topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:7px;}
 .preview-topbar h3{font-size:13px;font-weight:600;color:var(--yellow);}
-.pbtn-row{display:flex;gap:7px;}
+.pbtn-row{display:flex;gap:7px;flex-wrap:wrap;}
 .pbtn{padding:7px 13px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:none;display:flex;align-items:center;gap:5px;transition:opacity .2s;}
 .pbtn:hover{opacity:.85;}
 .pbtn-print{background:var(--green);color:#fff;}
 .pbtn-save{background:var(--card2);color:var(--text);border:1px solid var(--border);}
+.pbtn-draft{background:rgba(245,197,24,.15);color:var(--yellow);border:1px solid rgba(245,197,24,.4);}
+.pbtn-draft:hover{background:rgba(245,197,24,.25);}
+
+/* 學生試卷 / 教師評分標準 切換 */
+.preview-mode-switch{display:flex;gap:3px;background:var(--card2);padding:3px;border-radius:9px;border:1px solid var(--border);flex-shrink:0;}
+.pms-btn{padding:6px 11px;border:none;background:none;border-radius:7px;font-size:11.5px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all .15s;}
+.pms-btn.active{background:#EF4444;color:#fff;}
+.pms-btn:hover:not(.active){color:var(--text);}
 
 /* 試卷預覽 — 恆為白底，不跟 dark mode */
 .preview-paper{background:#fff;color:#111;border-radius:9px;padding:30px 34px;max-width:640px;margin:0 auto;box-shadow:0 4px 20px rgba(0,0,0,.35);}
 .pp-school{font-size:11px;text-align:center;color:#555;margin-bottom:3px;letter-spacing:.3px;}
 .pp-title{font-size:19px;font-weight:800;text-align:center;margin-bottom:3px;}
+.pp-title[contenteditable]{cursor:text;border-radius:5px;transition:background .15s;}
+.pp-title[contenteditable]:hover{background:rgba(59,130,246,.06);}
+.pp-title[contenteditable]:focus{outline:2px dashed #3B82F6;background:#eff6ff;}
 .pp-subtitle{font-size:11px;text-align:center;color:#777;margin-bottom:12px;}
 .pp-info-bar{display:flex;border-top:2px solid #222;border-bottom:1px solid #bbb;padding:8px 0;margin-bottom:16px;}
 .pp-info-bar span{flex:1;font-size:12px;border-right:1px solid #ddd;padding:0 10px;}
@@ -221,6 +236,9 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dar
 .pp-q-mark{font-size:11px;color:#888;white-space:nowrap;padding-top:2px;flex-shrink:0;}
 .pp-q-ans{margin-left:30px;margin-top:7px;}
 .ans-line{border-bottom:1px solid #ccc;height:25px;margin-bottom:5px;}
+.pp-q-scheme{margin-left:30px;margin-top:7px;padding:8px 10px;background:#fef2f2;border-left:3px solid #ef4444;border-radius:4px;}
+.pp-q-scheme p{font-size:11.5px;color:#b91c1c;line-height:1.6;margin-bottom:3px;}
+.pp-q-scheme p:last-child{margin-bottom:0;}
 .diff-pill{display:inline-block;padding:1px 6px;border-radius:8px;font-size:9px;font-weight:800;margin-left:5px;vertical-align:middle;}
 .dp-e{background:#dcfce7;color:#15803d;}.dp-m{background:#fef9c3;color:#78350f;}.dp-h{background:#fee2e2;color:#991b1b;}
 .pp-divider{border:none;border-top:1px dashed #ccc;margin:10px 0;}
@@ -315,6 +333,7 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dar
     <button class="gtab" onclick="filterType('教案',this)">教案</button>
     <button class="gtab" onclick="filterType('教材',this)">教材</button>
     <button class="gtab" onclick="filterType('工作紙',this)">工作紙</button>
+    <button class="gtab" onclick="filterType('試卷',this)">試卷</button>
   </div>
   <select class="fselect" id="subjectFilter" onchange="applyFilters()">
     <option value="">所有科目</option>
@@ -326,6 +345,7 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dar
     <option>中一</option><option>中二</option><option>中三</option>
   </select>
   <button class="fbtn fbtn-blue" onclick="openGenerator()">📝 出卷生成</button>
+  <button class="fbtn fbtn-purple" onclick="openPdfCheckModal()">🔍 試卷 PDF 格式校對</button>
   <button class="fbtn fbtn-green" onclick="showUploadModal()">＋ 上傳資源</button>
 </div>
 
@@ -411,15 +431,49 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dar
   </div>
 </div>
 
+<!-- 🔍 PDF 格式校對 Modal -->
+<div class="mbg" id="pdfCheckModal">
+  <div class="mbox" style="max-width:480px;">
+    <div class="mhd">
+      🔍 試卷 PDF 格式自動校對
+      <span class="mclose" onclick="hidePdfCheckModal()">✕</span>
+    </div>
+    <div class="dropzone" onclick="pdfCheckFileSelect()">
+      <div class="dico">📄</div>
+      <p>點擊選擇 PDF 檔案進行格式校對</p>
+      <p style="font-size:11px;margin-top:4px;color:var(--muted)">支援 PDF（最大 20 MB）</p>
+    </div>
+    <button class="mbtn mbtn-ok" style="width:100%;margin-top:10px;padding:10px;" onclick="runPdfCheckDemo()">⚡ 一鍵載入模擬試卷 PDF 檢測</button>
+    <div id="pdfCheckResults" style="margin-top:14px;"></div>
+    <div class="mbtn-row">
+      <button class="mbtn mbtn-cancel" onclick="hidePdfCheckModal()">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- ⚠️ 返回資源庫防呆確認 Modal -->
+<div class="mbg" id="returnConfirmModal">
+  <div class="mbox" style="max-width:380px;">
+    <div class="mhd" style="color:#FCA5A5;">⚠️ 未儲存的修改</div>
+    <p style="font-size:13px;line-height:1.75;margin-bottom:18px;">⚠️ 您尚有未儲存的試卷修改，請先儲存後再返回！</p>
+    <div class="mbtn-row">
+      <button class="mbtn mbtn-cancel" onclick="hideReturnConfirmModal()">繼續編輯</button>
+      <button class="mbtn mbtn-ok" onclick="saveDraftAndReturn()">💾 立即儲存並返回</button>
+    </div>
+  </div>
+</div>
+
 <!-- Generator Overlay -->
 <div class="gen-overlay" id="genOverlay">
   <div class="gen-modal">
     <div class="gen-hdr">
+      <button class="gen-return-btn" onclick="attemptReturnToLibrary()">← 返回資源庫</button>
       <span style="font-size:21px;">📝</span>
       <h2>出卷 <span>/</span> 工作紙生成</h2>
+      <span id="dirtyIndicator" style="display:none;font-size:11px;font-weight:600;color:#FCA5A5;background:rgba(239,68,68,.12);padding:3px 9px;border-radius:20px;border:1px solid rgba(239,68,68,.3);white-space:nowrap;">● 尚有未儲存修改</span>
       <span style="font-size:11px;color:var(--muted);background:var(--card2);padding:3px 9px;border-radius:20px;border:1px solid var(--border);" id="genBadge">DEMO</span>
       <div class="gen-hdr-right">
-        <button class="gen-close" onclick="closeGenerator()">✕ 關閉</button>
+        <button class="gen-close" onclick="attemptReturnToLibrary()">✕ 關閉</button>
       </div>
     </div>
     <div class="gen-body">
@@ -428,7 +482,7 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dar
         <div class="set-grid">
           <div class="sfield set-full">
             <label>試卷標題</label>
-            <input type="text" id="gTitle" placeholder="例：中二數學第三單元測驗" oninput="renderPreview()"/>
+            <input type="text" id="gTitle" placeholder="例：中二數學第三單元測驗" oninput="markDirty();renderPreview()"/>
           </div>
           <div class="sfield">
             <label>科目</label>
@@ -438,17 +492,17 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dar
           </div>
           <div class="sfield">
             <label>年級</label>
-            <select id="gGrade" onchange="renderPreview()">
+            <select id="gGrade" onchange="markDirty();renderPreview()">
               <option>中一</option><option selected>中二</option><option>中三</option>
             </select>
           </div>
           <div class="sfield">
             <label>班別（選填）</label>
-            <input type="text" id="gClass" placeholder="例：2A" oninput="renderPreview()"/>
+            <input type="text" id="gClass" placeholder="例：2A" oninput="markDirty();renderPreview()"/>
           </div>
           <div class="sfield">
             <label>作答時間（分鐘）</label>
-            <input type="number" id="gTime" value="45" min="10" max="180" oninput="renderPreview()"/>
+            <input type="number" id="gTime" value="45" min="10" max="180" oninput="markDirty();renderPreview()"/>
           </div>
         </div>
         <span class="sec-label">⚡ 快速預設</span>
@@ -470,7 +524,12 @@ body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dar
       <div class="gen-right">
         <div class="preview-topbar">
           <h3>📄 工作紙預覽</h3>
+          <div class="preview-mode-switch">
+            <button class="pms-btn active" id="pmsStudent" onclick="setPreviewMode('student')">👨‍🎓 學生試卷</button>
+            <button class="pms-btn" id="pmsTeacher" onclick="setPreviewMode('teacher')">👩‍🏫 教師評分標準</button>
+          </div>
           <div class="pbtn-row">
+            <button class="pbtn pbtn-draft" onclick="saveDraft()">💾 暫存草稿</button>
             <button class="pbtn pbtn-save" onclick="savePDF()">💾 儲存 PDF</button>
             <button class="pbtn pbtn-print" onclick="doPrint()">🖨 列印</button>
           </div>
@@ -515,11 +574,11 @@ const AppDB = {
 ══════════════════════════════════════ */
 const subjectColors={'中文':'#EF4444','英文':'#3B82F6','數學':'#8B5CF6','科學':'#22C55E','歷史':'#F59E0B','體育':'#06B6D4'};
 const subjectBg={'中文':'rgba(239,68,68,.2)','英文':'rgba(59,130,246,.2)','數學':'rgba(139,92,246,.2)','科學':'rgba(34,197,94,.2)','歷史':'rgba(245,159,24,.2)','體育':'rgba(6,182,212,.2)'};
-const typeIco={'教案':'📝','教材':'📚','工作紙':'📋'};
-const typeHdrCls={'教案':'hdr-teach','教材':'hdr-material','工作紙':'hdr-worksheet'};
+const typeIco={'教案':'📝','教材':'📚','工作紙':'📋','試卷':'📝'};
+const typeHdrCls={'教案':'hdr-teach','教材':'hdr-material','工作紙':'hdr-worksheet','試卷':'hdr-paper'};
 const formatIco={'PDF':'📄','DOCX':'📝','PPTX':'📊'};
 function subjTagCls(s){return{'中文':'tr','英文':'tb','數學':'tp','科學':'tg','歷史':'ty','體育':'tgr'}[s]||'tgr';}
-function typeTagCls(t){return{'教案':'tg','教材':'tb','工作紙':'ty'}[t]||'tgr';}
+function typeTagCls(t){return{'教案':'tg','教材':'tb','工作紙':'ty','試卷':'tg'}[t]||'tgr';}
 
 const resources=[
   {id:'T-2024-001',name:'說明文寫作技巧教案',type:'教案',subject:'中文',grade:'中二',unit:'第三單元',uploader:'陳老師',date:'2026-11-01',size:'2.3 MB',format:'PDF',desc:'涵蓋說明文的結構、語言特點及寫作步驟，附有例文分析及課堂活動設計，適合 55 分鐘課堂使用。',shared:['2A','2B','2C'],tags:['寫作','說明文','語文'],related:[1,4],log:[{user:'李老師',date:'2026-11-05',action:'下載'},{user:'王老師',date:'2026-11-03',action:'查看'},{user:'張老師',date:'2026-10-28',action:'共享到 2C'}]},
@@ -565,6 +624,13 @@ function renderList(list){
 }
 
 function showResource(i){
+  const check=resources[i];
+  // 若為老師自訂的「試卷」資源，點擊直接進入出卷模式繼續編輯
+  if(check.type==='試卷' && check._paperData){
+    currentIdx=i;
+    openGeneratorForEdit(check.id);
+    return;
+  }
   currentIdx=i;
   const r=resources[i];
   document.getElementById('detailHdr').className='pphdr '+typeHdrCls[r.type];
@@ -682,6 +748,45 @@ function confirmUpload(){
   };
   AppDB.upload(payload).then(ok=>{if(ok)hideUploadModal();});
   if(_demoMode)hideUploadModal();
+}
+
+/* ── 🔍 PDF 格式校對 Modal ── */
+function openPdfCheckModal(){
+  document.getElementById('pdfCheckResults').innerHTML='';
+  document.getElementById('pdfCheckModal').classList.add('show');
+}
+function hidePdfCheckModal(){document.getElementById('pdfCheckModal').classList.remove('show');}
+function pdfCheckFileSelect(){
+  const inp=document.createElement('input');
+  inp.type='file';inp.accept='.pdf';
+  inp.onchange=e=>{
+    if(e.target.files[0]){
+      showToast('📄 已選擇：'+e.target.files[0].name);
+      runPdfCheckDemo();
+    }
+  };
+  inp.click();
+}
+function runPdfCheckDemo(){
+  document.getElementById('pdfCheckResults').innerHTML=`
+    <div class="stitle">📋 校對結果</div>
+    <div class="ccard" style="margin-bottom:8px;display:flex;align-items:center;gap:9px;">
+      <span style="font-size:16px;">✅</span>
+      <span style="font-size:12.5px;">頁碼連續性檢查（第 1–4 頁正常）</span>
+    </div>
+    <div class="ccard" style="margin-bottom:8px;display:flex;align-items:center;gap:9px;">
+      <span style="font-size:16px;">✅</span>
+      <span style="font-size:12.5px;">題號順序檢查（Q1–Q10 無跳號）</span>
+    </div>
+    <div class="ccard" style="margin-bottom:8px;display:flex;align-items:flex-start;gap:9px;border-color:rgba(245,159,24,.4);background:rgba(245,159,24,.08);">
+      <span style="font-size:16px;">⚠️</span>
+      <span style="font-size:12.5px;line-height:1.65;">配分總和檢查：封面總分 100 分，但各題配分加總為 98 分，<b style="color:#FDE68A;">第 6 題疑似漏標 2 分</b></span>
+    </div>
+    <div class="ccard" style="display:flex;align-items:center;gap:9px;">
+      <span style="font-size:16px;">✅</span>
+      <span style="font-size:12.5px;">字體統一性檢查</span>
+    </div>`;
+  showToast('🔍 格式校對完成');
 }
 
 /* ── Toast ── */
@@ -820,6 +925,9 @@ const qBank={
 ══════════════════════════════════════ */
 let paperQuestions=[];
 let usedIdxMap={};
+let isDirty=false;           // 防呆：是否有未儲存的修改
+let currentEditingPaperId=null; // 若正在編輯資源庫中已儲存的試卷，記錄其 id
+let previewMode='student';   // 'student' | 'teacher'
 
 function resetUsed(){usedIdxMap={};}
 
@@ -835,43 +943,110 @@ function sampleQ(subject,diff){
   return{...pool[idx],_poolIdx:idx};
 }
 
+/* ── 防呆：未儲存狀態追蹤 ── */
+function markDirty(){
+  isDirty=true;
+  updateDirtyIndicator();
+}
+function updateDirtyIndicator(){
+  const el=document.getElementById('dirtyIndicator');
+  if(el) el.style.display = isDirty ? 'inline-block' : 'none';
+}
+
+/* ── 返回資源庫（防呆保護）── */
+function attemptReturnToLibrary(){
+  if(isDirty){
+    document.getElementById('returnConfirmModal').classList.add('show');
+  } else {
+    closeGenerator();
+  }
+}
+function hideReturnConfirmModal(){
+  document.getElementById('returnConfirmModal').classList.remove('show');
+}
+function saveDraftAndReturn(){
+  saveDraft();
+  hideReturnConfirmModal();
+  closeGenerator();
+}
+
 function openGenerator(){
   resetUsed();paperQuestions=[];
+  currentEditingPaperId=null;
   document.getElementById('gTitle').value='';
   document.getElementById('gClass').value='';
   document.getElementById('gTime').value='45';
   document.getElementById('gSubject').value='數學';
   document.getElementById('gGrade').value='中二';
+  previewMode='student';
+  document.getElementById('pmsStudent').classList.add('active');
+  document.getElementById('pmsTeacher').classList.remove('active');
   applyPreset([['易','易'],['中','中'],['難','難']]);
+  isDirty=false; // 初始預設不視為「已修改」
+  updateDirtyIndicator();
   document.getElementById('genOverlay').classList.add('show');
 }
-function closeGenerator(){document.getElementById('genOverlay').classList.remove('show');}
+
+/* ── 從資源庫載入已儲存的試卷繼續編輯 ── */
+function openGeneratorForEdit(id){
+  const r=resources.find(x=>x.id===id);
+  if(!r||!r._paperData){showToast('⚠️ 找不到試卷資料');return;}
+  currentEditingPaperId=id;
+  resetUsed();
+  const pd=r._paperData;
+  document.getElementById('gTitle').value=pd.title;
+  document.getElementById('gSubject').value=pd.subject;
+  document.getElementById('gGrade').value=pd.grade;
+  document.getElementById('gClass').value=pd.cls||'';
+  document.getElementById('gTime').value=pd.time;
+  paperQuestions=JSON.parse(JSON.stringify(pd.questions));
+  previewMode='student';
+  document.getElementById('pmsStudent').classList.add('active');
+  document.getElementById('pmsTeacher').classList.remove('active');
+  renderQRows();
+  renderPreview();
+  isDirty=false;
+  updateDirtyIndicator();
+  document.getElementById('genOverlay').classList.add('show');
+  showToast('📂 已載入試卷「'+pd.title+'」，可繼續編輯');
+}
+
+function closeGenerator(){
+  document.getElementById('genOverlay').classList.remove('show');
+  applyFilters(); // 返回時刷新資源庫列表（可能有新試卷被加入）
+}
 
 function onSubjectChange(){
+  markDirty();
   resetUsed();
   paperQuestions=paperQuestions.map(pq=>{pq.qObj=sampleQ(getSubject(),pq.diff);return pq;});
   renderQRows();renderPreview();
 }
 
 function applyPreset(groups){
+  markDirty();
   resetUsed();paperQuestions=[];
   groups.forEach(diffs=>diffs.forEach(d=>paperQuestions.push({diff:d,qObj:sampleQ(getSubject(),d)})));
   renderQRows();renderPreview();
 }
 
 function addQuestion(diff){
+  markDirty();
   paperQuestions.push({diff,qObj:sampleQ(getSubject(),diff)});
   renderQRows();renderPreview();
 }
 function setDiff(idx,diff){
+  markDirty();
   paperQuestions[idx].diff=diff;paperQuestions[idx].qObj=sampleQ(getSubject(),diff);
   renderQRows();renderPreview();
 }
 function resampleQ(idx){
+  markDirty();
   paperQuestions[idx].qObj=sampleQ(getSubject(),paperQuestions[idx].diff);
   renderQRows();renderPreview();
 }
 function removeQ(idx){
+  markDirty();
   paperQuestions.splice(idx,1);renderQRows();renderPreview();
 }
 function getSubject(){return document.getElementById('gSubject').value;}
@@ -910,6 +1085,43 @@ function renderQRows(){
   }).join('');
 }
 
+/* ── 教師評分標準：依題目類型/分數自動生成示例答案及給分步驟 ── */
+function genAnswerScheme(q){
+  const steps=[];
+  if(q.type==='選擇'||q.type==='MC'){
+    steps.push('✓ 參考答案：（示例）本題答案請參見學校評卷參考，教師可自行填寫對應選項。');
+    steps.push(`評分標準：選對得 ${q.marks} 分；選錯不給分。`);
+  } else if(q.marks<=2){
+    steps.push('✓ 參考答案：（示例，教師可按實際課堂內容填寫標準答案）');
+    steps.push(`評分標準：答案完全正確得 ${q.marks} 分；部分正確可按比例給 1 分。`);
+  } else if(q.marks<=5){
+    steps.push('✓ 參考答案：（示例，依題型填寫完整步驟／論點／計算過程）');
+    steps.push(`評分標準：每寫出一個正確步驟或論點得 1 分，總分上限 ${q.marks} 分；過程清晰有條理可獲滿分。`);
+  } else {
+    const a=Math.ceil(q.marks*0.4), b=Math.ceil(q.marks*0.3), c=Math.max(0,q.marks-a-b);
+    steps.push('✓ 參考答案：（示例，須包含完整論證結構、具體例子及清晰結論）');
+    steps.push(`評分標準：論點完整有條理（${a} 分）、例證／數據充分（${b} 分）、表達流暢及結構清晰（${c} 分）。`);
+  }
+  return steps;
+}
+
+/* ── 學生試卷 / 教師評分標準 切換 ── */
+function setPreviewMode(mode){
+  previewMode=mode;
+  document.getElementById('pmsStudent').classList.toggle('active',mode==='student');
+  document.getElementById('pmsTeacher').classList.toggle('active',mode==='teacher');
+  renderPreview();
+}
+
+/* ── 預覽紙標題行內改名（雙向同步）── */
+function onPreviewTitleInput(el){
+  document.getElementById('gTitle').value=el.textContent;
+  markDirty();
+}
+function onPreviewTitleBlur(el){
+  renderPreview();
+}
+
 function renderPreview(){
   const title=document.getElementById('gTitle').value||'（未命名試卷）';
   const subject=getSubject();
@@ -917,28 +1129,41 @@ function renderPreview(){
   const cls=document.getElementById('gClass').value;
   const time=document.getElementById('gTime').value;
   const totalMark=paperQuestions.reduce((a,q)=>a+(q.qObj?q.qObj.marks:0),0);
+  const showAnswer=previewMode==='teacher';
+
+  let qHTML;
   if(!paperQuestions.length){
-    document.getElementById('previewPaper').innerHTML=`<div class="preview-paper"><div class="pp-empty">尚未加入任何題目<br><span style="font-size:12px;margin-top:6px;display:block;">請在左方選擇快速預設，或手動加入題目</span></div></div>`;
-    return;
+    qHTML=`<div class="pp-empty">尚未加入任何題目<br><span style="font-size:12px;margin-top:6px;display:block;">請在左方選擇快速預設，或手動加入題目</span></div>`;
+  } else {
+    qHTML=paperQuestions.map((pq,i)=>{
+      const q=pq.qObj;
+      if(!q)return`<div class="pp-q"><div class="pp-q-hdr"><span class="pp-q-num">${i+1}.</span><span class="pp-q-text" style="color:#aaa;">（此程度暫無題目）</span></div></div>`;
+      let bottomHTML;
+      if(showAnswer){
+        const scheme=genAnswerScheme(q);
+        bottomHTML=`<div class="pp-q-scheme">${scheme.map(s=>`<p>${s}</p>`).join('')}</div>`;
+      } else {
+        const lines=Array(q.marks<=2?1:q.marks<=5?2:3).fill('<div class="ans-line"></div>').join('');
+        bottomHTML=`<div class="pp-q-ans">${lines}</div>`;
+      }
+      return`<div class="pp-q">
+        <div class="pp-q-hdr">
+          <span class="pp-q-num">${i+1}.</span>
+          <span class="pp-q-text">${q.q}<span class="diff-pill ${diffPillCls[pq.diff]}">${pq.diff}</span></span>
+          <span class="pp-q-mark">（${q.marks} 分）</span>
+        </div>
+        ${bottomHTML}
+      </div><hr class="pp-divider">`;
+    }).join('');
   }
-  const qHTML=paperQuestions.map((pq,i)=>{
-    const q=pq.qObj;
-    if(!q)return`<div class="pp-q"><div class="pp-q-hdr"><span class="pp-q-num">${i+1}.</span><span class="pp-q-text" style="color:#aaa;">（此程度暫無題目）</span></div></div>`;
-    const lines=Array(q.marks<=2?1:q.marks<=5?2:3).fill('<div class="ans-line"></div>').join('');
-    return`<div class="pp-q">
-      <div class="pp-q-hdr">
-        <span class="pp-q-num">${i+1}.</span>
-        <span class="pp-q-text">${q.q}<span class="diff-pill ${diffPillCls[pq.diff]}">${pq.diff}</span></span>
-        <span class="pp-q-mark">（${q.marks} 分）</span>
-      </div>
-      <div class="pp-q-ans">${lines}</div>
-    </div><hr class="pp-divider">`;
-  }).join('');
+
   document.getElementById('previewPaper').innerHTML=`
     <div class="preview-paper" id="printTarget">
       <div class="pp-school">香港青少年培育會陳南昌紀念學校</div>
-      <div class="pp-title">${title}</div>
-      <div class="pp-subtitle">${grade} · ${subject} · 作答時間：${time} 分鐘 · 滿分：${totalMark} 分</div>
+      <div class="pp-title" contenteditable="true" id="ppTitleEditable"
+           oninput="onPreviewTitleInput(this)" onblur="onPreviewTitleBlur(this)"
+           onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${title}</div>
+      <div class="pp-subtitle">${grade} · ${subject} · 作答時間：${time} 分鐘 · 滿分：${totalMark} 分${showAnswer?'　<b style="color:#b91c1c;">【教師評分標準版】</b>':''}</div>
       <div class="pp-info-bar">
         <span><b>班別</b>${cls||'______'}</span>
         <span><b>姓名</b>________________</span>
@@ -947,8 +1172,48 @@ function renderPreview(){
         <span><b>分數</b>______ / ${totalMark}</span>
       </div>
       ${qHTML}
-      <div class="pp-total">Total / 總分：______ / ${totalMark} 分</div>
+      ${paperQuestions.length?`<div class="pp-total">Total / 總分：______ / ${totalMark} 分</div>`:''}
     </div>`;
+}
+
+/* ── 💾 暫存草稿：存回資源庫列表 ── */
+function saveDraft(){
+  const title=document.getElementById('gTitle').value.trim()||'未命名試卷';
+  const subject=getSubject();
+  const grade=document.getElementById('gGrade').value;
+  const cls=document.getElementById('gClass').value.trim();
+  const time=document.getElementById('gTime').value;
+  const totalMark=paperQuestions.reduce((a,q)=>a+(q.qObj?q.qObj.marks:0),0);
+  const paperData={title,subject,grade,cls,time,questions:JSON.parse(JSON.stringify(paperQuestions))};
+
+  if(currentEditingPaperId){
+    const existing=resources.find(r=>r.id===currentEditingPaperId);
+    if(existing){
+      existing.name=title;
+      existing.subject=subject;
+      existing.grade=grade;
+      existing.unit='自訂試卷';
+      existing.desc=`自訂試卷，共 ${paperQuestions.length} 題，滿分 ${totalMark} 分，作答時間 ${time} 分鐘。`;
+      existing.date=new Date().toISOString().split('T')[0];
+      existing._paperData=paperData;
+    }
+  } else {
+    const newId='PAPER-'+Date.now();
+    const newResource={
+      id:newId, name:title, type:'試卷', subject, grade,
+      unit:'自訂試卷', uploader:'本人（老師）', date:new Date().toISOString().split('T')[0],
+      size:'—', format:'PDF',
+      desc:`自訂試卷，共 ${paperQuestions.length} 題，滿分 ${totalMark} 分，作答時間 ${time} 分鐘。`,
+      shared:[], tags:['自訂試卷','出卷生成'], related:[],
+      log:[{user:'本人（老師）',date:new Date().toISOString().split('T')[0],action:'建立試卷'}],
+      _paperData:paperData
+    };
+    resources.push(newResource); // push 到尾端，避免打亂其他資源的 related 索引
+    currentEditingPaperId=newId;
+  }
+  isDirty=false;
+  updateDirtyIndicator();
+  showToast('✅ 試卷已儲存至資源庫');
 }
 
 function savePDF(){
@@ -977,6 +1242,9 @@ function doPrint(){
     .pp-q-mark{font-size:11px;color:#888;white-space:nowrap;padding-top:2px;flex-shrink:0;}
     .pp-q-ans{margin-left:32px;margin-top:8px;}
     .ans-line{border-bottom:1px solid #ccc;height:26px;margin-bottom:6px;}
+    .pp-q-scheme{margin-left:32px;margin-top:8px;padding:8px 10px;background:#fef2f2;border-left:3px solid #ef4444;border-radius:4px;}
+    .pp-q-scheme p{font-size:11.5px;color:#b91c1c;line-height:1.6;margin-bottom:3px;}
+    .pp-q-scheme p:last-child{margin-bottom:0;}
     .diff-pill{display:inline-block;padding:1px 6px;border-radius:8px;font-size:9px;font-weight:800;margin-left:5px;vertical-align:middle;}
     .dp-e{background:#dcfce7;color:#15803d;}.dp-m{background:#fef9c3;color:#78350f;}.dp-h{background:#fee2e2;color:#991b1b;}
     .pp-divider{border:none;border-top:1px dashed #ccc;margin:10px 0;}
