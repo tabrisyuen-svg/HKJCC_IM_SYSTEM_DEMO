@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>學生生涯規劃與選科中心 · T-14</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../Theme/theme.css">
+<script src="../Theme/theme.js"></script>
+<!-- ⚠️ DB依賴：../db.js 載入後自動切換真實數據，缺少時降級 DEMO 模式 -->
+<script src="../db.js" onerror="console.warn('[T14] db.js 未找到，使用 DEMO 數據')"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;}
+:root{
+  /* 本地補充色（theme.css 沒有定義的） */
+  --yellow:#F5C518;--d-red:#EF4444;--d-purple:#8B5CF6;
+  --d-blue:#3B82F6;--d-teal:#06B6D4;--d-lime:#22C55E;--d-orange:#F59E0B;
+}
+html,body{font-family:'Segoe UI','PingFang HK','Microsoft JhengHei',sans-serif;}
+body{background:var(--dark,#f8fafc);color:var(--text,#0f172a);}
+.hidden-f{display:none!important;}
+.chip{cursor:pointer;user-select:none;transition:all .15s;}
+.chip.on{background:#059669!important;color:#fff!important;border-color:#059669!important;}
+.sbtn{cursor:pointer;transition:all .15s;}
+.sbtn.on{background:#059669;color:#fff;font-weight:700;}
+.role-btn.on{background:#2563EB;color:#fff;font-weight:700;}
+.subj-card{transition:all .15s;}
+.subj-card:hover{box-shadow:0 4px 14px rgba(0,0,0,.08);}
+.rank-badge{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;}
+.toast{position:fixed;bottom:18px;right:18px;z-index:999;max-width:320px;
+       background:var(--card,#ffffff);border:1px solid var(--border,#e2e8f0);
+       border-radius:10px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.15);
+       display:flex;align-items:center;gap:8px;transform:translateY(60px);opacity:0;
+       transition:all .25s;pointer-events:none;font-size:13px;}
+.toast.show{transform:none;opacity:1;}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:800;
+          display:none;align-items:center;justify-content:center;padding:14px;}
+.modal-bg.show{display:flex;}
+.prog-track{background:var(--card2,#f1f5f9);border-radius:99px;height:8px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:99px;transition:width .4s;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-thumb{background:var(--border,#e2e8f0);border-radius:3px;}
+#signPad{touch-action:none;cursor:crosshair;}
+</style>
+</head>
+<body class="min-h-screen pb-10">
+
+<!-- ══ DB Warning ══ -->
+<div id="dbWarn" class="hidden-f text-[12px] px-4 py-1.5 bg-orange-50 border-b border-orange-200 text-orange-700">
+  ⚠️ 此頁面必須搭配 db.js 使用，缺少該檔案將無法讀取或寫入任何真實資料。目前以 DEMO 模式運行。
+</div>
+
+<!-- ══ Top Header ══ -->
+<div class="sticky top-0 z-40 bg-[var(--card,#ffffff)] border-b border-[var(--border,#e2e8f0)]">
+  <div class="flex items-center justify-between gap-3 px-4 py-2.5 flex-wrap">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-base">🎓</div>
+      <div>
+        <p class="text-[10px] text-[var(--muted,#64748b)]">TeachingResources / T-14</p>
+        <h1 class="text-[14px] font-bold">學生生涯規劃與選科中心</h1>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
+      <span id="modeChip" class="text-[10px] font-bold px-2 py-0.5 rounded">DEMO</span>
+      <span class="w-1.5 h-1.5 rounded-full" id="dbDot" style="background:var(--co,#F59E0B);"></span>
+      <span id="dbTxt" class="text-[11px] text-[var(--muted,#64748b)]">連接中…</span>
+    </div>
+  </div>
+  <div class="flex items-center px-4 pb-2.5 gap-2">
+    <div class="flex bg-[var(--card2,#f1f5f9)] border border-[var(--border,#e2e8f0)] rounded-lg p-1 gap-1">
+      <button class="sbtn on text-[12.5px] font-medium px-3.5 py-1.5 rounded-md text-[var(--muted,#64748b)]" id="tab-elective" onclick="switchMainTab('elective')">🎓 中三選科數位門戶</button>
+      <button class="sbtn text-[12.5px] font-medium px-3.5 py-1.5 rounded-md text-[var(--muted,#64748b)]" id="tab-slp" onclick="switchMainTab('slp')">📂 SLP 歷程檔案與智能檢索</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     分頁一：中三選科數位門戶
+═══════════════════════════════════════════════ -->
+<div id="pane-elective">
+  <div class="max-w-6xl mx-auto px-4 pt-4">
+    <!-- 角色切換器 -->
+    <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
+      <p class="text-[13px] text-[var(--muted,#64748b)]">模擬角色：切換以下視角查看對應介面</p>
+      <div class="flex bg-[var(--card2,#f1f5f9)] border border-[var(--border,#e2e8f0)] rounded-lg p-1 gap-1">
+        <button class="role-btn on text-[12px] font-medium px-3 py-1.5 rounded-md text-[var(--muted,#64748b)]" id="role-student" onclick="switchRole('student')">👨‍👩‍👧 中三學生／家長填報視角</button>
+        <button class="role-btn text-[12px] font-medium px-3 py-1.5 rounded-md text-[var(--muted,#64748b)]" id="role-admin" onclick="switchRole('admin')">🏫 教務處／升學組管理視角</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═ 學生／家長視角 ═ -->
+  <div id="view-student" class="max-w-6xl mx-auto px-4 pb-10 space-y-4">
+
+    <div class="bg-[var(--card,#ffffff)] border border-[var(--border,#e2e8f0)] rounded-xl p-4 flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <p class="text-[11px] text-[var(--muted,#64748b)]">目前登入學生</p>
+        <p class="text-[15px] font-bold" id="stu-name-banner">—</p>
+      </div>
+      <div id="submission-status-badge" class="text-[12px] font-semibold px-3 py-1.5 rounded-full">—</div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 bg-[var(--card,#ffffff)] border border-[var(--border,#e2e8f0)] rounded-xl p-4">
+        <p class="text-[12px] font-bold text-[var(--muted,#64748b)] uppercase tracking-wide mb-3">📚 選修科目（點擊加入志願，最多 6 項）</p>
+        <div id="subject-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <div class="bg-[var(--card,#ffffff)] border border-[var(--border,#e2e8f0)] rounded-xl p-4 flex flex-col">
+        <p class="text-[12px] font-bold text-[var(--muted,#64748b)] uppercase tracking-wide mb-3">🏅 我的志願排序</p>
+        <ol id="rank-list" class="space-y-2 flex-1"></ol>
+        <div id="conflict-warning" class="hidden-f mt-3 text-[11.5px] bg-red-50 border border-red-200 text-red-700 rounded-lg p-2.5"></div>
+        <div id="predicted-combo" class="hidden-f mt-3 text-[11.5px] bg-blue-50 border border-blue-200 text-blue-700 rounded-lg p-2.5"></div>
+        <button id="btn-confirm-choice" class="mt-3 w-full bg-emerald-600 text-white text-[13px] font-semibold py-2.5 rounded-lg disabled:opacity-40" onclick="confirmChoices()" disabled>✅ 確認志願並前往家長簽署</button>
+      </div>
+    </div>
+
+    <!-- 家長簽署區 -->
+    <div id="parent-sign-section" class="hidden-f bg-[var(--card,#ffffff)] border border-[var(--border,#e2e8f0)] rounded-xl p-4">
+      <p class="text-[12px] font-bold text-[var(--muted,#64748b)] uppercase tracking-wide mb-1">✍️ 家長確認及手寫電子簽署</p>
+      <p class="text-[11.5px] text-[var(--muted,#64748b)] mb-3">本志願表將同步至 <strong>P-01 家長端</strong>，請家長於下方範圍內以滑鼠／手指簽署確認。</p>
+      <div id="choice-summary" class="text-[12.5px] bg-[var(--card2,#f1f5f9)] rounded-lg p-3 mb-3 leading-relaxed"></div>
+      <div class="border border-dashed border-[var(--border,#cbd5e1)] rounded-lg p-2 inline-block bg-white">
+        <canvas id="signPad" width="480" height="160" class="rounded-md bg-white block"></canvas>
+      </div>
+      <div class="flex gap-2 mt-3 flex-wrap">
+        <button class="text-[12px] font-medium px-4 py-2 rounded-lg border border-[var(--border,#e2e8f0)] text-[var(--muted,#64748b)]" onclick="clearSignature()">🧹 清除重簽</button>
+        <button class="text-[12.5px] font-semibold px-5 py-2 rounded-lg bg-blue-600 text-white" onclick="submitElectiveForm()">📨 確認提交選科表</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═ 教務處／升學組視角 ═ -->
+  <div id="view-admin" class="hidden-f max-w-6xl mx-auto px-4 pb-10 space-y-4">
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="bg-[var(--card,#ffffff)] border border-[var(--border,#e2e8f0)] rounded-xl p-4">
+        <p class="text-[11px] text-[var(--muted,#64748b)] mb-1">全級交表與家長簽署進度</p>
+        <p class="text-[24px] font-extrabold" id="admin-submit-progress">—</p>
+      </div>
+      <div class="bg-[var(--card,#ffffff)] border border-[var(--border,#e2e8f0)] rounded-xl p-4">
+        <p class="text-[11px] text-[var(--muted,#64748b)] mb-1">超額科目數量</p>
+        <p class="text-[24px] font-extrabold text-red-500" id="admin-overcap-count">—</p>
+      </div>
+      <div class="bg-[var(--card,#ffffff)] border border-[var(--border,#e2e8f0)] rounded-xl p-4">
+        <p class="text-[11px] text-[var(--muted,#64748b)] mb-1">已鎖定編配人數</p>
+        <p class="text-[24px] font-extrabold text-emerald-600" id="admin-locked-count">—</p>
+      </div>
+    </div>
+
+    <div class="bg-[var(--card,#ffffff)] border border-[var(--border,#e2e8f0)] rounded-xl p-4">
+      <p class="text-[12px] font-bold text-[var(--muted,#64748b)] uppercase tracking-wide mb-3">📊 各選修科 · 第一志願報讀人數</p>
+      <div id="subject-progress-list" class="space-y-3"></div>
+    </div>
+
+    <div class="bg-[var(--card,#ffffff)] border border-[var(--border,#e2e8f0)] rounded-xl p-4">
+      <p class="text-[12px] font-bold text-[var(--muted,#64748b)] uppercase tracking-wide mb-3">🧮 自動預排 ＋ 人手微調名單</p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-[12.5px]">
+          <thead>
+            <tr class="text-[10.5px] text-[var(--muted,#64748b)] uppercase bg-[var(--card2,#f1f5f9)]">
+              <th class="text-left px-2.5 py-2">學生</th>
+              <th class="text-left px-2.5 py-2">志願順序</th>
+              <th class="text-center px-2.5 py-2">提交狀態</th>
+              <th class="text-left px-2.5 py-2">自動預排組合</th>
+              <th class="text-left px-2.5 py-2">人手微調</th>
+              <th class="text-center px-2.5 py-2">鎖定</th>
+            </tr>
+          </thead>
+          <tbody id="admin-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     分頁二：SLP 智能檢索
+═══════════════════════════════════════════════ -->
+<div id="pane-slp" class="hidden-f max-w-6xl mx-auto px-4 pt-4 pb-10 space-y-4">
+
+  <div class="bg-[var(--card,#ffffff)] border border-[var(--border,#e2e8f0)] rounded-xl p-4 space-y-3">
+    <div class="flex flex-wrap gap-2 items-center">
+      <select id="f-grade" class="text-[12px] border border-[var(--border,#e2e8f0)] rounded-lg px-2.5 py-1.5 bg-[var(--card2,#f1f5f9)]" onchange="onFilterPrimitiveChange()">
+        <option value="all">全部年級</option>
+        <option value="4">中四</option>
+        <option value="5">中五</option>
+        <option value="6">中六</option>
+      </select>
+      <select id="f-year" class="text-[12px] border border-[var(--border,#e2e8f0)] rounded-lg px-2.5 py-1.5 bg-[var(--card2,#f1f5f9)]" onchange="onFilterPrimitiveChange()">
+        <option value="all">歷年</option>
+        <option value="1">近一年</option>
+        <option value="2" selected>近兩年</option>
+      </select>
+      <input id="f-keyword" placeholder="🔍 搜尋學生姓名或活動關鍵字…" class="text-[12px] border border-[var(--border,#e2e8f0)] rounded-lg px-3 py-1.5 bg-[var(--card2,#f1f5f9)] flex-1 min-w-[180px]" oninput="onFilterPrimitiveChange()">
+      <button class="text-[12px] font-medium px-3 py-1.5 rounded-lg border border-[var(--border,#e2e8f0)] text-[var(--muted,#64748b)]" onclick="resetFilters()">↺ 重設篩選</button>
+      <button class="text-[12px] font-semibold px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white ml-auto" onclick="exportSLPExcel()">📊 匯出篩選名單 (Excel)</button>
+    </div>
+
+    <div class="flex flex-wrap gap-1.5 items-center">
+      <span class="text-[10.5px] font-bold text-[var(--muted,#64748b)] mr-1">OLE 範疇：</span>
+      <div id="chip-category" class="flex gap-1.5 flex-wrap"></div>
+    </div>
+    <div class="flex flex-wrap gap-1.5 items-center">
+      <span class="text-[10.5px] font-bold text-[var(--muted,#64748b)] mr-1">獎項等級：</span>
+      <div id="chip-level" class="flex gap-1.5 flex-wrap"></div>
+    </div>
+    <div class="flex flex-wrap gap-1.5 items-center pt-1 border-t border-[var(--border,#e2e8f0)]">
+      <span class="text-[10.5px] font-bold text-[var(--muted,#64748b)] mr-1">⚡快捷情景：</span>
+      <button class="chip text-[11px] font-medium px-2.5 py-1 rounded-full border border-emerald-300 bg-emerald-50 text-emerald-700" onclick="applyQuickFilter('stem')">🏷️ 近兩年創客／STEM 比賽獲獎（中四至中五）</button>
+      <button class="chip text-[11px] font-medium px-2.5 py-1 rounded-full border border-blue-300 bg-blue-50 text-blue-700" onclick="applyQuickFilter('service')">🏷️ 社會服務超過 50 小時 ＋ 領袖生／學會主席</button>
+      <button class="chip text-[11px] font-medium px-2.5 py-1 rounded-full border border-purple-300 bg-purple-50 text-purple-700" onclick="applyQuickFilter('sport')">🏷️ 學界體育或音樂校隊三甲代表</button>
+    </div>
+  </div>
+
+  <p class="text-[12px] text-[var(--muted,#64748b)]" id="slp-result-count">—</p>
+  <div id="slp-results" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+</div>
+
+<!-- ══ 推薦信預覽 Modal ══ -->
+<div class="modal-bg" id="recModal" onclick="if(event.target===this)closeRecModal()">
+  <div class="bg-[var(--card,#ffffff)] rounded-xl w-full max-w-xl max-h-[88vh] overflow-y-auto p-5" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between mb-3">
+      <p class="text-[14px] font-bold">📄 校本推薦信範本預覽</p>
+      <button class="w-7 h-7 rounded-md border border-[var(--border,#e2e8f0)] text-[var(--muted,#64748b)]" onclick="closeRecModal()">✕</button>
+    </div>
+    <div id="rec-letter-content" class="text-[12.5px] leading-7 bg-[var(--card2,#f1f5f9)] rounded-lg p-4 whitespace-pre-wrap"></div>
+    <div class="flex gap-2 mt-4 flex-wrap">
+      <button class="text-[12px] font-medium px-4 py-2 rounded-lg border border-[var(--border,#e2e8f0)] text-[var(--muted,#64748b)]" onclick="copyRecLetter()">📋 一鍵複製</button>
+      <button class="text-[12.5px] font-semibold px-4 py-2 rounded-lg bg-blue-600 text-white" onclick="downloadRecLetterDoc()">⬇️ 模擬下載 Word 檔 (.doc)</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastIco">✅</span><span id="toastMsg"></span></div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   基礎工具
+══════════════════════════════════════════════════ */
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function r1(n){return Math.round(n*10)/10;}
+let _seed=0x7144B055;
+function rnd(){_seed^=_seed<<13;_seed^=_seed>>>17;_seed^=_seed<<5;return (_seed>>>0)/4294967295;}
+function weightedShuffle(items,weightFn){
+  let pool=items.map(it=>({it,w:weightFn(it)}));
+  const out=[];
+  while(pool.length){
+    const total=pool.reduce((s,p)=>s+p.w,0);
+    let r=rnd()*total,acc=0,idx=0;
+    for(;idx<pool.length;idx++){acc+=pool[idx].w;if(r<=acc)break;}
+    out.push(pool[Math.min(idx,pool.length-1)].it);
+    pool.splice(Math.min(idx,pool.length-1),1);
+  }
+  return out;
+}
+let _toastT;
+function toast(msg,ico='✅'){
+  const t=document.getElementById('toast');
+  document.getElementById('toastIco').textContent=ico;
+  document.getElementById('toastMsg').textContent=msg;
+  t.classList.add('show');clearTimeout(_toastT);
+  _toastT=setTimeout(()=>t.classList.remove('show'),3200);
+}
+function refreshIcons(){ if(window.lucide) lucide.createIcons(); }
+
+/* ══════════════════════════════════════════════════
+   DEMO DATA · db.js 未接駁時的備用數據
+   實裝後此區塊仍保留作 fallback / 離線備份
+══════════════════════════════════════════════════ */
+const DEMO_SUBJECTS=[
+  {id:'phy',  name:'物理',                         block:'A',category:'science',    capacity:10,tag:'數理資優'},
+  {id:'chem', name:'化學',                         block:'B',category:'science',    capacity:30,tag:''},
+  {id:'bio',  name:'生物',                         block:'A',category:'science',    capacity:25,tag:''},
+  {id:'econ', name:'經濟',                         block:'C',category:'business',   capacity:30,tag:''},
+  {id:'bafa', name:'企業、會計與財務概論（BAFA）',   block:'C',category:'business',   capacity:30,tag:''},
+  {id:'ict',  name:'資訊及通訊科技（ICT）',          block:'B',category:'tech',       capacity:12,tag:'數理創科資優'},
+  {id:'art',  name:'視覺藝術',                       block:'D',category:'arts',       capacity:20,tag:'藝術資優'},
+  {id:'chist',name:'中國歷史',                       block:'A',category:'humanities', capacity:25,tag:''},
+  {id:'geo',  name:'地理',                           block:'C',category:'humanities', capacity:30,tag:''},
+];
+
+const _NAMES_3A=['陳大文','李美玲','王志明','張美儀','黃偉強','林曉彤','趙文龍','吳嘉怡','鄭志豪','何雅詩','蔡國輝','梁心怡'];
+const _NAMES_3B=['周子浩','謝雅婷','潘俊賢','盧心兒','馮家明','蘇惠玲','鄧浩然','岑雅文','阮志強','莫天佑','邱美詩','江欣怡'];
+
+function buildDemoJuniorStudents(){
+  const list=[];
+  [['3A',_NAMES_3A],['3B',_NAMES_3B]].forEach(([classId,names])=>{
+    names.forEach((name,i)=>{
+      const no=i+1, id=`J${classId}${String(no).padStart(2,'0')}`;
+      const scores={};
+      DEMO_SUBJECTS.forEach(sub=>{
+        let base=55+rnd()*35;
+        if(sub.id==='ict'||sub.id==='phy') base+=rnd()*10; // 讓部份學生在熱門科目分數偏高
+        scores[sub.id]=Math.max(30,Math.min(99,Math.round(base)));
+      });
+      list.push({id,name,no,classId,scores});
+    });
+  });
+  return list;
+}
+const DEMO_JUNIOR_STUDENTS=buildDemoJuniorStudents();
+
+function buildDemoElectiveChoices(){
+  const map={};
+  DEMO_JUNIOR_STUDENTS.forEach((stu,idx)=>{
+    const order=weightedShuffle(DEMO_SUBJECTS.map(s=>s.id), id=>(['ict','phy'].includes(id)?4:1));
+    const len=4+Math.floor(rnd()*3); // 4~6 項志願
+    const ranks=order.slice(0,len);
+    const submitted=rnd()<0.85;
+    map[stu.id]={
+      studentId:stu.id, ranks,
+      submitted, parentSigned:submitted,
+      receiptNo: submitted ? `EC-${2026}${String(100000+idx*7+Math.floor(rnd()*900)).slice(-6)}` : null,
+      submittedAt: submitted ? '2026-11-'+String(10+ (idx%15)).padStart(2,'0') : null,
+      manualOverride:null, locked: submitted && rnd()<0.4,
+    };
+  });
+  // 保留第一位學生（示範登入學生）為「尚未提交」狀態，方便互動示範完整流程
+  const demoId=DEMO_JUNIOR_STUDENTS[0].id;
+  map[demoId]={studentId:demoId, ranks:[], submitted:false, parentSigned:false, receiptNo:null, submittedAt:null, manualOverride:null, locked:false};
+  return map;
+}
+const DEMO_ELECTIVE_CHOICES=buildDemoElectiveChoices();
+
+const OLE_CATEGORIES=[
+  {id:'stem',label:'數理創科',icon:'flask-conical'},
+  {id:'sport',label:'體育運動',icon:'medal'},
+  {id:'art',label:'視覺藝術',icon:'palette'},
+  {id:'service',label:'社會服務',icon:'heart-handshake'},
+  {id:'leadership',label:'領導才能',icon:'users'},
+];
+const AWARD_LEVELS=[
+  {id:'champion',label:'冠軍三甲'},
+  {id:'merit',label:'優異'},
+  {id:'participation',label:'曾參與'},
+];
+
+const DEMO_SENIOR_STUDENTS=[
+  {id:'S401',name:'周天恩',grade:'4',classId:'4A',giftedTag:null},
+  {id:'S402',name:'黃子豪',grade:'4',classId:'4A',giftedTag:'🌟 數理創科資優'},
+  {id:'S403',name:'李思敏',grade:'4',classId:'4B',giftedTag:null},
+  {id:'S404',name:'陳嘉雯',grade:'4',classId:'4B',giftedTag:null},
+  {id:'S501',name:'林俊傑',grade:'5',classId:'5A',giftedTag:'🌟 數理創科資優'},
+  {id:'S502',name:'張心怡',grade:'5',classId:'5A',giftedTag:null},
+  {id:'S503',name:'何俊文',grade:'5',classId:'5B',giftedTag:null},
+  {id:'S504',name:'蔡美玉',grade:'5',classId:'5B',giftedTag:'🌟 藝術資優'},
+  {id:'S505',name:'鄭文傑',grade:'5',classId:'5C',giftedTag:null},
+  {id:'S601',name:'王嘉豪',grade:'6',classId:'6A',giftedTag:null},
+  {id:'S602',name:'馮家傑',grade:'6',classId:'6A',giftedTag:null},
+  {id:'S603',name:'梁雅詩',grade:'6',classId:'6B',giftedTag:null},
+  {id:'S604',name:'潘子健',grade:'6',classId:'6B',giftedTag:'🌟 數理創科資優'},
+  {id:'S605',name:'蘇心怡',grade:'6',classId:'6C',giftedTag:null},
+];
+
+const DEMO_OLE_RECORDS=[
+  // ── S401 ──
+  {id:'R001',studentId:'S401',date:'2025-10-12',academicYear:'2025-2026',title:'校內科學探究展覽 參展',category:'stem',level:'participation',hours:null},
+  // ── S402：STEM 冠軍，符合快捷篩選1 ──
+  {id:'R002',studentId:'S402',date:'2025-03-10',academicYear:'2024-2025',title:'全港創客大賽 STEM 組 冠軍',category:'stem',level:'champion',hours:null},
+  {id:'R003',studentId:'S402',date:'2026-02-18',academicYear:'2025-2026',title:'學界機械人大賽 亞軍',category:'stem',level:'champion',hours:null},
+  // ── S403：社服+領導，符合快捷篩選2 ──
+  {id:'R004',studentId:'S403',date:'2024-05-01',academicYear:'2023-2024',title:'社區探訪義工服務',category:'service',level:'participation',hours:30},
+  {id:'R005',studentId:'S403',date:'2025-01-10',academicYear:'2024-2025',title:'長者中心義工服務',category:'service',level:'participation',hours:28},
+  {id:'R006',studentId:'S403',date:'2025-09-01',academicYear:'2025-2026',title:'學生會會長',category:'leadership',level:'merit',hours:null},
+  // ── S404 ──
+  {id:'R007',studentId:'S404',date:'2025-06-20',academicYear:'2024-2025',title:'視覺藝術聯校展覽 參展',category:'art',level:'participation',hours:null},
+  // ── S501：近兩年 STEM 優異 ──
+  {id:'R008',studentId:'S501',date:'2025-09-01',academicYear:'2025-2026',title:'學界機械人大賽 優異獎',category:'stem',level:'merit',hours:null},
+  {id:'R009',studentId:'S501',date:'2024-11-01',academicYear:'2024-2025',title:'創科博覽 展品設計 優異獎',category:'stem',level:'merit',hours:null},
+  // ── S502 ──
+  {id:'R010',studentId:'S502',date:'2025-05-15',academicYear:'2024-2025',title:'社際排球比賽 曾參與',category:'sport',level:'participation',hours:null},
+  // ── S503：體育三甲 ──
+  {id:'R011',studentId:'S503',date:'2025-11-05',academicYear:'2025-2026',title:'學界游泳比賽 100米 季軍',category:'sport',level:'champion',hours:null},
+  // ── S504：藝術優異 ──
+  {id:'R012',studentId:'S504',date:'2025-07-01',academicYear:'2024-2025',title:'全港學生繪畫比賽 金獎',category:'art',level:'champion',hours:null},
+  // ── S505 ──
+  {id:'R013',studentId:'S505',date:'2024-10-01',academicYear:'2024-2025',title:'社會服務日 參與',category:'service',level:'participation',hours:12},
+  // ── S601 ──
+  {id:'R014',studentId:'S601',date:'2025-03-20',academicYear:'2024-2025',title:'辯論比賽校隊代表',category:'leadership',level:'merit',hours:null},
+  // ── S602：體育三甲（學界） ──
+  {id:'R015',studentId:'S602',date:'2024-11-20',academicYear:'2024-2025',title:'學界田徑比賽 100米 季軍',category:'sport',level:'champion',hours:null},
+  {id:'R016',studentId:'S602',date:'2025-11-18',academicYear:'2025-2026',title:'學界田徑比賽 200米 冠軍',category:'sport',level:'champion',hours:null},
+  // ── S603 ──
+  {id:'R017',studentId:'S603',date:'2025-04-01',academicYear:'2024-2025',title:'社區清潔活動義工',category:'service',level:'participation',hours:15},
+  // ── S604：STEM 冠軍（中六） ──
+  {id:'R018',studentId:'S604',date:'2024-12-05',academicYear:'2024-2025',title:'全港創新科技大賽 冠軍',category:'stem',level:'champion',hours:null},
+  // ── S605 ──
+  {id:'R019',studentId:'S605',date:'2025-02-14',academicYear:'2024-2025',title:'學會副主席',category:'leadership',level:'participation',hours:null},
+];
+
+/* 運行時活躍數據（DB 接駁後可被覆寫） */
+let subjects        = DEMO_SUBJECTS;
+let juniorStudents   = DEMO_JUNIOR_STUDENTS;
+let electiveChoices  = DEMO_ELECTIVE_CHOICES;
+let seniorStudents   = DEMO_SENIOR_STUDENTS;
+let oleRecords       = DEMO_OLE_RECORDS;
+
+/* ══════════════════════════════════════════════════
+   DB INTERFACE · T-14
+   ⚠️ 此頁面設計為配合 ../db.js 使用
+   · db.js 存在且設定 window.DB → 自動切換真實數據
+   · 未偵測到 window.DB       → 使用上方 DEMO 數據
+   ──────────────────────────────────────────────────
+   db.js 實裝規範（供日後對接）：
+     window.DB = supabase.createClient(URL, KEY)
+   資料表參考：
+     t14_subjects         → 選修科目設定（時間表 block / 名額）
+     t14_junior_students  → 中三學生基本資料與 T-05 科目成績
+     t14_elective_choices → 學生志願排序與家長電子簽署狀態
+     t14_senior_students  → 中四至中六學生基本資料（SLP用）
+     t14_ole_records      → 學生 OLE／T-08 課外活動與獎項紀錄
+══════════════════════════════════════════════════ */
+const T14_DB = {
+  hasDB: () => typeof window.DB !== 'undefined',
+
+  updateStatus() {
+    const dot = document.getElementById('dbDot');
+    const txt = document.getElementById('dbTxt');
+    const chip = document.getElementById('modeChip');
+    if (this.hasDB()) {
+      dot.style.background = 'var(--cg, #34C759)';
+      txt.textContent = 'Supabase 已連線';
+      chip.textContent = 'LIVE';
+      chip.style.background = 'var(--cg, #34C759)';
+      chip.style.color = '#fff';
+      document.getElementById('dbWarn').classList.add('hidden-f');
+    } else {
+      dot.style.background = 'var(--co, #F59E0B)';
+      txt.textContent = 'Demo 模式';
+      chip.textContent = 'DEMO';
+      chip.style.background = 'var(--co, #F59E0B)';
+      chip.style.color = '#fff';
+      document.getElementById('dbWarn').classList.remove('hidden-f');
+    }
+  },
+
+  async getSubjects() {
+    if (this.hasDB()) {
+      const { data, error } = await window.DB.from('t14_subjects').select('*');
+      if (!error && data?.length) return data;
+    }
+    return DEMO_SUBJECTS;
+  },
+  async getJuniorStudents() {
+    if (this.hasDB()) {
+      const { data, error } = await window.DB.from('t14_junior_students').select('*');
+      if (!error && data?.length) return data;
+    }
+    return DEMO_JUNIOR_STUDENTS;
+  },
+  async getElectiveChoices() {
+    if (this.hasDB()) {
+      const { data, error } = await window.DB.from('t14_elective_choices').select('*');
+      if (!error && data?.length) {
+        const map={}; data.forEach(r=>map[r.studentId||r.student_id]=r);
+        return map;
+      }
+    }
+    return DEMO_ELECTIVE_CHOICES;
+  },
+  async getSeniorStudents() {
+    if (this.hasDB()) {
+      const { data, error } = await window.DB.from('t14_senior_students').select('*');
+      if (!error && data?.length) return data;
+    }
+    return DEMO_SENIOR_STUDENTS;
+  },
+  async getOleRecords() {
+    if (this.hasDB()) {
+      const { data, error } = await window.DB.from('t14_ole_records').select('*');
+      if (!error && data?.length) return data;
+    }
+    return DEMO_OLE_RECORDS;
+  },
+};
+
+/* ══════════════════════════════════════════════════
+   選科門戶 · 共用邏輯
+══════════════════════════════════════════════════ */
+const CURRENT_STUDENT_ID = 'J3A01';
+function getSubject(id){return subjects.find(s=>s.id===id);}
+function getJuniorStudent(id){return juniorStudents.find(s=>s.id===id);}
+function recommendTag(subject, score){
+  if(subject.tag && score>=80) return `🌟 ${subject.tag}推薦選修`;
+  if(score>=88) return '🌟 成績優異';
+  return '';
+}
+function validCombos(){
+  const out=[];
+  for(let i=0;i<subjects.length;i++){
+    for(let j=i+1;j<subjects.length;j++){
+      if(subjects[i].block!==subjects[j].block){
+        out.push({id:`${subjects[i].id}+${subjects[j].id}`,a:subjects[i],b:subjects[j],
+          label:`${subjects[i].name} ＋ ${subjects[j].name}`});
+      }
+    }
+  }
+  return out;
+}
+const VALID_COMBOS = validCombos();
+function pickPair(ranks){
+  const usedBlocks=new Set(); const picked=[];
+  for(const id of ranks){
+    const subj=getSubject(id); if(!subj) continue;
+    if(!usedBlocks.has(subj.block)){ picked.push(subj); usedBlocks.add(subj.block); }
+    if(picked.length===2) break;
+  }
+  return picked;
+}
+function findConflicts(ranks){
+  const top=ranks.slice(0,3);
+  const conflicts=[];
+  for(let i=0;i<top.length;i++){
+    for(let j=i+1;j<top.length;j++){
+      const a=getSubject(top[i]), b=getSubject(top[j]);
+      if(a && b && a.block===b.block) conflicts.push([a,b]);
+    }
+  }
+  return conflicts;
+}
+
+/* ══ 狀態 ══ */
+let electiveRole='student';
+let currentRanks=[];
+let showSignSection=false;
+let hasSignature=false;
+let mainTab='elective';
+
+/* ══ 主分頁切換 ══ */
+function switchMainTab(t){
+  mainTab=t;
+  document.getElementById('pane-elective').classList.toggle('hidden-f', t!=='elective');
+  document.getElementById('pane-slp').classList.toggle('hidden-f', t!=='slp');
+  document.getElementById('tab-elective').classList.toggle('on', t==='elective');
+  document.getElementById('tab-slp').classList.toggle('on', t==='slp');
+  if(t==='slp') renderSLPResults();
+}
+
+/* ══ 角色切換 ══ */
+function switchRole(role){
+  electiveRole=role;
+  document.getElementById('role-student').classList.toggle('on', role==='student');
+  document.getElementById('role-admin').classList.toggle('on', role==='admin');
+  document.getElementById('view-student').classList.toggle('hidden-f', role!=='student');
+  document.getElementById('view-admin').classList.toggle('hidden-f', role!=='admin');
+  if(role==='student') renderStudentView();
+  else renderAdminView();
+}
+
+/* ══════════════════════════════════════════════════
+   學生／家長視角 渲染
+══════════════════════════════════════════════════ */
+function renderStudentView(){
+  const stu=getJuniorStudent(CURRENT_STUDENT_ID);
+  const record=electiveChoices[CURRENT_STUDENT_ID];
+  document.getElementById('stu-name-banner').textContent=`${stu.name}（${stu.classId} 班 · 學號 ${String(stu.no).padStart(2,'0')}）`;
+
+  const badge=document.getElementById('submission-status-badge');
+  if(record.submitted){
+    badge.textContent='✅ 已提交（家長已電子簽署）';
+    badge.className='text-[12px] font-semibold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700';
+  } else {
+    badge.textContent='📝 草稿中（尚未提交）';
+    badge.className='text-[12px] font-semibold px-3 py-1.5 rounded-full bg-orange-100 text-orange-700';
+  }
+
+  currentRanks = record.submitted ? [...record.ranks] : currentRanks;
+  if(!record.submitted && currentRanks.length===0 && record.ranks.length) currentRanks=[...record.ranks];
+
+  renderSubjectCards();
+  renderRankedList();
+  renderConflictWarning();
+  renderPredictedCombo();
+
+  const confirmBtn=document.getElementById('btn-confirm-choice');
+  confirmBtn.disabled = currentRanks.length<2 || record.submitted;
+  if(record.submitted){
+    confirmBtn.textContent='✅ 已提交，無法再修改（示範：如需重測請重新整理頁面）';
+  } else {
+    confirmBtn.textContent='✅ 確認志願並前往家長簽署';
+  }
+
+  document.getElementById('parent-sign-section').classList.toggle('hidden-f', !(showSignSection && !record.submitted) && !record.submitted ? true : !showSignSection);
+  if(record.submitted){
+    document.getElementById('parent-sign-section').classList.add('hidden-f');
+  }
+  renderChoiceSummary();
+  refreshIcons();
+}
+
+function renderSubjectCards(){
+  const stu=getJuniorStudent(CURRENT_STUDENT_ID);
+  const record=electiveChoices[CURRENT_STUDENT_ID];
+  const locked=record.submitted;
+  document.getElementById('subject-cards').innerHTML = subjects.map(sub=>{
+    const score=stu.scores[sub.id];
+    const tag=recommendTag(sub,score);
+    const rankIdx=currentRanks.indexOf(sub.id);
+    const selected=rankIdx>-1;
+    return `<div class="subj-card border rounded-lg p-3 flex items-center justify-between gap-2 ${selected?'border-emerald-400 bg-emerald-50':'border-[var(--border,#e2e8f0)] bg-white'}">
+      <div class="min-w-0">
+        <p class="text-[13px] font-semibold truncate">${esc(sub.name)}</p>
+        <p class="text-[11px] text-[var(--muted,#64748b)] mt-0.5">本科成績 <strong class="text-[var(--text,#0f172a)]">${score}</strong> 分${tag?` · <span class="text-emerald-600 font-semibold">${tag}</span>`:''}</p>
+      </div>
+      <button ${locked?'disabled':''} onclick="toggleRankSubject('${sub.id}')"
+        class="flex-shrink-0 text-[11px] font-semibold px-2.5 py-1.5 rounded-md ${selected?'bg-emerald-600 text-white':'bg-[var(--card2,#f1f5f9)] text-[var(--muted,#64748b)] border border-[var(--border,#e2e8f0)]'} disabled:opacity-40">
+        ${selected?`第 ${rankIdx+1} 志願 ✕`:'＋ 加入志願'}
+      </button>
+    </div>`;
+  }).join('');
+}
+
+function toggleRankSubject(id){
+  const record=electiveChoices[CURRENT_STUDENT_ID];
+  if(record.submitted) return;
+  const idx=currentRanks.indexOf(id);
+  if(idx>-1){ currentRanks.splice(idx,1); }
+  else {
+    if(currentRanks.length>=6){ toast('最多只可排序 6 個志願','⚠️'); return; }
+    currentRanks.push(id);
+  }
+  renderStudentView();
+}
+
+function renderRankedList(){
+  const record=electiveChoices[CURRENT_STUDENT_ID];
+  const locked=record.submitted;
+  const colors=['#059669','#2563EB','#7C3AED','#D97706','#DB2777','#64748B'];
+  document.getElementById('rank-list').innerHTML = currentRanks.length
+    ? currentRanks.map((id,i)=>{
+        const sub=getSubject(id);
+        return `<li class="flex items-center gap-2 bg-[var(--card2,#f1f5f9)] rounded-lg px-2.5 py-2">
+          <span class="rank-badge text-white" style="background:${colors[i%colors.length]}">${i+1}</span>
+          <span class="text-[12.5px] font-medium flex-1 truncate">${esc(sub.name)}</span>
+          ${locked?'':`
+          <button onclick="moveRank(${i},-1)" class="text-[11px] w-6 h-6 rounded border border-[var(--border,#e2e8f0)] text-[var(--muted,#64748b)]">▲</button>
+          <button onclick="moveRank(${i},1)" class="text-[11px] w-6 h-6 rounded border border-[var(--border,#e2e8f0)] text-[var(--muted,#64748b)]">▼</button>
+          <button onclick="removeRank(${i})" class="text-[11px] w-6 h-6 rounded border border-red-200 text-red-500">✕</button>`}
+        </li>`;
+      }).join('')
+    : `<li class="text-[12px] text-[var(--muted,#64748b)] text-center py-6">尚未選擇任何志願，請在左方科目卡片點擊「＋ 加入志願」</li>`;
+}
+function moveRank(i,dir){
+  const j=i+dir; if(j<0||j>=currentRanks.length) return;
+  [currentRanks[i],currentRanks[j]]=[currentRanks[j],currentRanks[i]];
+  renderStudentView();
+}
+function removeRank(i){ currentRanks.splice(i,1); renderStudentView(); }
+
+function renderConflictWarning(){
+  const box=document.getElementById('conflict-warning');
+  const conflicts=findConflicts(currentRanks);
+  if(conflicts.length===0){ box.classList.add('hidden-f'); return; }
+  box.classList.remove('hidden-f');
+  box.innerHTML = `⚠️ 時間表衝突提示：${conflicts.map(([a,b])=>`「${a.name}」與「${b.name}」`).join('、')} 屬同一時間表組別，不可同時獲派，建議調整志願優先次序。`;
+}
+function renderPredictedCombo(){
+  const box=document.getElementById('predicted-combo');
+  if(currentRanks.length<2){ box.classList.add('hidden-f'); return; }
+  const pair=pickPair(currentRanks);
+  box.classList.remove('hidden-f');
+  box.innerHTML = pair.length===2
+    ? `💡 根據目前志願排序，系統預測您最有機會獲派組合為：<strong>${pair[0].name} ＋ ${pair[1].name}</strong>（實際編配將由教務處按全級名額最終確認）`
+    : `💡 目前志願暫無法組成有效組合，請增加志願數目。`;
+}
+
+function confirmChoices(){
+  if(currentRanks.length<2){ toast('請先選擇至少 2 個志願','⚠️'); return; }
+  showSignSection=true;
+  renderStudentView();
+  document.getElementById('parent-sign-section').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function renderChoiceSummary(){
+  const stu=getJuniorStudent(CURRENT_STUDENT_ID);
+  const list = currentRanks.map((id,i)=>`第${i+1}志願：${getSubject(id).name}`).join('　');
+  document.getElementById('choice-summary').innerHTML =
+    `<strong>${esc(stu.name)}</strong>（${stu.classId}班）的選科志願如下：<br>${list||'（未選擇）'}`;
+}
+
+/* ══ 手寫簽名板 ══ */
+function initSignaturePad(){
+  const canvas=document.getElementById('signPad');
+  const ctx=canvas.getContext('2d');
+  let drawing=false, lastX=0, lastY=0;
+  ctx.lineWidth=2.4; ctx.lineCap='round'; ctx.strokeStyle='#1e293b';
+  function pos(e){
+    const rect=canvas.getBoundingClientRect();
+    const cx = e.touches ? e.touches[0].clientX : e.clientX;
+    const cy = e.touches ? e.touches[0].clientY : e.clientY;
+    return {x:(cx-rect.left)*(canvas.width/rect.width), y:(cy-rect.top)*(canvas.height/rect.height)};
+  }
+  function start(e){ drawing=true; const p=pos(e); lastX=p.x; lastY=p.y; e.preventDefault(); }
+  function move(e){
+    if(!drawing) return;
+    const p=pos(e);
+    ctx.beginPath(); ctx.moveTo(lastX,lastY); ctx.lineTo(p.x,p.y); ctx.stroke();
+    lastX=p.x; lastY=p.y; hasSignature=true; e.preventDefault();
+  }
+  function end(){ drawing=false; }
+  canvas.addEventListener('mousedown',start);
+  canvas.addEventListener('mousemove',move);
+  window.addEventListener('mouseup',end);
+  canvas.addEventListener('touchstart',start,{passive:false});
+  canvas.addEventListener('touchmove',move,{passive:false});
+  canvas.addEventListener('touchend',end);
+}
+function clearSignature(){
+  const canvas=document.getElementById('signPad');
+  canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+  hasSignature=false;
+  toast('簽名已清除，請重新簽署','🧹');
+}
+function submitElectiveForm(){
+  if(!hasSignature){ toast('請家長先於簽署板上簽名確認','⚠️'); return; }
+  if(currentRanks.length<2){ toast('志願數目不足，請返回調整','⚠️'); return; }
+  const record=electiveChoices[CURRENT_STUDENT_ID];
+  const receiptNo = `EC-${new Date().getFullYear()}${String(Math.floor(100000+rnd()*899999))}`;
+  record.ranks=[...currentRanks];
+  record.submitted=true;
+  record.parentSigned=true;
+  record.receiptNo=receiptNo;
+  record.submittedAt=new Date().toISOString().slice(0,10);
+  showSignSection=false;
+  renderStudentView();
+  toast(`已提交！電子回條編號：${receiptNo}`,'📨');
+}
+
+/* ══════════════════════════════════════════════════
+   教務處／升學組視角 渲染
+══════════════════════════════════════════════════ */
+function renderAdminView(){
+  const total=juniorStudents.length;
+  const submittedCount=Object.values(electiveChoices).filter(c=>c.submitted).length;
+  document.getElementById('admin-submit-progress').textContent=`${submittedCount} / ${total} 人 已完成`;
+
+  const firstChoiceCounts={};
+  subjects.forEach(s=>firstChoiceCounts[s.id]=0);
+  Object.values(electiveChoices).forEach(c=>{
+    if(c.ranks && c.ranks[0] !== undefined) firstChoiceCounts[c.ranks[0]] = (firstChoiceCounts[c.ranks[0]]||0)+1;
+  });
+  const overcap = subjects.filter(s=>firstChoiceCounts[s.id] > s.capacity);
+  document.getElementById('admin-overcap-count').textContent = overcap.length+' 科';
+  document.getElementById('admin-locked-count').textContent = Object.values(electiveChoices).filter(c=>c.locked).length+' 人';
+
+  document.getElementById('subject-progress-list').innerHTML = subjects.map(s=>{
+    const cnt=firstChoiceCounts[s.id]||0;
+    const pct=Math.min(100, Math.round(cnt/s.capacity*100));
+    const isOver=cnt>s.capacity;
+    return `<div>
+      <div class="flex items-center justify-between text-[12px] mb-1">
+        <span class="font-medium">${esc(s.name)}</span>
+        <span class="${isOver?'text-red-600 font-bold':'text-[var(--muted,#64748b)]'}">${cnt} / ${s.capacity} 人 ${isOver?'⚠️ 超額':''}</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${isOver?'#EF4444':'#059669'}"></div></div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('admin-table-body').innerHTML = juniorStudents.map(stu=>{
+    const rec=electiveChoices[stu.id];
+    const rankStr = rec.ranks.length ? rec.ranks.map(id=>getSubject(id).name).join(' ＞ ') : '（未填報）';
+    const autoPair = pickPair(rec.ranks);
+    const autoLabel = autoPair.length===2 ? `${autoPair[0].name} ＋ ${autoPair[1].name}` : '待人手處理';
+    const overrideVal = rec.manualOverride || '';
+    const options = `<option value="">（沿用自動預排）</option>` + VALID_COMBOS.map(c=>
+      `<option value="${c.id}" ${overrideVal===c.id?'selected':''}>${c.label}</option>`).join('');
+    return `<tr class="border-b border-[var(--border,#e2e8f0)]">
+      <td class="px-2.5 py-2 whitespace-nowrap"><strong>${esc(stu.name)}</strong><br><span class="text-[10.5px] text-[var(--muted,#64748b)]">${stu.classId} · ${String(stu.no).padStart(2,'0')}</span></td>
+      <td class="px-2.5 py-2 text-[11px] text-[var(--muted,#64748b)] max-w-[220px]">${esc(rankStr)}</td>
+      <td class="px-2.5 py-2 text-center">${rec.submitted?'<span class="text-emerald-600 font-semibold text-[11px]">✅ 已簽署</span>':'<span class="text-orange-500 font-semibold text-[11px]">⏳ 待交</span>'}</td>
+      <td class="px-2.5 py-2 text-[11.5px]">${esc(autoLabel)}</td>
+      <td class="px-2.5 py-2">
+        <select ${rec.locked?'disabled':''} onchange="onManualOverrideChange('${stu.id}',this.value)" class="text-[11px] border border-[var(--border,#e2e8f0)] rounded px-1.5 py-1 bg-[var(--card2,#f1f5f9)] max-w-[160px]">
+          ${options}
+        </select>
+      </td>
+      <td class="px-2.5 py-2 text-center">
+        <button onclick="toggleLock('${stu.id}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-md ${rec.locked?'bg-emerald-100 text-emerald-700':'bg-[var(--card2,#f1f5f9)] text-[var(--muted,#64748b)] border border-[var(--border,#e2e8f0)]'}">
+          ${rec.locked?'🔒 已鎖定':'🔓 鎖定確認'}
+        </button>
+      </td>
+    </tr>`;
+  }).join('');
+  refreshIcons();
+}
+function onManualOverrideChange(studentId,val){
+  electiveChoices[studentId].manualOverride = val || null;
+  toast('已更新人手微調編配','✏️');
+}
+function toggleLock(studentId){
+  const rec=electiveChoices[studentId];
+  rec.locked=!rec.locked;
+  renderAdminView();
+  toast(rec.locked?'已鎖定該生選科編配':'已解除鎖定','🔒');
+}
+
+/* ══════════════════════════════════════════════════
+   SLP 智能檢索
+══════════════════════════════════════════════════ */
+let slpFilter={grade:'all',year:'2',keyword:'',categories:new Set(),levels:new Set(),specialMode:null};
+
+function buildChipRow(){
+  document.getElementById('chip-category').innerHTML = OLE_CATEGORIES.map(c=>
+    `<button class="chip text-[11px] font-medium px-2.5 py-1 rounded-full border border-[var(--border,#e2e8f0)] text-[var(--muted,#64748b)]" id="cat-${c.id}" onclick="toggleChip('categories','${c.id}')">${c.label}</button>`).join('');
+  document.getElementById('chip-level').innerHTML = AWARD_LEVELS.map(l=>
+    `<button class="chip text-[11px] font-medium px-2.5 py-1 rounded-full border border-[var(--border,#e2e8f0)] text-[var(--muted,#64748b)]" id="lvl-${l.id}" onclick="toggleChip('levels','${l.id}')">${l.label}</button>`).join('');
+}
+function toggleChip(type,id){
+  slpFilter.specialMode=null;
+  const set=slpFilter[type];
+  if(set.has(id)) set.delete(id); else set.add(id);
+  syncChipUI(); renderSLPResults();
+}
+function syncChipUI(){
+  OLE_CATEGORIES.forEach(c=>document.getElementById('cat-'+c.id).classList.toggle('on', slpFilter.categories.has(c.id)));
+  AWARD_LEVELS.forEach(l=>document.getElementById('lvl-'+l.id).classList.toggle('on', slpFilter.levels.has(l.id)));
+  document.getElementById('f-grade').value=slpFilter.grade;
+  document.getElementById('f-year').value=slpFilter.year;
+  document.getElementById('f-keyword').value=slpFilter.keyword;
+}
+function onFilterPrimitiveChange(){
+  slpFilter.specialMode=null;
+  slpFilter.grade=document.getElementById('f-grade').value;
+  slpFilter.year=document.getElementById('f-year').value;
+  slpFilter.keyword=document.getElementById('f-keyword').value.trim();
+  renderSLPResults();
+}
+function resetFilters(){
+  slpFilter={grade:'all',year:'2',keyword:'',categories:new Set(),levels:new Set(),specialMode:null};
+  syncChipUI(); renderSLPResults();
+  toast('已重設所有篩選條件','↺');
+}
+function applyQuickFilter(key){
+  slpFilter={grade:'all',year:'2',keyword:'',categories:new Set(),levels:new Set(),specialMode:null};
+  if(key==='stem'){
+    slpFilter.grade='all'; // 中四至中五以特殊模式處理
+    slpFilter.categories=new Set(['stem']);
+    slpFilter.levels=new Set(['champion','merit']);
+    slpFilter.specialMode='stem45';
+  } else if(key==='service'){
+    slpFilter.specialMode='service50leader';
+  } else if(key==='sport'){
+    slpFilter.categories=new Set(['sport']);
+    slpFilter.levels=new Set(['champion']);
+    slpFilter.year='all';
+  }
+  syncChipUI(); renderSLPResults();
+  toast('已套用快捷篩選標籤','⚡');
+}
+
+function studentRecords(stuId){ return oleRecords.filter(r=>r.studentId===stuId); }
+function totalServiceHours(stuId){
+  return studentRecords(stuId).filter(r=>r.category==='service').reduce((s,r)=>s+(r.hours||0),0);
+}
+function withinYearRange(dateStr,range){
+  if(range==='all') return true;
+  const now=new Date('2026-12-10');
+  const d=new Date(dateStr);
+  const diffYears=(now-d)/(1000*60*60*24*365);
+  return diffYears <= Number(range);
+}
+function computeFilteredStudents(){
+  return seniorStudents.filter(stu=>{
+    if(slpFilter.grade!=='all' && stu.grade!==slpFilter.grade) return false;
+    const recs=studentRecords(stu.id);
+
+    if(slpFilter.specialMode==='stem45'){
+      if(!['4','5'].includes(stu.grade)) return false;
+      return recs.some(r=>r.category==='stem' && ['champion','merit'].includes(r.level) && withinYearRange(r.date,'2'));
+    }
+    if(slpFilter.specialMode==='service50leader'){
+      const hrs=totalServiceHours(stu.id);
+      const hasLeader=recs.some(r=>r.category==='leadership');
+      return hrs>50 && hasLeader;
+    }
+
+    if(slpFilter.keyword){
+      const kw=slpFilter.keyword.toLowerCase();
+      const nameMatch=stu.name.toLowerCase().includes(kw);
+      const titleMatch=recs.some(r=>r.title.toLowerCase().includes(kw));
+      if(!nameMatch && !titleMatch) return false;
+    }
+
+    const matchRecs=recs.filter(r=>{
+      if(slpFilter.categories.size && !slpFilter.categories.has(r.category)) return false;
+      if(slpFilter.levels.size && !slpFilter.levels.has(r.level)) return false;
+      if(!withinYearRange(r.date,slpFilter.year)) return false;
+      return true;
+    });
+    if(slpFilter.categories.size || slpFilter.levels.size) return matchRecs.length>0;
+    if(slpFilter.year!=='all') return recs.some(r=>withinYearRange(r.date,slpFilter.year));
+    return true;
+  });
+}
+
+const CAT_ICON={stem:'🧪',sport:'🏅',art:'🎨',service:'🤝',leadership:'👥'};
+const LVL_LABEL={champion:'冠軍三甲',merit:'優異',participation:'曾參與'};
+const LVL_COLOR={champion:'bg-amber-100 text-amber-700',merit:'bg-blue-100 text-blue-700',participation:'bg-slate-100 text-slate-600'};
+const GRADE_LABEL={'4':'中四','5':'中五','6':'中六'};
+
+function renderSLPResults(){
+  const list=computeFilteredStudents();
+  document.getElementById('slp-result-count').textContent=`共篩選出 ${list.length} 位學生`;
+  document.getElementById('slp-results').innerHTML = list.length ? list.map(stu=>{
+    const recs=studentRecords(stu.id).slice().sort((a,b)=>new Date(b.date)-new Date(a.date));
+    const hrs=totalServiceHours(stu.id);
+    return `<div class="bg-[var(--card,#ffffff)] border border-[var(--border,#e2e8f0)] rounded-xl p-4">
+      <div class="flex items-start justify-between gap-2 mb-2">
+        <div>
+          <p class="text-[14px] font-bold">${esc(stu.name)}</p>
+          <p class="text-[11px] text-[var(--muted,#64748b)]">${GRADE_LABEL[stu.grade]} · ${esc(stu.classId)}${stu.giftedTag?` · <span class="text-purple-600 font-semibold">${stu.giftedTag}</span>`:''}</p>
+        </div>
+        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 whitespace-nowrap">服務 ${hrs} 小時</span>
+      </div>
+      <div class="space-y-1.5 max-h-[150px] overflow-y-auto pr-1 mb-3">
+        ${recs.map(r=>`<div class="flex items-start gap-2 text-[11.5px]">
+          <span>${CAT_ICON[r.category]||'📌'}</span>
+          <div class="flex-1 min-w-0">
+            <p class="truncate">${esc(r.title)}</p>
+            <p class="text-[10px] text-[var(--muted,#64748b)]">${r.date}</p>
+          </div>
+          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${LVL_COLOR[r.level]} whitespace-nowrap">${LVL_LABEL[r.level]}</span>
+        </div>`).join('') || '<p class="text-[11px] text-[var(--muted,#64748b)]">暫無符合條件的紀錄</p>'}
+      </div>
+      <button onclick="openRecLetter('${stu.id}')" class="w-full text-[12px] font-semibold py-2 rounded-lg bg-blue-600 text-white">📄 帶入校本推薦信範本</button>
+    </div>`;
+  }).join('') : `<div class="col-span-2 text-center py-16 text-[var(--muted,#64748b)] text-[13px]">目前篩選範圍內暫無符合條件的學生</div>`;
+}
+
+/* ══ 推薦信範本 ══ */
+let _recLetterPlain='';
+let _recLetterStudent=null;
+function buildRecLetterText(stu){
+  const recs=studentRecords(stu.id).slice().sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const hrs=totalServiceHours(stu.id);
+  const highlightLines=recs.filter(r=>r.level!=='participation')
+    .map(r=>`　・${r.date}　${r.title}（${LVL_LABEL[r.level]}）`).join('\n') || '　（暫無重大獲獎紀錄）';
+  const today=new Date().toLocaleDateString('zh-HK',{year:'numeric',month:'long',day:'numeric'});
+  return `OmniStompBox 學校　學生表現推薦信
+
+日期：${today}
+
+茲證明　${stu.name}　同學現為本校 ${GRADE_LABEL[stu.grade]}（${stu.classId}班）學生。
+該生在校期間學習態度認真，並積極參與各項課外活動（OLE），表現令人印象深刻，現將其主要經歷臚列如下：
+
+【主要獎項及活動紀錄】
+${highlightLines}
+
+【社會服務參與】
+該生累積社會服務時數達　${hrs}　小時，充分體現其關愛社群及服務他人之精神。
+${stu.giftedTag?`\n【資優潛力評估】\n該生於 T-05 學情分析系統中被識別為「${stu.giftedTag.replace('🌟 ','')}」資優潛力學生。\n`:''}
+綜合而言，${stu.name} 同學品行良好、才能卓越，本人謹此推薦，懇請貴校／機構予以優先考慮。
+
+此致
+　　　　　　　　　　　　　　　　　　　　　班主任／升學輔導組　謹上
+　　　　　　　　　　　　　　　　　　　　　OmniStompBox 學校`;
+}
+function openRecLetter(stuId){
+  const stu=seniorStudents.find(s=>s.id===stuId); if(!stu) return;
+  _recLetterStudent=stu;
+  _recLetterPlain=buildRecLetterText(stu);
+  document.getElementById('rec-letter-content').textContent=_recLetterPlain;
+  document.getElementById('recModal').classList.add('show');
+}
+function closeRecModal(){ document.getElementById('recModal').classList.remove('show'); }
+function copyRecLetter(){
+  if(navigator.clipboard?.writeText){
+    navigator.clipboard.writeText(_recLetterPlain).then(()=>toast('推薦信文字已複製','📋')).catch(()=>toast('複製失敗，請手動選取文字','⚠️'));
+  } else toast('此瀏覽器不支援自動複製','⚠️');
+}
+function downloadRecLetterDoc(){
+  if(!_recLetterStudent) return;
+  const html = `<html><head><meta charset="utf-8"></head><body style="font-family:'Microsoft JhengHei',sans-serif;font-size:14px;line-height:1.9;white-space:pre-wrap;">${esc(_recLetterPlain)}</body></html>`;
+  const blob=new Blob(['\ufeff',html],{type:'application/msword'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=`推薦信_${_recLetterStudent.name}.doc`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Word 檔已模擬下載','⬇️');
+}
+
+/* ══ Excel 匯出 ══ */
+function exportSLPExcel(){
+  if(!window.XLSX){ toast('XLSX 庫未載入','❌'); return; }
+  const list=computeFilteredStudents();
+  const rows=[['姓名','年級','班別','總服務時數','獲獎／活動紀錄數','資優標籤']];
+  list.forEach(stu=>{
+    rows.push([stu.name, GRADE_LABEL[stu.grade], stu.classId, totalServiceHours(stu.id), studentRecords(stu.id).length, stu.giftedTag||'']);
+  });
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'SLP篩選名單');
+  XLSX.writeFile(wb, 'T14_SLP篩選名單.xlsx');
+  toast('篩選名單已匯出 Excel','📊');
+}
+
+/* ══════════════════════════════════════════════════
+   初始化（三步驟：更新狀態 → 嘗試拉真資料 → 渲染畫面）
+══════════════════════════════════════════════════ */
+(async () => {
+  T14_DB.updateStatus();
+
+  if (T14_DB.hasDB()) {
+    const dbSubjects = await T14_DB.getSubjects();
+    if (dbSubjects?.length) subjects = dbSubjects;
+    const dbJunior = await T14_DB.getJuniorStudents();
+    if (dbJunior?.length) juniorStudents = dbJunior;
+    const dbChoices = await T14_DB.getElectiveChoices();
+    if (dbChoices && Object.keys(dbChoices).length) electiveChoices = dbChoices;
+    const dbSenior = await T14_DB.getSeniorStudents();
+    if (dbSenior?.length) seniorStudents = dbSenior;
+    const dbOle = await T14_DB.getOleRecords();
+    if (dbOle?.length) oleRecords = dbOle;
+  }
+
+  buildChipRow();
+  initSignaturePad();
+  renderStudentView();
+  renderSLPResults();
+  refreshIcons();
+})();
+</script>
+</body>
+</html>
