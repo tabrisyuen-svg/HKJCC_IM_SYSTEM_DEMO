@@ -3,944 +3,968 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>成績統計報告 · D-05</title>
+<title>學情、考試與資優分析中心 · D-05</title>
 <link rel="stylesheet" href="../Theme/theme.css">
 <script src="../Theme/theme.js"></script>
-<script src="db.js"></script>
+<!-- ⚠️ DB依賴：../db.js 載入後自動切換真實數據，缺少時降級 DEMO 模式 -->
+<script src="../db.js" onerror="console.warn('[D05] db.js 未找到，使用 DEMO 數據')"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-html{overflow-y:auto;-webkit-overflow-scrolling:touch;}
+html,body{overflow-x:hidden;}
 :root{
-  --pos:#22C55E;--neg:#EF4444;--late:#F59E0B;--exc:#3B82F6;
-  --ga:#22C55E;--gb:#3B82F6;--gc:#F59E0B;--gd:#F97316;--gf:#EF4444;
+  /* 本地補充色（theme.css 未定義者）── 依 D-01 規範命名 */
+  --yellow:#F5C518;--d-red:#EF4444;--d-purple:#8B5CF6;
+  --d-blue:#3B82F6;--d-teal:#06B6D4;--d-lime:#22C55E;--d-orange:#F59E0B;
+  --ind:#818cf8;--ind-d:#6366f1;
 }
-body{font-family:'Segoe UI','Microsoft JhengHei',sans-serif;background:var(--dark);color:var(--text);min-height:100vh;overflow-y:auto;}
-.wrap{padding:20px;display:flex;flex-direction:column;gap:14px;}
-.hdr{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;}
-.hdr-l h1{font-size:22px;font-weight:700;}.hdr-l h1 span{color:var(--yellow);}
-.hdr-l p{font-size:13px;color:var(--muted);margin-top:3px;}
-.hdr-r{display:flex;gap:7px;align-items:center;flex-wrap:wrap;}
-.demo-badge{background:var(--yellow);color:#000;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;}
-.rt-badge{font-size:11px;color:var(--muted);background:var(--card2);border:1px solid var(--border);padding:4px 10px;border-radius:20px;white-space:nowrap;}
-.ci{background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:8px 11px;color:var(--text);font-size:13px;outline:none;}
-.ci:focus{border-color:var(--cg);}select.ci option{background:var(--card2);}
-.btn{padding:8px 16px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid;transition:all .14s;display:inline-flex;align-items:center;gap:5px;min-height:36px;}
-.btn:active{transform:scale(.97);}
-.btn-g{background:var(--green);color:#fff;border-color:var(--green);}.btn-g:hover{background:var(--gl);}
-.btn-b{background:var(--cb);color:#fff;border-color:var(--cb);}.btn-b:hover{opacity:.88;}
-.btn-o{background:transparent;color:var(--muted);border-color:var(--border);}.btn-o:hover{background:var(--card2);color:var(--text);}
-.kpi-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
-.kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;box-shadow:var(--sh1);}
-.kpi-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px;}
-.kpi-val{font-size:28px;font-weight:700;line-height:1;}
-.kpi-sub{font-size:11px;color:var(--muted);margin-top:5px;}
-.tab-bar{display:flex;background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;width:fit-content;flex-wrap:wrap;}
-.tab{padding:11px 22px;font-size:14px;cursor:pointer;color:var(--muted);transition:all .15s;font-weight:500;white-space:nowrap;user-select:none;}
-.tab.on{background:var(--green);color:#fff;}.tab:hover:not(.on){background:var(--card2);color:var(--text);}
-.sec{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--sh1);}
-.shdr{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
-.shdr h3{font-size:15px;font-weight:600;}
-.shdr-r{margin-left:auto;display:flex;gap:7px;align-items:center;flex-wrap:wrap;}
-.tbl-wrap{overflow-x:auto;}
-table.mt{width:100%;border-collapse:collapse;}
-.mt th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;padding:11px 13px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--card);}
-.mt th.c{text-align:center;}.mt th.r{text-align:right;}
-.mt td{padding:11px 13px;font-size:14px;border-bottom:1px solid var(--border);vertical-align:middle;}
-.mt td.c{text-align:center;}.mt td.r{text-align:right;}
-.mt tr:last-child td{border-bottom:none;}
-.mt tr:hover td{background:var(--card2);}
-.mt tr.clk{cursor:pointer;}.mt tr.clk:hover td{background:rgba(27,110,60,.06);}
-.foot-note{padding:11px 18px;font-size:12px;color:var(--muted);border-top:1px solid var(--border);}
-.empty{text-align:center;padding:40px;color:var(--muted);font-size:14px;}
-.sc{font-weight:700;}
-.score-bar{width:80px;height:6px;background:var(--card2);border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:8px;}
-.score-fill{height:100%;border-radius:3px;}
-.gb{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;font-size:14px;font-weight:700;}
-.gb-A{background:rgba(34,197,94,.18);color:var(--ga);}
-.gb-B{background:rgba(59,130,246,.18);color:var(--gb);}
-.gb-C{background:rgba(245,158,11,.18);color:var(--gc);}
-.gb-D{background:rgba(249,115,22,.18);color:var(--gd);}
-.gb-F{background:rgba(239,68,68,.18);color:var(--gf);}
-.gd-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;min-width:120px;max-width:160px;}
-.gd-A{background:var(--ga);}.gd-B{background:var(--gb);}
-.gd-C{background:var(--gc);}.gd-D{background:var(--gd);}.gd-F{background:var(--gf);}
-.fc{display:inline-flex;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:700;margin:2px;background:rgba(239,68,68,.1);color:var(--neg);border:1px solid rgba(239,68,68,.2);}
-.mb-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;}
-.mb-bg.hide{display:none;}
-#stuModal{z-index:502;}
-.mb-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;width:100%;max-width:800px;max-height:92vh;overflow-y:auto;box-shadow:var(--sh3);}
-.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;}
-.mh h3{font-size:16px;font-weight:700;}
-.mh-r{display:flex;gap:7px;align-items:center;}
-.mx{width:30px;height:30px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;}
-.mx:hover{background:var(--card2);}
-.m-info{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:11px 14px;font-size:13px;color:var(--muted);line-height:2.2;margin-bottom:14px;}
-.m-info strong{color:var(--text);}
-.m-kpi-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
-.m-kpi{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:10px 13px;flex:1;min-width:72px;text-align:center;}
-.m-kpi-val{font-size:22px;font-weight:700;line-height:1.1;}
-.m-kpi-lbl{font-size:11px;color:var(--muted);margin-top:4px;}
-.subj-breakdown{display:flex;flex-direction:column;gap:7px;margin-bottom:18px;}
-.subj-row{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:11px 14px;}
-.subj-row-top{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
-.subj-name{font-size:13px;font-weight:600;min-width:76px;}
-.subj-score-big{font-size:20px;font-weight:800;min-width:36px;text-align:right;}
-.subj-grade-chip{width:26px;height:26px;border-radius:6px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
-.subj-vs{font-size:11px;color:var(--muted);margin-left:4px;white-space:nowrap;}
-.subj-vs span{font-weight:700;}
-.subj-fail-tag{background:rgba(239,68,68,.1);color:var(--neg);border:1px solid rgba(239,68,68,.2);font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;margin-left:4px;}
-.subj-dist-tag{background:rgba(52,199,89,.1);color:var(--pos);border:1px solid rgba(52,199,89,.2);font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;margin-left:4px;}
-.bar-dual{position:relative;height:14px;background:rgba(0,0,0,.06);border-radius:7px;overflow:visible;}
-.bar-stu{height:14px;border-radius:7px;position:absolute;top:0;left:0;transition:width .4s;}
-.bar-avg-line{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:rgba(0,0,0,.2);z-index:2;}
-.bar-avg-tooltip{position:absolute;top:-22px;font-size:10px;color:var(--muted);white-space:nowrap;transform:translateX(-50%);}
-.term-trend{display:flex;gap:5px;align-items:flex-end;height:30px;margin-left:auto;flex-shrink:0;}
-.trend-col{display:flex;flex-direction:column;align-items:center;gap:2px;}
-.trend-bar-wrap{width:18px;height:24px;display:flex;align-items:flex-end;border-radius:3px;overflow:hidden;background:rgba(0,0,0,.06);}
-.trend-bar{width:100%;border-radius:3px;transition:height .3s;}
-.trend-lbl{font-size:9px;color:var(--muted);white-space:nowrap;}
-.sub-tab-bar{display:flex;gap:0;background:var(--card2);border:1px solid var(--border);border-radius:8px;overflow:hidden;width:fit-content;margin-bottom:14px;}
-.sub-tab{padding:7px 16px;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted);transition:all .14s;user-select:none;}
-.sub-tab.on{background:var(--green);color:#fff;}
-.sub-tab:hover:not(.on){background:rgba(0,0,0,.04);color:var(--text);}
-.toast{position:fixed;bottom:20px;right:20px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:13px;display:flex;align-items:center;gap:8px;box-shadow:var(--sh2);z-index:999;transform:translateY(60px);opacity:0;transition:all .24s;pointer-events:none;max-width:340px;}
-.toast.on{transform:none;opacity:1;}
-@media(max-width:640px){
-  .wrap{padding:12px;}
-  .kpi-val{font-size:22px;}
-  .tab{padding:8px 13px;font-size:12px;}
-  .mt td{font-size:13px;padding:9px 10px;}
-  .mt th{font-size:10px;padding:9px 10px;}
-  .subj-name{min-width:54px;font-size:12px;}
-  .subj-score-big{font-size:16px;}
+body{font-family:'Segoe UI','PingFang HK','Microsoft JhengHei',sans-serif;
+     background:var(--dark,#0b0d12);color:var(--text,#e5e7eb);min-height:100vh;padding-bottom:40px;}
+
+/* ── Sticky ── */
+.sticky-hdr{position:sticky;top:0;z-index:40;}
+#dbWarn{display:none;padding:5px 14px;font-size:11px;
+        background:rgba(239,68,68,.08);border-bottom:1px solid rgba(239,68,68,.2);color:#fca5a5;}
+
+/* ── Topbar ── */
+.topbar{background:var(--card,#151822);border-bottom:1px solid var(--border,#272b36);
+        padding:9px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.tb-l{display:flex;align-items:center;gap:9px;}
+.tb-title{font-size:14px;font-weight:700;}
+.tb-path{font-size:10px;color:var(--muted,#8b93a7);margin-bottom:1px;}
+.tb-r{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+#modeChip{font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;background:var(--d-orange);color:#000;}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+#dbTxt{font-size:11px;color:var(--muted,#8b93a7);white-space:nowrap;}
+
+/* ── Control bar ── */
+.ctrlbar{background:var(--card,#151822);border-bottom:1px solid var(--border,#272b36);
+         padding:8px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.ctrl-grp{display:flex;align-items:center;gap:6px;}
+.ctrl-lbl{font-size:10px;color:var(--muted,#8b93a7);text-transform:uppercase;letter-spacing:.4px;font-weight:700;}
+.ctrl-sel{background:var(--card2,#1c2029);border:1px solid var(--border,#272b36);border-radius:6px;
+          padding:5px 9px;color:var(--text,#e5e7eb);font-size:12px;outline:none;cursor:pointer;font-family:inherit;}
+.ctrl-sel:focus{border-color:var(--ind);}
+.ctrl-sel option{background:var(--card2,#1c2029);}
+.ctrl-gap{flex:1;}
+.switch{position:relative;display:inline-block;width:34px;height:18px;flex-shrink:0;}
+.switch input{opacity:0;width:0;height:0;position:absolute;}
+.switch .slider{position:absolute;cursor:pointer;inset:0;background:var(--card2,#1c2029);
+                border:1px solid var(--border,#272b36);border-radius:99px;transition:.2s;}
+.switch .slider:before{content:'';position:absolute;width:12px;height:12px;left:2px;top:2px;
+                        background:var(--muted,#8b93a7);border-radius:50%;transition:.2s;}
+.switch input:checked + .slider{background:rgba(245,158,11,.22);border-color:var(--d-orange);}
+.switch input:checked + .slider:before{transform:translateX(16px);background:var(--d-orange);}
+.exp-btn{background:var(--card2,#1c2029);border:1px solid var(--border,#272b36);color:var(--muted,#8b93a7);
+         border-radius:6px;padding:5px 11px;font-size:11px;cursor:pointer;font-family:inherit;transition:all .15s;}
+.exp-btn:hover{color:var(--text,#e5e7eb);border-color:var(--ind);}
+.exp-btn.pri{background:var(--ind-d);color:#fff;border-color:var(--ind-d);font-weight:600;}
+.exp-btn.pri:hover{opacity:.85;}
+
+/* ── Tabs ── */
+.toolbar{background:var(--card,#151822);border-bottom:1px solid var(--border,#272b36);
+         padding:7px 14px;display:flex;align-items:center;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.toolbar::-webkit-scrollbar{display:none;}
+.seg{display:flex;background:var(--card2,#1c2029);border:1px solid var(--border,#272b36);
+     border-radius:7px;padding:3px;gap:2px;}
+.sbtn{padding:6px 13px;border-radius:5px;font-size:12px;font-weight:500;cursor:pointer;border:none;background:none;
+      color:var(--muted,#8b93a7);font-family:inherit;white-space:nowrap;transition:all .15s;}
+.sbtn.on{background:var(--ind-d);color:#fff;font-weight:700;}
+.sbtn:hover:not(.on){background:rgba(255,255,255,.04);color:var(--text,#e5e7eb);}
+
+/* ── Layout ── */
+.pv{display:flex;flex-direction:column;gap:11px;padding:14px;}
+.panel{background:var(--card,#151822);border-radius:9px;border:1px solid var(--border,#272b36);padding:14px;}
+.ch-title{font-size:11px;font-weight:600;color:var(--muted,#8b93a7);margin-bottom:9px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+.ch-wrap{position:relative;}
+.ch-sm{height:220px;} .ch-md{height:260px;}
+
+/* ── KPI 5 cards ── */
+.kpi-g5{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;}
+.kpi{background:var(--card2,#1c2029);border:1px solid var(--border,#272b36);border-radius:9px;padding:12px;
+     cursor:default;transition:border-color .15s;}
+.kpi.clk{cursor:pointer;}
+.kpi.clk:hover{border-color:var(--ind);}
+.kpi-lbl{font-size:11px;color:var(--muted,#8b93a7);margin-bottom:6px;}
+.kpi-val{font-size:22px;font-weight:800;line-height:1;}
+.kpi-sub{font-size:11px;color:var(--muted,#8b93a7);margin-top:5px;}
+
+/* ── Tables ── */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{width:100%;border-collapse:collapse;}
+thead th{font-size:10px;color:var(--muted,#8b93a7);padding:8px 10px;text-align:left;
+         border-bottom:1px solid var(--border,#272b36);white-space:nowrap;font-weight:700;
+         text-transform:uppercase;letter-spacing:.4px;background:var(--card2,#1c2029);}
+.tc{text-align:center!important;}
+tbody tr{border-bottom:1px solid var(--border,#272b36);transition:background .12s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr.clk{cursor:pointer;}
+tbody tr.clk:hover{background:var(--card2,#1c2029);}
+td{padding:9px 10px;vertical-align:middle;font-size:12.5px;}
+.nm{color:var(--ind);font-weight:600;}
+
+/* ── Badges ── */
+.bdg{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;border:1px solid transparent;}
+.bdg-ahead {background:rgba(139,92,246,.14);color:#c4b5fd;border-color:rgba(139,92,246,.3);}
+.bdg-on    {background:rgba(34,197,94,.14); color:#86efac;border-color:rgba(34,197,94,.3);}
+.bdg-behind{background:rgba(239,68,68,.14); color:#fca5a5;border-color:rgba(239,68,68,.3);}
+.bdg-gift  {background:rgba(59,130,246,.14);color:#93c5fd;border-color:rgba(59,130,246,.3);}
+.bdg-none{color:var(--muted,#8b93a7);font-size:11px;}
+.gb{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;font-size:13px;font-weight:700;}
+
+/* ── Buttons ── */
+.act-btn{padding:5px 11px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;
+         border:1px solid var(--border,#272b36);background:var(--card2,#1c2029);color:var(--muted,#8b93a7);
+         font-family:inherit;white-space:nowrap;transition:all .15s;}
+.act-btn:hover:not([disabled]){color:var(--text,#e5e7eb);border-color:var(--ind);}
+.act-btn[disabled]{opacity:.5;cursor:not-allowed;}
+.act-btn.pri{background:var(--ind-d);color:#fff;border-color:var(--ind-d);}
+.act-btn.pri:hover{opacity:.85;}
+.act-btn.done{background:rgba(34,197,94,.14);color:#86efac;border-color:rgba(34,197,94,.3);}
+.act-btn.warn{background:rgba(239,68,68,.1);color:#fca5a5;border-color:rgba(239,68,68,.25);}
+
+/* ── Warning / Gifted cards ── */
+.wcard{border:1px solid rgba(239,68,68,.25);background:rgba(239,68,68,.04);border-radius:9px;padding:12px;margin-bottom:8px;}
+.wcard:last-child{margin-bottom:0;}
+.wcard-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;flex-wrap:wrap;}
+.wcard-nm{font-size:13px;font-weight:700;}
+.wcard-cls{font-size:11px;color:var(--muted,#8b93a7);}
+.wcard-reason{font-size:11px;color:var(--muted,#8b93a7);margin:2px 0;}
+.wcard-acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+.info-box{background:rgba(99,102,241,.07);border:1px solid rgba(99,102,241,.18);border-radius:8px;
+          padding:11px 13px;font-size:12px;color:#a5b4fc;margin-bottom:12px;line-height:1.7;}
+
+/* ── Gifted index bar ── */
+.gi-bar-track{background:rgba(255,255,255,.07);border-radius:99px;height:6px;width:90px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:6px;}
+.gi-bar-fill{height:100%;border-radius:99px;}
+
+/* ── Drawer ── */
+.drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:400;display:none;}
+.drawer-overlay.show{display:block;}
+.drawer{position:fixed;top:0;right:0;height:100%;width:440px;max-width:94vw;background:var(--card,#151822);
+        border-left:1px solid var(--border,#272b36);z-index:401;transform:translateX(100%);
+        transition:transform .25s ease;overflow-y:auto;box-shadow:-10px 0 34px rgba(0,0,0,.55);}
+.drawer.show{transform:translateX(0);}
+.drawer-hd{padding:16px;border-bottom:1px solid var(--border,#272b36);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;position:sticky;top:0;background:var(--card,#151822);z-index:2;}
+.drawer-nm{font-size:16px;font-weight:700;}
+.drawer-sub{font-size:11px;color:var(--muted,#8b93a7);margin-top:3px;}
+.drawer-x{width:28px;height:28px;border-radius:7px;border:1px solid var(--border,#272b36);background:var(--card2,#1c2029);
+          color:var(--muted,#8b93a7);cursor:pointer;font-size:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.drawer-x:hover{color:var(--text,#e5e7eb);}
+.drawer-body{padding:16px;}
+.dr-kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:14px;}
+.dr-kpi{background:var(--card2,#1c2029);border:1px solid var(--border,#272b36);border-radius:8px;padding:9px 6px;text-align:center;}
+.dr-kpi-v{font-size:16px;font-weight:700;}
+.dr-kpi-l{font-size:9.5px;color:var(--muted,#8b93a7);margin-top:3px;}
+.dr-sec-lbl{font-size:11px;font-weight:700;color:var(--muted,#8b93a7);text-transform:uppercase;letter-spacing:.4px;margin:16px 0 9px;}
+.diag-box{background:var(--card2,#1c2029);border:1px solid var(--border,#272b36);border-radius:8px;padding:12px;
+          font-size:12.5px;line-height:1.8;color:var(--text,#e5e7eb);}
+.sug-box{background:rgba(99,102,241,.07);border:1px solid rgba(99,102,241,.18);border-radius:8px;padding:12px;
+         font-size:12px;line-height:1.8;color:#a5b4fc;margin-top:8px;}
+.copy-btn{width:100%;margin-top:10px;background:var(--ind-d);color:#fff;border:none;border-radius:7px;
+          padding:9px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;transition:opacity .15s;}
+.copy-btn:hover{opacity:.85;}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:16px;right:16px;background:var(--card,#151822);border:1px solid var(--border,#272b36);
+       border-radius:7px;padding:9px 14px;font-size:12px;z-index:500;display:none;align-items:center;gap:8px;
+       box-shadow:0 8px 24px rgba(0,0,0,.6);max-width:300px;}
+.toast.show{display:flex;}
+
+@media(min-width:769px){.pv{max-width:1040px;margin:0 auto;}}
+@media(max-width:768px){
+  .topbar{padding:8px 12px;} .ctrlbar{padding:7px 12px;} .toolbar{padding:6px 12px;}
+  .pv{padding:0;gap:1px;background:var(--border,#272b36);}
+  .panel{border-radius:0;border:none;}
+  .g2{grid-template-columns:1fr;gap:1px;background:var(--border,#272b36);}
+  .kpi-g5{grid-template-columns:repeat(2,1fr);gap:8px;padding:11px;background:var(--card,#151822);}
+  .dr-kpi-row{grid-template-columns:repeat(2,1fr);}
+  .drawer{width:100vw;}
 }
-::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
-#printArea{display:none;}
-@media print{
-  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
-  body>*:not(#printArea){display:none!important;}
-  #printArea{display:block!important;}
-  .rc{width:100%;padding:12mm 15mm;box-sizing:border-box;font-family:'Microsoft JhengHei','SimHei',sans-serif;color:#000;background:#fff;}
-  .rc-hd{text-align:center;padding-bottom:6mm;border-bottom:3px double #333;margin-bottom:6mm;}
-  .rc-hd h1{font-size:18pt;font-weight:900;letter-spacing:3px;margin:0;}
-  .rc-hd h2{font-size:13pt;font-weight:700;margin:2mm 0 0;}
-  .rc-hd p{font-size:10pt;color:#555;margin:1mm 0 0;}
-  .rc-meta{display:flex;border:1.5px solid #333;margin-bottom:5mm;}
-  .rc-meta-cell{flex:1;padding:2.5mm 4mm;border-right:1px solid #aaa;font-size:11pt;}
-  .rc-meta-cell:last-child{border-right:none;}
-  .rc-meta-cell label{font-size:8pt;color:#666;display:block;margin-bottom:1mm;}
-  .rc-meta-cell strong{font-size:12pt;font-weight:700;}
-  .rc-tbl{width:100%;border-collapse:collapse;margin-bottom:5mm;font-size:11pt;}
-  .rc-tbl th{background:#eee;border:1.5px solid #888;padding:2mm 3mm;text-align:center;font-weight:700;}
-  .rc-tbl th:first-child{text-align:left;}
-  .rc-tbl td{border:1px solid #ccc;padding:2.5mm 3mm;text-align:center;}
-  .rc-tbl td:first-child{text-align:left;font-weight:600;}
-  .rc-tbl tr:nth-child(even) td{background:#fafafa;}
-  .rc-tbl tfoot td{background:#efefef!important;border-top:2px solid #888;font-weight:700;}
-  .rc-tbl .fc-cell{color:#cc0000;font-weight:700;}
-  .rc-ga{color:#166534;font-weight:700;}.rc-gb{color:#1e40af;font-weight:700;}
-  .rc-gc{color:#92400e;font-weight:700;}.rc-gd{color:#9a3412;font-weight:700;}.rc-gf{color:#991b1b;font-weight:700;}
-  .rc-sum{display:flex;gap:4mm;margin-bottom:5mm;}
-  .rc-sum-box{flex:1;border:1.5px solid #333;padding:3mm;text-align:center;}
-  .rc-sum-box label{font-size:9pt;color:#555;display:block;}
-  .rc-sum-box strong{font-size:14pt;font-weight:900;display:block;margin-top:1mm;}
-  .rc-cmt{border:1.5px solid #333;padding:4mm;margin-bottom:5mm;}
-  .rc-cmt label{font-size:10pt;font-weight:700;display:block;margin-bottom:3mm;}
-  .rc-cmt-line{border-bottom:1px solid #ccc;min-height:9mm;margin-bottom:2mm;}
-  .rc-sign{display:flex;gap:4mm;margin-top:3mm;}
-  .rc-sign-box{flex:1;text-align:center;font-size:10pt;}
-  .rc-sign-box p{margin:0;font-weight:700;}
-  .rc-sign-line{border-bottom:1.5px solid #333;margin:9mm 3mm 2mm;}
-  .rc-sign-date{font-size:9pt;color:#555;}
-  .rc-foot{margin-top:4mm;text-align:center;font-size:9pt;color:#666;border-top:1px solid #ccc;padding-top:2mm;}
-  .rc-cls-tbl{width:100%;border-collapse:collapse;margin-bottom:5mm;}
-  .rc-cls-tbl th{background:#eee;border:1.5px solid #888;padding:1.5mm 2.5mm;text-align:center;font-weight:700;font-size:9pt;}
-  .rc-cls-tbl th:first-child,.rc-cls-tbl th:nth-child(2){text-align:left;}
-  .rc-cls-tbl td{border:1px solid #ccc;padding:2mm 2.5mm;text-align:center;font-size:9pt;}
-  .rc-cls-tbl td:nth-child(2){text-align:left;font-weight:600;}
-  .rc-cls-tbl tr:nth-child(even) td{background:#fafafa;}
-  .rc-cls-tbl tfoot td{background:#efefef!important;border-top:2px solid #888;font-weight:700;}
-  .rc-cls-fail{color:#cc0000;font-weight:700;}
-}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:var(--border,#272b36);border-radius:3px;}
 </style>
 </head>
 <body>
-<div class="wrap">
 
-  <div class="hdr">
-    <div class="hdr-l">
-      <h1>成績統計報告 <span>D-04</span></h1>
-      <p>科目成績分析 · 班別對比 · 學生排名 · 成績表匯出</p>
+<!-- ══ Sticky Header ══ -->
+<div class="sticky-hdr">
+  <div id="dbWarn">⚠️ 此頁面必須搭配 db.js 使用，缺少該檔案將無法讀取或寫入任何資料。目前以 DEMO 模式運行。</div>
+  <div class="topbar">
+    <div class="tb-l">
+      <span style="font-size:17px;">🧠</span>
+      <div>
+        <p class="tb-path">DataCenter / D-05</p>
+        <h1 class="tb-title">學情、考試與資優分析中心</h1>
+      </div>
     </div>
-    <div class="hdr-r">
-      <span class="demo-badge" id="demoBadge" style="display:none">DEMO</span>
-      <span class="rt-badge" id="renderMs">計算中…</span>
-      <select class="ci" id="classFilter" onchange="onFilter()">
+    <div class="tb-r">
+      <span id="modeChip">DEMO</span>
+      <span class="dot" id="dbDot" style="background:var(--d-orange);"></span>
+      <span id="dbTxt">連接中…</span>
+    </div>
+  </div>
+
+  <div class="ctrlbar">
+    <div class="ctrl-grp">
+      <span class="ctrl-lbl">班別</span>
+      <select class="ctrl-sel" id="selClass" onchange="onFilterChange()">
         <option value="">全部班別</option>
+        <option value="3A">3A 班</option>
+        <option value="3B">3B 班</option>
       </select>
-      <select class="ci" id="termFilter" onchange="onFilter()">
-        <option value="">全部考試</option>
+    </div>
+    <div class="ctrl-grp">
+      <span class="ctrl-lbl">考試時段</span>
+      <select class="ctrl-sel" id="selTerm" onchange="onFilterChange()">
+        <option value="mid">期中考試</option>
+        <option value="final" selected>期末考試</option>
       </select>
-      <button class="btn btn-g" onclick="doExportExcel()">📥 匯出 Excel</button>
+    </div>
+    <div class="ctrl-gap"></div>
+    <div class="ctrl-grp">
+      <span class="ctrl-lbl">DEMO 模式</span>
+      <label class="switch">
+        <input type="checkbox" id="demoSwitch" onchange="toggleForceDemo(this.checked)">
+        <span class="slider"></span>
+      </label>
+    </div>
+    <button class="exp-btn pri" onclick="doExportExcel()">📥 Excel</button>
+    <button class="exp-btn" onclick="doExportPDF()">🖨️ PDF</button>
+  </div>
+
+  <div class="toolbar">
+    <div class="seg">
+      <button class="sbtn on" id="tab-overview" onclick="switchTab('overview')">📊 總覽</button>
+      <button class="sbtn"    id="tab-rank"     onclick="switchTab('rank')">🏆 排名診斷</button>
+      <button class="sbtn"    id="tab-subject"  onclick="switchTab('subject')">📈 科目分析</button>
+      <button class="sbtn"    id="tab-warn"     onclick="switchTab('warn')">⚠️ 預警名單</button>
+      <button class="sbtn"    id="tab-gift"     onclick="switchTab('gift')">🌟 資優識別</button>
     </div>
   </div>
-
-  <div class="kpi-row" id="kpiRow"></div>
-
-  <div class="tab-bar">
-    <div class="tab on" id="tab-cls"  onclick="switchTab('cls')">🏫 班別總覽</div>
-    <div class="tab"    id="tab-stu"  onclick="switchTab('stu')">🏆 學生排名</div>
-    <div class="tab"    id="tab-subj" onclick="switchTab('subj')">📚 科目分析</div>
-    <div class="tab"    id="tab-fail" onclick="switchTab('fail')">⚠️ 需關注</div>
-  </div>
-
-  <div id="pane-cls"></div>
-  <div id="pane-stu"  style="display:none"></div>
-  <div id="pane-subj" style="display:none"></div>
-  <div id="pane-fail" style="display:none"></div>
-
 </div>
 
-<div class="mb-bg hide" id="clsModal" onclick="if(event.target===this)closeClsMod()">
-  <div class="mb-box" style="max-width:980px">
-    <div class="mh">
-      <h3 id="clsModTitle">班別成績</h3>
-      <div class="mh-r">
-        <button class="btn btn-o" onclick="doPrintClassRC()" style="font-size:12px;padding:6px 13px;min-height:32px;color:#000;border-color:#000">🖨️ 匯出成績表</button>
-        <button class="mx" onclick="closeClsMod()">✕</button>
+<div class="pv">
+  <!-- KPI 5卡 -->
+  <div class="kpi-g5" id="kpiRow"></div>
+</div>
+
+<!-- ══ TAB1 總覽 ══ -->
+<div id="pane-overview">
+  <div class="pv">
+    <div class="g2">
+      <div class="panel">
+        <p class="ch-title">🎯 成績等級分佈（A / B / C / D / F）</p>
+        <div class="ch-wrap ch-sm"><canvas id="cv-grade-pie"></canvas></div>
+      </div>
+      <div class="panel">
+        <p class="ch-title">📆 全級月份綜合趨勢（出席率 vs 平均分 vs 功課完成率）</p>
+        <div class="ch-wrap ch-sm"><canvas id="cv-trend"></canvas></div>
       </div>
     </div>
-    <div id="clsModBody"></div>
-  </div>
-</div>
-
-<div class="mb-bg hide" id="stuModal" onclick="if(event.target===this)closeStuMod()">
-  <div class="mb-box" style="max-width:860px">
-    <div class="mh">
-      <h3 id="stuModTitle">學生成績</h3>
-      <div class="mh-r">
-        <button class="btn btn-o" onclick="doPrintClassRC()" style="font-size:12px;padding:6px 13px;min-height:32px;color:#000;border-color:#000">🖨️ 匯出成績表</button>
-        <button class="mx" onclick="closeStuMod()">✕</button>
-      </div>
+    <div class="panel">
+      <p class="ch-title">🏫 各班成績對比總表</p>
+      <div class="tbl-wrap"><table id="tbl-cls-cmp"></table></div>
     </div>
-    <div id="stuModBody"></div>
   </div>
 </div>
 
-<div id="printArea"></div>
-<div class="toast" id="toast"><span id="tIco"></span><span id="tMsg"></span></div>
+<!-- ══ TAB2 排名與診斷 ══ -->
+<div id="pane-rank" style="display:none;">
+  <div class="pv">
+    <div class="panel">
+      <p class="ch-title">🏆 學生排名與個人診斷 <span style="color:var(--muted,#8b93a7);font-weight:400;">· 點擊任一列展開個人診斷</span></p>
+      <div class="tbl-wrap"><table id="tbl-rank"></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TAB3 科目分析 ══ -->
+<div id="pane-subject" style="display:none;">
+  <div class="pv">
+    <div class="panel">
+      <p class="ch-title">📊 各科平均分</p>
+      <div class="ch-wrap ch-sm"><canvas id="cv-subj-bar"></canvas></div>
+    </div>
+    <div class="panel">
+      <p class="ch-title">📏 分數段與標準差分布表</p>
+      <div class="tbl-wrap"><table id="tbl-subj-std"></table></div>
+      <div class="info-box" style="margin-top:12px;">💡 標準差越大，代表該科學生水平越參差或試卷深淺度差異較大，建議科主任重新評估試卷設計與分層教學安排。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TAB4 預警名單 ══ -->
+<div id="pane-warn" style="display:none;">
+  <div class="pv">
+    <div class="panel">
+      <p class="ch-title">⚠️ 需關注／預警名單 <span style="color:var(--muted,#8b93a7);font-weight:400;">· 成績不及格、功課欠交或進度落後自動篩選</span></p>
+      <div id="warn-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TAB5 資優識別 ══ -->
+<div id="pane-gift" style="display:none;">
+  <div class="pv">
+    <div class="panel">
+      <div class="info-box">
+        🌟 <strong>多維度加權識別規則：</strong> 綜合資優指數 ＝ 學科全級排名積分（前10%=60分／前20%=45分／前30%=30分／其他=15分） ＋ T-08 課外活動/比賽獲獎 OLE 積分（全港／學界級=40分／校內級=25分）。<br>
+        僅同時具備「學術排名」與「真實 OLE 獲獎紀錄」且綜合指數 ≥70 分者，方會被識別為資優潛力生。
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+        <button class="exp-btn pri" onclick="doExportGiftedExcel()">📥 匯出拔尖名單 (Excel)</button>
+      </div>
+      <div id="gift-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Drawer ══ -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-hd">
+    <div>
+      <p class="drawer-nm" id="dr-name">—</p>
+      <p class="drawer-sub" id="dr-sub">—</p>
+    </div>
+    <button class="drawer-x" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="dr-kpi-row" id="dr-kpis"></div>
+    <p class="dr-sec-lbl">🎯 個人學科能力雷達圖（vs 全班平均）</p>
+    <div class="ch-wrap ch-md"><canvas id="cv-radar"></canvas></div>
+    <p class="dr-sec-lbl">🧩 零 AI 規則驅動智能診斷評語</p>
+    <div class="diag-box" id="dr-diag">—</div>
+    <div class="sug-box" id="dr-sug">—</div>
+    <button class="copy-btn" onclick="copyDiagnosis()">📋 一鍵複製評語</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastMsg"></span></div>
 
 <script>
-const DEMO_MODE = (typeof window.DB === 'undefined' && typeof window.dbReady === 'undefined');
+/* ══════════════════════════════════════════════════
+   基礎工具
+══════════════════════════════════════════════════ */
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function avg(arr){return arr.reduce((a,b)=>a+b,0)/arr.length;}
+function r1(n){return Math.round(n*10)/10;}
+function stdDevOf(arr){const m=avg(arr);return r1(Math.sqrt(avg(arr.map(x=>(x-m)**2))));}
 
-const SCHOOL_NAME = 'OmniStompBox 學校';
-const SCHOOL_YEAR = '2026-2027';
-const PASS_MARK   = 60;
-const DIST_MARK   = 80;
+let _seed = 0xD05C0FFE;
+function rnd(){_seed^=_seed<<13;_seed^=_seed>>>17;_seed^=_seed<<5;return (_seed>>>0)/4294967295;}
 
-const SUBJECTS = [
-  {id:'chi',name:'中國語文',abbr:'中文'},
-  {id:'eng',name:'英國語文',abbr:'英文'},
-  {id:'mth',name:'數學',    abbr:'數學'},
-  {id:'sci',name:'綜合科學',abbr:'科學'},
-  {id:'his',name:'歷史',    abbr:'歷史'},
-  {id:'geo',name:'地理',    abbr:'地理'},
-  {id:'pe', name:'體育',    abbr:'體育'},
-  {id:'art',name:'視覺藝術',abbr:'視藝'},
+const SUBJECTS=[
+  {id:'chi',name:'中文'},{id:'eng',name:'英文'},{id:'mth',name:'數學'},{id:'sci',name:'科學'},
+  {id:'his',name:'歷史'},{id:'geo',name:'地理'},{id:'pe',name:'體育'},{id:'art',name:'藝術'},
 ];
-const TERMS = [
-  {id:'t1',name:'第一次測驗'},
-  {id:'t2',name:'期中考試'},
+const SUBJ_MOD={chi:0,eng:-4,mth:-6,sci:-2,his:5,geo:3,pe:14,art:10};
+const TERMS=[{id:'mid',name:'期中考試'},{id:'final',name:'期末考試'}];
+const MONTHS=['9月','10月','11月','12月'];
+const CUR_M=MONTHS.length-1;
+const CLASS_LIST=[
+  {id:'3A',name:'3A 班',names:['陳大文','李美玲','王志明','張美儀','黃偉強','林曉彤','趙文龍','吳嘉怡','鄭志豪','何雅詩','蔡國輝','梁心怡']},
+  {id:'3B',name:'3B 班',names:['周子浩','謝雅婷','潘俊賢','盧心兒','馮家明','蘇惠玲','鄧浩然','岑雅文','阮志強','莫天佑','邱美詩','江欣怡']},
 ];
-const CLASSES = [
-  {id:'1A',name:'中一 1A'},{id:'1B',name:'中一 1B'},
-  {id:'2A',name:'中二 2A'},{id:'2B',name:'中二 2B'},
-  {id:'3A',name:'中三 3A'},{id:'3B',name:'中三 3B'},
-];
-const _SN = [
-  ['陳','大文'],['李','美玲'],['王','志明'],['張','美儀'],
-  ['黃','偉強'],['林','曉彤'],['趙','文龍'],['吳','嘉怡'],
-  ['鄭','志豪'],['何','雅詩'],['蔡','國輝'],['梁','心怡'],
-];
-const STUDENTS = {};
-CLASSES.forEach(cls => {
-  STUDENTS[cls.id] = _SN.map(([s,g], i) => ({
-    id:`${cls.id}-${String(i+1).padStart(2,'0')}`, name:s+g, no:i+1, classId:cls.id
-  }));
-});
+function clsName(id){return (CLASS_LIST.find(c=>c.id===id)||{}).name||id;}
 
-let _s = 0xCAFEBEEF;
-function rnd(){_s^=_s<<13;_s^=_s>>17;_s^=_s<<5;return(_s>>>0)/0xFFFFFFFF;}
+const STAGE_CFG={
+  ahead:{label:'🚀 超前',cls:'bdg-ahead'},
+  on:{label:'✅ 達標',cls:'bdg-on'},
+  behind:{label:'⚠️ 落後',cls:'bdg-behind'},
+};
+function gradeOf(s){return s>=80?'A':s>=70?'B':s>=60?'C':s>=50?'D':'F';}
+const GRADE_COLOR={A:'var(--d-lime,#22C55E)',B:'var(--d-blue,#3B82F6)',C:'var(--yellow,#F5C518)',D:'var(--d-orange,#F59E0B)',F:'var(--d-red,#EF4444)'};
+function gbadge(g){return `<span class="gb" style="background:${GRADE_COLOR[g]}22;color:${GRADE_COLOR[g]}">${g}</span>`;}
 
-const SUBJ_MOD = {chi:0,eng:-5,mth:-8,sci:-2,his:4,geo:3,pe:12,art:8};
-const STU_BASE  = {};
-CLASSES.forEach(cls => STUDENTS[cls.id].forEach(stu => {
-  STU_BASE[stu.id] = Math.round(48 + rnd() * 38);
-}));
-const SCORES = {};
-CLASSES.forEach(cls => STUDENTS[cls.id].forEach(stu => {
-  SCORES[stu.id] = {};
-  SUBJECTS.forEach(subj => {
-    SCORES[stu.id][subj.id] = {};
-    TERMS.forEach((term, ti) => {
-      const base = STU_BASE[stu.id];
-      const mod  = SUBJ_MOD[subj.id] || 0;
-      const vary = Math.round((rnd() - 0.5) * 30);
-      SCORES[stu.id][subj.id][term.id] = Math.max(10, Math.min(100, base + mod + vary + ti * 2));
+/* ══════════════════════════════════════════════════
+   DEMO DATA 生成（db.js 未接駁時的備用數據）
+   實裝後此區塊仍保留作 fallback / 離線備份
+══════════════════════════════════════════════════ */
+function buildDemoStudents(){
+  const list=[];
+  CLASS_LIST.forEach(cls=>{
+    cls.names.forEach((name,i)=>{
+      const no=i+1, id=`${cls.id}-${String(no).padStart(2,'0')}`;
+      const base=62+rnd()*26;
+      const examScores={};
+      SUBJECTS.forEach(sub=>{
+        examScores[sub.id]={};
+        TERMS.forEach((term,ti)=>{
+          examScores[sub.id][term.id]=clamp(Math.round(base+(SUBJ_MOD[sub.id]||0)+(rnd()-0.5)*14+ti*2),20,100);
+        });
+      });
+      const attBase=clamp(72+(base-62)*0.5,60,96);
+      const hwBase =clamp(68+(base-62)*0.6,55,96);
+      const perfBase=clamp(55+(base-62)*0.9,40,95);
+      const att =MONTHS.map(()=>clamp(Math.round(attBase +(rnd()-0.5)*10),50,100));
+      const hw  =MONTHS.map(()=>clamp(Math.round(hwBase  +(rnd()-0.5)*12),45,100));
+      const perf=MONTHS.map(()=>clamp(Math.round(perfBase+(rnd()-0.5)*8),30,100));
+      list.push({id,name,no,classId:cls.id,examScores,att,hw,perf,stage:'on'});
     });
   });
-}));
-
-function gradeOf(s){return s>=80?'A':s>=70?'B':s>=60?'C':s>=50?'D':'F';}
-function scClr(s){return s>=DIST_MARK?'var(--pos)':s>=PASS_MARK?'var(--yellow)':'var(--neg)';}
-function grClr(g){return({A:'var(--ga)',B:'var(--gb)',C:'var(--gc)',D:'var(--gd)',F:'var(--gf)'})[g]||'var(--muted)';}
-function gbadge(s){const g=gradeOf(s);return`<span class="gb gb-${g}">${g}</span>`;}
-function sbar(s){return`<div class="score-bar"><div class="score-fill" style="width:${s}%;background:${scClr(s)}"></div></div>`;}
-
-function getScore(stuId,subjId,termId){
-  if(termId) return SCORES[stuId][subjId][termId];
-  const sc=TERMS.map(t=>SCORES[stuId][subjId][t.id]);
-  return Math.round(sc.reduce((a,b)=>a+b,0)/sc.length);
-}
-function stuAvg(stuId,termId){
-  if(termId) return Math.round(SUBJECTS.reduce((t,s)=>t+SCORES[stuId][s.id][termId],0)/SUBJECTS.length);
-  let total=0,n=0;
-  SUBJECTS.forEach(s=>TERMS.forEach(t=>{total+=SCORES[stuId][s.id][t.id];n++;}));
-  return Math.round(total/n);
-}
-function clsAvg(classId,termId){
-  const ss=STUDENTS[classId];
-  return Math.round(ss.reduce((t,s)=>t+stuAvg(s.id,termId),0)/ss.length);
-}
-function clsSubjAvg(classId,subjId,termId){
-  const ss=STUDENTS[classId];
-  return Math.round(ss.reduce((t,s)=>t+getScore(s.id,subjId,termId),0)/ss.length);
-}
-function clsPassRate(classId,termId){
-  const ss=STUDENTS[classId];
-  return Math.round(ss.filter(s=>stuAvg(s.id,termId)>=PASS_MARK).length/ss.length*100);
-}
-function clsDistRate(classId,termId){
-  const ss=STUDENTS[classId];
-  return Math.round(ss.filter(s=>stuAvg(s.id,termId)>=DIST_MARK).length/ss.length*100);
-}
-function overallKPI(termId,classId){
-  const cls=classId?CLASSES.filter(c=>c.id===classId):CLASSES;
-  let total=0,n=0,fail=0,dist=0,max=0,min=100;
-  cls.forEach(c=>STUDENTS[c.id].forEach(stu=>{
-    const a=stuAvg(stu.id,termId);
-    total+=a;n++;
-    if(a<PASS_MARK)fail++;if(a>=DIST_MARK)dist++;
-    if(a>max)max=a;if(a<min)min=a;
-  }));
-  return{avg:n?Math.round(total/n):0,fail,dist,max,min:min===100?0:min,
-         total:n,passRate:n?Math.round((n-fail)/n*100):0};
-}
-function subjStats(subjId,termId,classId){
-  const cls=classId?CLASSES.filter(c=>c.id===classId):CLASSES;
-  let total=0,n=0,A=0,B=0,C=0,D=0,F=0,max=0,min=100;
-  cls.forEach(c=>STUDENTS[c.id].forEach(stu=>{
-    const s=getScore(stu.id,subjId,termId);
-    total+=s;n++;
-    if(s>=80)A++;else if(s>=70)B++;else if(s>=60)C++;else if(s>=50)D++;else F++;
-    if(s>max)max=s;if(s<min)min=s;
-  }));
-  const avg=Math.round(total/n);
-  return{avg,A,B,C,D,F,max,min:min===100?0:min,n,
-         passRate:Math.round((A+B+C)/n*100),distRate:Math.round(A/n*100)};
-}
-function getRankings(termId,classId){
-  const cls=classId?CLASSES.filter(c=>c.id===classId):CLASSES;
-  const list=[];
-  cls.forEach(c=>STUDENTS[c.id].forEach(stu=>{
-    list.push({stuId:stu.id,classId:c.id,name:stu.name,no:stu.no,
-      avg:stuAvg(stu.id,termId),
-      failCount:SUBJECTS.filter(s=>getScore(stu.id,s.id,termId)<PASS_MARK).length});
-  }));
-  list.sort((a,b)=>b.avg-a.avg);
-  list.forEach((s,i)=>s.rank=i+1);
   return list;
 }
-function getFailList(termId,classId){
-  const cls=classId?CLASSES.filter(c=>c.id===classId):CLASSES;
-  const list=[];
-  cls.forEach(c=>STUDENTS[c.id].forEach(stu=>{
-    const failSubjs=SUBJECTS.filter(s=>getScore(stu.id,s.id,termId)<PASS_MARK);
-    if(failSubjs.length>0) list.push({
-      stuId:stu.id,classId:c.id,name:stu.name,no:stu.no,
-      avg:stuAvg(stu.id,termId),failCount:failSubjs.length,failSubjs,
-      lowestScore:Math.min(...SUBJECTS.map(s=>getScore(stu.id,s.id,termId)))
-    });
-  }));
-  return list.sort((a,b)=>b.failCount-a.failCount||a.avg-b.avg);
-}
-function gCls(id){return CLASSES.find(c=>c.id===id);}
-function gStu(stuId,classId){return STUDENTS[classId]?.find(s=>s.id===stuId);}
-function gTerm(id){return id?TERMS.find(t=>t.id===id):{id:'',name:'全部考試'};}
+const DEMO_STUDENTS_RAW = buildDemoStudents();
 
-let activeTab   = 'cls';
-let filterTerm  = 't2';
-let filterClass = '';
-let _pStu       = null;
-let _stuSubView = 'chart';
-let _currentClsId = '';
+/* 指定 8 位特例學生（4 預警 + 4 資優）覆寫完整數據，確保分類穩定 */
+const OVERRIDES={
+  '3A-03':{examScores:{chi:{mid:45,final:48},eng:{mid:40,final:43},mth:{mid:38,final:42},sci:{mid:36,final:40},his:{mid:50,final:52},geo:{mid:48,final:50},pe:{mid:55,final:58},art:{mid:52,final:54}},att:[58,55,60,56],hw:[35,30,38,32],perf:[42,40,45,41],stage:'behind'},
+  '3A-04':{examScores:{chi:{mid:50,final:52},eng:{mid:48,final:50},mth:{mid:44,final:46},sci:{mid:46,final:48},his:{mid:52,final:54},geo:{mid:50,final:52},pe:{mid:60,final:62},art:{mid:58,final:60}},att:[62,60,58,55],hw:[40,38,42,36],perf:[48,46,50,47],stage:'behind'},
+  '3B-09':{examScores:{chi:{mid:48,final:50},eng:{mid:42,final:44},mth:{mid:40,final:42},sci:{mid:38,final:40},his:{mid:46,final:48},geo:{mid:44,final:46},pe:{mid:50,final:52},art:{mid:45,final:47}},att:[55,52,58,54],hw:[30,28,32,29],perf:[40,38,43,41],stage:'behind'},
+  '3B-10':{examScores:{chi:{mid:52,final:54},eng:{mid:50,final:52},mth:{mid:46,final:48},sci:{mid:44,final:46},his:{mid:48,final:50},geo:{mid:50,final:52},pe:{mid:62,final:64},art:{mid:55,final:57}},att:[60,58,62,59],hw:[38,35,40,37],perf:[47,45,49,46],stage:'behind'},
+  '3A-01':{examScores:{chi:{mid:78,final:80},eng:{mid:75,final:78},mth:{mid:96,final:98},sci:{mid:94,final:95},his:{mid:70,final:72},geo:{mid:72,final:74},pe:{mid:65,final:68},art:{mid:60,final:62}},att:[96,97,95,98],hw:[95,96,94,97],perf:[92,94,91,95],stage:'ahead'},
+  '3A-02':{examScores:{chi:{mid:85,final:87},eng:{mid:80,final:82},mth:{mid:68,final:70},sci:{mid:65,final:68},his:{mid:72,final:74},geo:{mid:70,final:72},pe:{mid:75,final:76},art:{mid:97,final:98}},att:[94,95,93,96],hw:[92,93,91,94],perf:[90,92,89,93],stage:'ahead'},
+  '3B-01':{examScores:{chi:{mid:72,final:74},eng:{mid:68,final:70},mth:{mid:60,final:62},sci:{mid:62,final:64},his:{mid:65,final:66},geo:{mid:64,final:66},pe:{mid:98,final:99},art:{mid:58,final:60}},att:[95,96,94,97],hw:[93,94,92,95],perf:[93,94,92,96],stage:'ahead'},
+  '3B-02':{examScores:{chi:{mid:80,final:82},eng:{mid:78,final:80},mth:{mid:92,final:94},sci:{mid:88,final:90},his:{mid:75,final:76},geo:{mid:74,final:75},pe:{mid:70,final:72},art:{mid:68,final:70}},att:[93,94,92,95],hw:[90,91,89,92],perf:[88,90,87,91],stage:'ahead'},
+};
+const DEMO_STUDENTS = DEMO_STUDENTS_RAW.map(s => OVERRIDES[s.id] ? {...s, ...OVERRIDES[s.id]} : s);
 
-function renderKPI(){
-  const k=overallKPI(filterTerm,filterClass);
-  const pClr=k.passRate>=80?'var(--pos)':k.passRate>=60?'var(--yellow)':'var(--neg)';
-  document.getElementById('kpiRow').innerHTML=`
-    <div class="kpi"><div class="kpi-lbl">整體平均分</div>
-      <div class="kpi-val" style="color:${scClr(k.avg)}">${k.avg}</div>
-      <div class="kpi-sub">${gTerm(filterTerm).name}</div></div>
-    <div class="kpi"><div class="kpi-lbl">優秀人數</div>
-      <div class="kpi-val" style="color:var(--pos)">${k.dist}</div>
-      <div class="kpi-sub">均分 ≥${DIST_MARK} · 共 ${k.total} 人</div></div>
-    <div class="kpi"><div class="kpi-lbl">不及格人數</div>
-      <div class="kpi-val" style="color:var(--neg)">${k.fail}</div>
-      <div class="kpi-sub">均分 &lt;${PASS_MARK}</div></div>
-    <div class="kpi"><div class="kpi-lbl">最高均分</div>
-      <div class="kpi-val" style="color:var(--pos)">${k.max}</div>
-      <div class="kpi-sub">最低 ${k.min}</div></div>
-    <div class="kpi"><div class="kpi-lbl">全級及格率</div>
-      <div class="kpi-val" style="color:${pClr}">${k.passRate}%</div>
-      <div class="kpi-sub">均分 ≥${PASS_MARK}</div></div>`;
-}
+const DEMO_OLE_RECORDS={
+  '3A-01':{highlight:'🏆 全港創客大賽（STEM組）冠軍',category:'數理創科',level:'territory'},
+  '3A-02':{highlight:'🎨 全港學生繪畫比賽 金獎',category:'藝術',level:'territory'},
+  '3B-01':{highlight:'🏃 學界田徑比賽 100米 季軍',category:'體育',level:'territory'},
+  '3B-02':{highlight:'🧮 香港數學奧林匹克挑戰賽 優異獎',category:'數理創科',level:'school'},
+};
 
-function renderCls(){
-  const cls=filterClass?CLASSES.filter(c=>c.id===filterClass):CLASSES;
-  const rows=cls.map(c=>{
-    const avg=clsAvg(c.id,filterTerm);
-    const pR=clsPassRate(c.id,filterTerm),dR=clsDistRate(c.id,filterTerm);
-    const best=SUBJECTS.reduce((a,b)=>clsSubjAvg(c.id,a.id,filterTerm)>=clsSubjAvg(c.id,b.id,filterTerm)?a:b);
-    const weak=SUBJECTS.reduce((a,b)=>clsSubjAvg(c.id,a.id,filterTerm)<=clsSubjAvg(c.id,b.id,filterTerm)?a:b);
-    const pClr=pR>=80?'var(--pos)':pR>=60?'var(--yellow)':'var(--neg)';
-    return`<tr class="clk" onclick="openClsMod('${c.id}')">
-      <td><strong>${c.name}</strong></td>
-      <td class="c">${STUDENTS[c.id].length}</td>
-      <td class="c"><span style="font-size:16px;font-weight:700;color:${scClr(avg)}">${avg}</span>${sbar(avg)}</td>
-      <td class="c">${gbadge(avg)}</td>
-      <td class="c"><span style="color:${pClr};font-weight:700">${pR}%</span></td>
-      <td class="c"><span style="color:var(--pos);font-weight:700">${dR}%</span></td>
-      <td class="c" style="color:var(--pos);font-weight:600;font-size:13px">${best.abbr}</td>
-      <td class="c" style="color:var(--neg);font-weight:600;font-size:13px">${weak.abbr}</td>
-    </tr>`;
-  }).join('');
-  document.getElementById('pane-cls').innerHTML=`<div class="sec">
-    <div class="shdr"><h3>🏫 班別成績總覽</h3>
-      <span style="font-size:12px;color:var(--muted)">${gTerm(filterTerm).name}</span></div>
-    <div class="tbl-wrap"><table class="mt">
-      <thead><tr>
-        <th>班別</th><th class="c">學生數</th><th class="c">班均分</th><th class="c">等級</th>
-        <th class="c">及格率</th><th class="c">優秀率</th>
-        <th class="c" style="color:var(--pos)">最強科</th>
-        <th class="c" style="color:var(--neg)">最弱科</th>
-      </tr></thead><tbody>${rows}</tbody>
-    </table></div>
-    <div class="foot-note">💡 點擊班別查看各學生科目詳情</div>
-  </div>`;
-}
+/* 運行時活躍數據（DB 接駁後可被覆寫） */
+let students  = DEMO_STUDENTS;
+let oleRecords = DEMO_OLE_RECORDS;
 
-function renderStu(){
-  const rankings=getRankings(filterTerm,filterClass);
-  if(!rankings.length){document.getElementById('pane-stu').innerHTML=`<div class="sec"><div class="empty">暫無數據</div></div>`;return;}
-  const rows=rankings.map(s=>{
-    const cls=gCls(s.classId);
-    const medal=s.rank<=3?['🥇','🥈','🥉'][s.rank-1]:'';
-    return`<tr class="clk" onclick="openStuMod('${s.stuId}','${s.classId}')">
-      <td class="c">${medal?`<span style="font-size:18px">${medal}</span>`:`<span style="color:var(--muted);font-size:12px">${s.rank}</span>`}</td>
-      <td style="font-weight:600">${s.name}</td>
-      <td style="color:var(--muted);font-size:13px">${cls?.name}</td>
-      <td class="c"><span style="font-size:16px;font-weight:700;color:${scClr(s.avg)}">${s.avg}</span>${sbar(s.avg)}</td>
-      <td class="c">${gbadge(s.avg)}</td>
-      <td class="c">${s.failCount>0?`<span style="color:var(--neg);font-weight:700">${s.failCount}</span><span style="font-size:11px;color:var(--muted)"> 科</span>`:`<span style="color:var(--pos);font-size:13px">✓ 全及格</span>`}</td>
-    </tr>`;
-  }).join('');
-  document.getElementById('pane-stu').innerHTML=`<div class="sec">
-    <div class="shdr"><h3>🏆 學生成績排名</h3>
-      <span style="font-size:12px;color:var(--muted)">${gTerm(filterTerm).name} · ${rankings.length} 位學生</span></div>
-    <div class="tbl-wrap"><table class="mt">
-      <thead><tr>
-        <th class="c">排名</th><th>姓名</th><th>班別</th>
-        <th class="c">均分</th><th class="c">等級</th>
-        <th class="c" style="color:var(--neg)">不及格科目</th>
-      </tr></thead><tbody>${rows}</tbody>
-    </table></div>
-    <div class="foot-note">💡 點擊學生查看各科細分成績及圖表</div>
-  </div>`;
-}
+/* ══════════════════════════════════════════════════
+   DB INTERFACE · D-05
+   ⚠️ 此頁面設計為配合 ../db.js 使用
+   · db.js 存在且設定 window.DB → 自動切換真實數據
+   · 未偵測到 window.DB       → 使用上方 DEMO 數據
+   ──────────────────────────────────────────────────
+   db.js 實裝規範（供日後對接）：
+     window.DB = supabase.createClient(URL, KEY)
+   資料表參考：
+     d05_students    → 學生成績/出席/進度主表
+     d05_ole_records → T-08 課外活動 OLE 獲獎紀錄
+     （班別/科目彙總為前端即時運算，不另設報表表）
+══════════════════════════════════════════════════ */
+let forceDemo = false;
+const D05_DB = {
+  hasDB: () => typeof window.DB !== 'undefined' && !forceDemo,
 
-function renderSubj(){
-  const rows=SUBJECTS.map(subj=>{
-    const st=subjStats(subj.id,filterTerm,filterClass);
-    const pClr=st.passRate>=80?'var(--pos)':st.passRate>=60?'var(--yellow)':'var(--neg)';
-    const dist=`<div class="gd-bar">
-      <div class="gd-A" style="flex:${st.A}"></div><div class="gd-B" style="flex:${st.B}"></div>
-      <div class="gd-C" style="flex:${st.C}"></div><div class="gd-D" style="flex:${st.D}"></div>
-      <div class="gd-F" style="flex:${st.F}"></div>
-    </div>
-    <div style="font-size:10px;color:var(--muted);margin-top:3px;white-space:nowrap">
-      <span style="color:var(--ga)">A:${st.A}</span>
-      <span style="color:var(--gb);margin-left:4px">B:${st.B}</span>
-      <span style="color:var(--gc);margin-left:4px">C:${st.C}</span>
-      <span style="color:var(--gd);margin-left:4px">D:${st.D}</span>
-      <span style="color:var(--gf);margin-left:4px">F:${st.F}</span>
-    </div>`;
-    return`<tr>
-      <td><strong>${subj.name}</strong><span style="font-size:11px;color:var(--muted);margin-left:6px">${subj.abbr}</span></td>
-      <td class="c"><span style="font-size:15px;font-weight:700;color:${scClr(st.avg)}">${st.avg}</span></td>
-      <td class="c">${gbadge(st.avg)}</td>
-      <td class="c"><span style="color:${pClr};font-weight:700">${st.passRate}%</span></td>
-      <td class="c"><span style="color:var(--pos);font-weight:700">${st.distRate}%</span></td>
-      <td class="c" style="color:var(--pos);font-weight:700">${st.max}</td>
-      <td class="c" style="color:var(--neg);font-weight:700">${st.min}</td>
-      <td>${dist}</td>
-    </tr>`;
-  }).join('');
-  document.getElementById('pane-subj').innerHTML=`<div class="sec">
-    <div class="shdr"><h3>📚 科目成績分析</h3>
-      <span style="font-size:12px;color:var(--muted)">${gTerm(filterTerm).name}</span></div>
-    <div class="tbl-wrap"><table class="mt">
-      <thead><tr>
-        <th>科目</th><th class="c">均分</th><th class="c">等級</th>
-        <th class="c">及格率</th><th class="c">優秀率</th>
-        <th class="c" style="color:var(--pos)">最高</th>
-        <th class="c" style="color:var(--neg)">最低</th>
-        <th>成績分佈</th>
-      </tr></thead><tbody>${rows}</tbody>
-    </table></div>
-    <div class="foot-note">
-      成績分佈：
-      <span style="color:var(--ga);font-weight:700">A(≥80 優秀)</span>
-      <span style="color:var(--gb);font-weight:700;margin-left:6px">B(70–79 良好)</span>
-      <span style="color:var(--gc);font-weight:700;margin-left:6px">C(60–69 合格)</span>
-      <span style="color:var(--gd);font-weight:700;margin-left:6px">D(50–59 欠佳)</span>
-      <span style="color:var(--gf);font-weight:700;margin-left:6px">F(&lt;50 不及格)</span>
-      · 及格線 ${PASS_MARK} 分
-    </div>
-  </div>`;
-}
+  updateStatus() {
+    const dot = document.getElementById('dbDot');
+    const txt = document.getElementById('dbTxt');
+    const chip = document.getElementById('modeChip');
+    if (this.hasDB()) {
+      dot.style.background = 'var(--cg, #34C759)';
+      txt.textContent = 'Supabase 已連線';
+      chip.textContent = 'LIVE';
+      chip.style.background = 'var(--cg, #34C759)';
+      document.getElementById('dbWarn').style.display = 'none';
+    } else {
+      dot.style.background = 'var(--co, #FF9500)';
+      txt.textContent = 'Demo 模式';
+      chip.textContent = 'DEMO';
+      chip.style.background = 'var(--d-orange,#F59E0B)';
+      document.getElementById('dbWarn').style.display = '';
+    }
+  },
 
-function renderFail(){
-  const list=getFailList(filterTerm,filterClass);
-  if(!list.length){
-    document.getElementById('pane-fail').innerHTML=`<div class="sec">
-      <div class="shdr"><h3>⚠️ 需關注學生</h3></div>
-      <div class="empty">✅ ${gTerm(filterTerm).name}暫無學生不及格</div>
-    </div>`;return;
+  async getStudents() {
+    if (this.hasDB()) {
+      const { data, error } = await window.DB.from('d05_students').select('*');
+      if (!error && data?.length) return data;
+    }
+    return DEMO_STUDENTS;
+  },
+
+  async getOleRecords() {
+    if (this.hasDB()) {
+      const { data, error } = await window.DB.from('d05_ole_records').select('*');
+      if (!error && data?.length) {
+        const map={}; data.forEach(r=>map[r.student_id]=r);
+        return map;
+      }
+    }
+    return DEMO_OLE_RECORDS;
   }
-  const rows=list.map(s=>`<tr class="clk" onclick="openStuMod('${s.stuId}','${s.classId}')">
-    <td>${gCls(s.classId)?.name}</td>
-    <td style="font-weight:600">${s.name}</td>
-    <td class="c" style="color:var(--muted);font-size:12px">${s.no}</td>
-    <td class="c"><span style="font-weight:700;color:${scClr(s.avg)}">${s.avg}</span></td>
-    <td class="c"><span style="color:var(--neg);font-weight:700;font-size:16px">${s.failCount}</span><span style="font-size:11px;color:var(--muted)"> 科</span></td>
-    <td><div style="display:flex;flex-wrap:wrap;gap:3px">
-      ${s.failSubjs.map(subj=>`<span class="fc">${subj.abbr}&nbsp;${getScore(s.stuId,subj.id,filterTerm)}</span>`).join('')}
-    </div></td>
-    <td class="c" style="color:var(--neg);font-weight:700">${s.lowestScore}</td>
-  </tr>`).join('');
-  document.getElementById('pane-fail').innerHTML=`<div class="sec">
-    <div class="shdr"><h3>⚠️ 需關注學生</h3>
-      <span style="font-size:12px;color:var(--muted)">${gTerm(filterTerm).name}</span>
-      <span style="font-size:12px;background:rgba(239,68,68,.1);color:var(--neg);border:1px solid rgba(239,68,68,.2);padding:3px 10px;border-radius:20px;margin-left:4px">${list.length} 人</span>
-    </div>
-    <div class="tbl-wrap"><table class="mt">
-      <thead><tr>
-        <th>班別</th><th>姓名</th><th class="c">學號</th>
-        <th class="c">均分</th>
-        <th class="c" style="color:var(--neg)">不及格數</th>
-        <th>不及格科目 (分數)</th>
-        <th class="c" style="color:var(--neg)">最低分</th>
-      </tr></thead><tbody>${rows}</tbody>
-    </table></div>
-    <div class="foot-note">💡 點擊學生查看各科細分成績及圖表 · 及格線：${PASS_MARK} 分</div>
-  </div>`;
+};
+
+/* ══════════════════════════════════════════════════
+   核心運算函式
+══════════════════════════════════════════════════ */
+function examScore(stu,subjId,termId){return stu.examScores[subjId][termId];}
+function examAvgOf(stu,termId){return r1(avg(SUBJECTS.map(s=>examScore(stu,s.id,termId))));}
+function filteredStudents(classId){return classId?students.filter(s=>s.classId===classId):students;}
+function subjAvgOf(list,subjId,termId){return r1(avg(list.map(s=>examScore(s,subjId,termId))));}
+function passRateOf(list,termId){return Math.round(list.filter(s=>examAvgOf(s,termId)>=60).length/list.length*100);}
+function monthlyAgg(list,field){return MONTHS.map((_,mi)=>r1(avg(list.map(s=>s[field][mi]))));}
+function rankings(classId,termId){
+  const l=filteredStudents(classId).map(s=>({...s,avgScore:examAvgOf(s,termId)}));
+  l.sort((a,b)=>b.avgScore-a.avgScore);
+  l.forEach((s,i)=>{s.rank=i+1;s.percentile=r1((l.length-i)/l.length*100);});
+  return l;
+}
+function academicScoreFromRank(rank,total){
+  const pct=rank/total;
+  if(pct<=0.10)return 60; if(pct<=0.20)return 45; if(pct<=0.30)return 30; return 15;
+}
+function oleScoreOf(stuId){
+  const rec=oleRecords[stuId]; if(!rec)return 0;
+  return rec.level==='territory'?40:rec.level==='school'?25:15;
+}
+function giftedFullList(termId){
+  const gradeRank=rankings('',termId); // 全級排名（不受班別篩選影響）
+  return gradeRank.map(s=>{
+    const academicScore=academicScoreFromRank(s.rank,gradeRank.length);
+    const oleScore=oleScoreOf(s.id);
+    const giftedIndex=academicScore+oleScore;
+    const isCandidate=oleScore>0 && giftedIndex>=70;
+    return {...s,academicScore,oleScore,giftedIndex,isCandidate};
+  });
+}
+function warningInfo(stu,termId){
+  const examAvg=examAvgOf(stu,termId);
+  const attCur=stu.att[CUR_M], hwCur=stu.hw[CUR_M];
+  const reasons=[];
+  if(examAvg<60) reasons.push(`整體考試均分僅 ${examAvg} 分，未達及格水平`);
+  if(attCur<65) reasons.push(`本月出席率低至 ${attCur}%`);
+  if(hwCur<50) reasons.push(`本月功課完成率僅 ${hwCur}%，欠交情況嚴重`);
+  if(stu.stage==='behind') reasons.push('日常學習進度已被標記為「落後」');
+  const weakSubjects=SUBJECTS.filter(sub=>examScore(stu,sub.id,termId)<60)
+    .sort((a,b)=>examScore(stu,a.id,termId)-examScore(stu,b.id,termId));
+  return {isWarning:reasons.length>0,reasons,weakSubjects,examAvg,attCur,hwCur};
+}
+function getWarningList(termId,classId){
+  return filteredStudents(classId).map(s=>({stu:s,...warningInfo(s,termId)})).filter(x=>x.isWarning);
 }
 
-function openClsMod(classId){
-  const cls=gCls(classId);if(!cls)return;
-  _currentClsId = classId;
-  const stuList=STUDENTS[classId].map(stu=>({
-    ...stu,avg:stuAvg(stu.id,filterTerm),
-    scores:SUBJECTS.map(subj=>getScore(stu.id,subj.id,filterTerm))
-  })).sort((a,b)=>b.avg-a.avg);
-  stuList.forEach((s,i)=>s.rank=i+1);
-  const subjHds=SUBJECTS.map(s=>`<th class="c" style="font-size:10px">${s.abbr}</th>`).join('');
-  const rows=stuList.map((s,i)=>{
-    const fN=s.scores.filter(sc=>sc<PASS_MARK).length;
-    const cells=s.scores.map(sc=>`<td class="c"><span style="font-size:12px;font-weight:700;color:${scClr(sc)}">${sc}</span></td>`).join('');
-    return`<tr class="clk" onclick="closeClsMod();openStuMod('${s.id}','${classId}')">
-      <td class="c" style="color:var(--muted);font-size:12px">${s.rank}</td>
-      <td style="font-weight:600">${s.name}</td>
-      ${cells}
-      <td class="c"><span style="font-weight:700;color:${scClr(s.avg)}">${s.avg}</span></td>
-      <td class="c">${gbadge(s.avg)}</td>
-      <td class="c">${fN>0?`<span style="color:var(--neg);font-weight:700">${fN}</span>`:`<span style="color:var(--pos);font-size:12px">✓</span>`}</td>
-    </tr>`;
-  }).join('');
-  const avg=clsAvg(classId,filterTerm);
-  document.getElementById('clsModTitle').textContent=`${cls.name} · ${gTerm(filterTerm).name} 成績`;
-  document.getElementById('clsModBody').innerHTML=`
-    <div class="m-info">班別：<strong>${cls.name}</strong> &nbsp; 考試：<strong>${gTerm(filterTerm).name}</strong> &nbsp;
-      學生：<strong>${STUDENTS[classId].length} 人</strong> &nbsp;
-      班均分：<strong style="color:${scClr(avg)}">${avg}</strong> &nbsp; 等級：${gbadge(avg)}</div>
-    <div class="tbl-wrap"><table class="mt">
-      <thead><tr>
-        <th class="c">班排</th><th>姓名</th>${subjHds}
-        <th class="c">均分</th><th class="c">等級</th>
-        <th class="c" style="color:var(--neg)">不及格</th>
-      </tr></thead><tbody>${rows}</tbody>
-    </table></div>
-    <div style="margin-top:10px;font-size:12px;color:var(--muted)">💡 點擊學生查看各科細分成績 · 🖨️ 匯出成績表可列印整班 PDF</div>`;
-  document.getElementById('clsModal').classList.remove('hide');
-}
-function closeClsMod(){document.getElementById('clsModal').classList.add('hide');}
-
-function buildSubjBreakdown(stuId, classId, termId){
-  const rows = SUBJECTS.map(subj => {
-    const score      = getScore(stuId, subj.id, termId);
-    const clsAvgSc   = clsSubjAvg(classId, subj.id, termId);
-    const grade      = gradeOf(score);
-    const isFail     = score < PASS_MARK;
-    const isDist     = score >= DIST_MARK;
-    const diff       = score - clsAvgSc;
-    const diffTxt    = diff>=0?`+${diff}`:String(diff);
-    const diffClr    = diff>=0?'var(--pos)':'var(--neg)';
-    const trendCols  = TERMS.map(t=>{
-      const ts = SCORES[stuId][subj.id][t.id];
-      const h  = Math.max(4, Math.round(ts/100*22));
-      return`<div class="trend-col">
-        <div class="trend-bar-wrap">
-          <div class="trend-bar" style="height:${h}px;background:${scClr(ts)}"></div>
-        </div>
-        <div class="trend-lbl">${ts}</div>
-      </div>`;
-    }).join('');
-    const barClr = scClr(score);
-    return`<div class="subj-row">
-      <div class="subj-row-top">
-        <span class="subj-name">${subj.name}</span>
-        <span class="subj-score-big" style="color:${barClr}">${score}</span>
-        <span class="subj-grade-chip gb-${grade}">${grade}</span>
-        ${isFail?`<span class="subj-fail-tag">✗ 不及格</span>`:''}
-        ${isDist?`<span class="subj-dist-tag">★ 優秀</span>`:''}
-        <span class="subj-vs">班均 <span style="color:var(--text)">${clsAvgSc}</span>
-          &nbsp;<span style="color:${diffClr};font-size:11px">${diffTxt}</span>
-        </span>
-        <div class="term-trend" style="margin-left:auto">${trendCols}</div>
-      </div>
-      <div style="position:relative;padding-top:16px">
-        <div class="bar-dual">
-          <div class="bar-stu" style="width:${score}%;background:${barClr};opacity:.85"></div>
-          <div class="bar-avg-line" style="left:${clsAvgSc}%">
-            <div class="bar-avg-tooltip" style="left:50%">班均${clsAvgSc}</div>
-          </div>
-        </div>
-        <div style="display:flex;justify-content:space-between;margin-top:5px;font-size:10px;color:var(--muted)">
-          <span>0</span>
-          <span style="color:var(--yellow)">及格 ${PASS_MARK}</span>
-          <span style="color:var(--pos)">優秀 ${DIST_MARK}</span>
-          <span>100</span>
-        </div>
-      </div>
-    </div>`;
-  }).join('');
-  return `<div class="subj-breakdown">${rows}</div>
-    <div style="font-size:11px;color:var(--muted);margin-top:-4px;margin-bottom:12px">
-      ▌ 色條 = 該學生分數 &nbsp;│&nbsp; 標線 = 班級均分 &nbsp;│&nbsp; 右側迷你柱 = 各次考試分數趨勢
-    </div>`;
+/* ══ 校本評語規則庫 ══ */
+const COMMENT_BANK={
+  opening:{
+    ahead:n=>`${n}近期學習狀態理想，各項課堂與功課進度持續保持領先`,
+    on:n=>`${n}整體學習表現穩定達標，課堂參與及功課完成情況大致良好`,
+    behind:n=>`${n}近期學習進度被標記為落後，功課及課堂跟進情況需要加強留意`,
+  },
+  weak:{
+    chi:'中文科的閱讀理解及寫作組織能力仍有提升空間，建議加強閱讀量及段落結構訓練',
+    eng:'英文科的詞彙運用及文法基礎未夠穩固，建議安排針對性的詞彙及句型練習',
+    mth:'數學科的應用題理解及運算步驟仍須加強，建議從基礎概念重新鞏固',
+    sci:'科學科的實驗推論及概念應用能力有待提升，建議以生活化例子加強理解',
+    his:'歷史科的時序脈絡及史事分析能力仍需加強，建議以時間線整理協助記憶',
+    geo:'地理科的圖表判讀及空間概念掌握未夠純熟，建議多配合地圖及實例練習',
+    pe:'體育科的動作協調及體能表現仍有進步空間，建議安排漸進式體能訓練',
+    art:'視覺藝術科的創作構圖及表達技巧仍待發展，建議多作觀察寫生及技巧練習',
+  },
+  strong:{
+    chi:'中文科表現尤其出色',eng:'英文科表現尤其出色',mth:'數學科表現特別突出',sci:'科學科表現特別突出',
+    his:'歷史科表現令人滿意',geo:'地理科表現令人滿意',pe:'體育科表現相當出色',art:'視覺藝術科表現相當出色',
+  },
+  suggestion:{
+    ahead:['可考慮安排拔尖延伸課題或跨科專題，持續挑戰其學習能力','鼓勵參與相關學科的課外活動或比賽，發展潛能'],
+    on:['維持現時課堂參與節奏，適時以小測鞏固學習成果','可因應弱項科目安排額外練習，進一步提升均衡度'],
+    behind:['建議安排課後輔導或小組補課，針對弱項科目逐步追回進度','聯絡家長了解學習狀況，共同訂立短期功課跟進計劃','考慮調整課堂座位或配對學習夥伴，加強課堂專注度'],
+  }
+};
+function buildDiagnosis(stu,termId){
+  const classList=filteredStudents(stu.classId);
+  const scores=SUBJECTS.map(sub=>({sub,score:examScore(stu,sub.id,termId),cAvg:subjAvgOf(classList,sub.id,termId)}));
+  const weak=scores.filter(x=>x.score<60||x.score<x.cAvg-8).sort((a,b)=>a.score-b.score).slice(0,2);
+  const strong=scores.filter(x=>x.score>=85||x.score>=x.cAvg+10).sort((a,b)=>b.score-a.score).slice(0,1);
+  let text=COMMENT_BANK.opening[stu.stage](stu.name)+'。';
+  text+= weak.length ? weak.map(w=>COMMENT_BANK.weak[w.sub.id]).join('；')+'。' : '目前各科表現均算均衡，未見明顯弱項科目。';
+  if(strong.length) text+=strong.map(s=>`${COMMENT_BANK.strong[s.sub.id]}（${s.score}分）`).join('、')+'，建議繼續保持並適時給予肯定。';
+  const sugArr=COMMENT_BANK.suggestion[stu.stage]||COMMENT_BANK.suggestion.on;
+  const sugText='教學調整建議：'+sugArr.map((s,i)=>`${i+1}. ${s}`).join(' ');
+  return {diagnosis:text,suggestion:sugText};
 }
 
-function buildSubjTable(stuId, classId, termId){
-  const termHds  = TERMS.map(t=>`<th class="c">${t.name}</th>`).join('');
-  const scoreRows= SUBJECTS.map(subj=>{
-    const tScores=TERMS.map(t=>SCORES[stuId][subj.id][t.id]);
-    const avg=Math.round(tScores.reduce((a,b)=>a+b,0)/tScores.length);
-    const g=gradeOf(avg);
-    const clsA=clsSubjAvg(classId,subj.id,termId);
-    const diff=avg-clsA; const diffTxt=diff>=0?`+${diff}`:String(diff);
-    const tCells=tScores.map(s=>`<td class="c"><span style="font-weight:700;color:${scClr(s)}">${s}</span></td>`).join('');
-    return`<tr>
-      <td style="font-weight:600">${subj.name}</td>
-      ${tCells}
-      <td class="c"><span style="font-weight:700;color:${scClr(avg)}">${avg}</span></td>
-      <td class="c">${gbadge(avg)}</td>
-      <td class="c" style="font-size:12px;color:var(--muted)">${clsA}</td>
-      <td class="c" style="font-size:12px;font-weight:700;color:${diff>=0?'var(--pos)':'var(--neg)'}">${diffTxt}</td>
-    </tr>`;
-  }).join('');
-  return`<div class="tbl-wrap"><table class="mt">
-    <thead><tr>
-      <th>科目</th>${termHds}
-      <th class="c">平均分</th><th class="c">等級</th>
-      <th class="c">班均</th><th class="c">差距</th>
-    </tr></thead>
-    <tbody>${scoreRows}</tbody>
-  </table></div>
-  <div style="margin-top:10px;font-size:12px;color:var(--muted)">差距 = 該生均分 − 班級均分</div>`;
-}
+/* ══════════════════════════════════════════════════
+   狀態
+══════════════════════════════════════════════════ */
+let filterClass='';
+let filterTerm='final';
+let followUpMarked={};
+let confirmedGifted={};
+let currentDrawerStu=null;
+const CH={};
+function mkChart(key,id,cfg){ if(CH[key]) CH[key].destroy(); CH[key]=new Chart(document.getElementById(id),cfg); }
+if(window.Chart){ Chart.defaults.color='#94a3b8'; Chart.defaults.borderColor='rgba(255,255,255,.07)'; }
+const COPTS={maintainAspectRatio:false,
+  plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10,padding:8,color:'#94a3b8'}}},
+  scales:{y:{min:0,max:100,grid:{color:'rgba(255,255,255,.07)'},ticks:{font:{size:10}}},
+           x:{grid:{display:false},ticks:{font:{size:10}}}}};
 
-function openStuMod(stuId, classId){
-  const stu=gStu(stuId,classId), cls=gCls(classId);
-  if(!stu||!cls)return;
-  _pStu={stuId,classId};
-  _stuSubView='table';
-  renderStuModContent(stuId,classId);
-  document.getElementById('stuModal').classList.remove('hide');
-}
-function closeStuMod(){document.getElementById('stuModal').classList.add('hide');}
-
-function switchStuView(v){
-  _stuSubView=v;
-  if(!_pStu)return;
-  renderStuModContent(_pStu.stuId,_pStu.classId);
-}
-
-function renderStuModContent(stuId, classId){
-  const stu=gStu(stuId,classId), cls=gCls(classId);
-  if(!stu||!cls)return;
-  const curAvg   = stuAvg(stuId,filterTerm);
-  const g        = gradeOf(curAvg);
-  const allRanks = getRankings(filterTerm,'');
-  const rank     = allRanks.find(r=>r.stuId===stuId)?.rank||'—';
-  const totalStu = allRanks.length;
-  const distCnt  = SUBJECTS.filter(s=>getScore(stuId,s.id,filterTerm)>=DIST_MARK).length;
-  const failCnt  = SUBJECTS.filter(s=>getScore(stuId,s.id,filterTerm)<PASS_MARK).length;
-  const bestSubj = SUBJECTS.reduce((a,b)=>getScore(stuId,a.id,filterTerm)>=getScore(stuId,b.id,filterTerm)?a:b);
-  const weakSubj = SUBJECTS.reduce((a,b)=>getScore(stuId,a.id,filterTerm)<=getScore(stuId,b.id,filterTerm)?a:b);
-  const content  = _stuSubView==='chart'
-    ? buildSubjBreakdown(stuId,classId,filterTerm)
-    : buildSubjTable(stuId,classId,filterTerm);
-  document.getElementById('stuModTitle').textContent=`${stu.name} · 成績詳情`;
-  document.getElementById('stuModBody').innerHTML=`
-    <div class="m-info">
-      姓名：<strong>${stu.name}</strong> &nbsp;
-      班別：<strong>${cls.name}</strong> &nbsp;
-      學號：<strong>${String(stu.no).padStart(2,'0')}</strong> &nbsp;
-      全級排名：<strong style="color:var(--yellow)">${rank} / ${totalStu}</strong>
-    </div>
-    <div class="m-kpi-row">
-      <div class="m-kpi"><div class="m-kpi-val" style="color:${scClr(curAvg)}">${curAvg}</div><div class="m-kpi-lbl">${gTerm(filterTerm).name}</div></div>
-      <div class="m-kpi"><div class="m-kpi-val" style="color:${grClr(g)};font-size:26px">${g}</div><div class="m-kpi-lbl">整體等級</div></div>
-      <div class="m-kpi"><div class="m-kpi-val" style="color:var(--pos)">${distCnt}</div><div class="m-kpi-lbl">優秀科目</div></div>
-      <div class="m-kpi"><div class="m-kpi-val" style="color:var(--neg)">${failCnt}</div><div class="m-kpi-lbl">不及格科目</div></div>
-      <div class="m-kpi"><div class="m-kpi-val" style="color:var(--text)">${rank}</div><div class="m-kpi-lbl">全級排名</div></div>
-      <div class="m-kpi"><div class="m-kpi-val" style="color:var(--pos);font-size:14px;padding-top:4px">${bestSubj.abbr}</div><div class="m-kpi-lbl">最強科目</div></div>
-      <div class="m-kpi"><div class="m-kpi-val" style="color:var(--neg);font-size:14px;padding-top:4px">${weakSubj.abbr}</div><div class="m-kpi-lbl">最弱科目</div></div>
-    </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-      <div style="font-size:13px;font-weight:600">📊 各科目細分成績</div>
-      <div class="sub-tab-bar">
-        <div class="sub-tab ${_stuSubView==='table'?'on':''}" onclick="switchStuView('table')">📋 成績明細</div>
-        <div class="sub-tab ${_stuSubView==='chart'?'on':''}" onclick="switchStuView('chart')">📊 視覺圖表</div>
-      </div>
-    </div>
-    ${content}`;
-}
-
-function doPrintRC(){
-  if(!_pStu)return;
-  const {stuId,classId}=_pStu;
-  const stu=gStu(stuId,classId), cls=gCls(classId);
-  if(!stu||!cls)return;
-  const rcTermId   = filterTerm||'t2';
-  const rcTermName = gTerm(rcTermId).name;
-  const allRanks   = getRankings(rcTermId,'');
-  const rank       = allRanks.find(r=>r.stuId===stuId)?.rank||'—';
-  const totalStu   = allRanks.length;
-  const overallAvg = stuAvg(stuId,rcTermId);
-  const oGrade     = gradeOf(overallAvg);
-  const failCnt    = SUBJECTS.filter(s=>getScore(stuId,s.id,rcTermId)<PASS_MARK).length;
-  const printDate  = new Date().toLocaleDateString('zh-HK',{year:'numeric',month:'long',day:'numeric'});
-  const termHds    = TERMS.map(t=>`<th>${t.name}</th>`).join('');
-  const scoreRows  = SUBJECTS.map(subj=>{
-    const tScores=TERMS.map(t=>SCORES[stuId][subj.id][t.id]);
-    const avg=Math.round(tScores.reduce((a,b)=>a+b,0)/tScores.length);
-    const g=gradeOf(avg);
-    const tCells=tScores.map(s=>`<td class="${s<PASS_MARK?'fc-cell':''}">${s}</td>`).join('');
-    return`<tr><td>${subj.name}</td>${tCells}<td>${avg}</td><td class="rc-g${g.toLowerCase()}">${g}</td></tr>`;
-  }).join('');
-  const tFootCells=TERMS.map(t=>`<td>${stuAvg(stuId,t.id)}</td>`).join('');
-  document.getElementById('printArea').innerHTML=`<div class="rc">
-    <div class="rc-hd">
-      <h1>${SCHOOL_NAME}</h1><h2>學生成績報告書</h2>
-      <p>${SCHOOL_YEAR} 學年 · ${rcTermName}</p>
-    </div>
-    <div class="rc-meta">
-      <div class="rc-meta-cell"><label>學生姓名</label><strong>${stu.name}</strong></div>
-      <div class="rc-meta-cell"><label>班別</label><strong>${cls.name}</strong></div>
-      <div class="rc-meta-cell"><label>學號</label><strong>${String(stu.no).padStart(2,'0')}</strong></div>
-      <div class="rc-meta-cell"><label>列印日期</label><strong>${printDate}</strong></div>
-    </div>
-    <table class="rc-tbl">
-      <thead><tr><th style="text-align:left;width:28%">科目</th>${termHds}<th>平均分</th><th>等級</th></tr></thead>
-      <tbody>${scoreRows}</tbody>
-      <tfoot><tr>
-        <td style="text-align:left">整體平均</td>${tFootCells}
-        <td>${overallAvg}</td><td class="rc-g${oGrade.toLowerCase()}">${oGrade}</td>
-      </tr></tfoot>
-    </table>
-    <div class="rc-sum">
-      <div class="rc-sum-box"><label>整體平均分</label><strong>${overallAvg}</strong></div>
-      <div class="rc-sum-box"><label>整體等級</label><strong class="rc-g${oGrade.toLowerCase()}">${oGrade}</strong></div>
-      <div class="rc-sum-box"><label>全級排名</label><strong>${rank} / ${totalStu}</strong></div>
-      <div class="rc-sum-box"><label>不及格科目</label><strong>${failCnt} 科</strong></div>
-    </div>
-    <div class="rc-cmt">
-      <label>班主任評語</label>
-      <div class="rc-cmt-line"></div><div class="rc-cmt-line"></div>
-    </div>
-    <div class="rc-sign">
-      <div class="rc-sign-box"><p>班主任簽署</p><div class="rc-sign-line"></div><div class="rc-sign-date">日期：_______________</div></div>
-      <div class="rc-sign-box"><p>家長 / 監護人簽署</p><div class="rc-sign-line"></div><div class="rc-sign-date">日期：_______________</div></div>
-      <div class="rc-sign-box"><p>校長簽署</p><div class="rc-sign-line"></div><div class="rc-sign-date">日期：_______________</div></div>
-    </div>
-    <div class="rc-foot">等級說明：A(≥80 優秀) · B(70–79 良好) · C(60–69 合格) · D(50–59 欠佳) · F(&lt;50 不及格) · 及格線：${PASS_MARK}分 · 紅色成績表示不及格</div>
-  </div>`;
-  setTimeout(()=>window.print(),150);
-}
-
-function doPrintClassRC(){
-  const classId = _currentClsId;
-  if(!classId)return;
-  const cls = gCls(classId);
-  if(!cls)return;
-  const rcTermId   = filterTerm||'t2';
-  const rcTermName = gTerm(rcTermId).name;
-  const printDate  = new Date().toLocaleDateString('zh-HK',{year:'numeric',month:'long',day:'numeric'});
-  const stuList    = STUDENTS[classId].map(stu=>({
-    ...stu,
-    avg:stuAvg(stu.id,rcTermId),
-    scores:SUBJECTS.map(subj=>getScore(stu.id,subj.id,rcTermId))
-  })).sort((a,b)=>b.avg-a.avg);
-  stuList.forEach((s,i)=>s.rank=i+1);
-  const avg      = clsAvg(classId,rcTermId);
-  const passRate = clsPassRate(classId,rcTermId);
-  const distRate = clsDistRate(classId,rcTermId);
-  const failCount= stuList.filter(s=>s.avg<PASS_MARK).length;
-  const subjHds  = SUBJECTS.map(s=>`<th>${s.abbr}</th>`).join('');
-  const scoreRows= stuList.map(s=>{
-    const fN   = s.scores.filter(sc=>sc<PASS_MARK).length;
-    const cells= s.scores.map(sc=>`<td class="${sc<PASS_MARK?'rc-cls-fail':''}">${sc}</td>`).join('');
-    return`<tr style="background:${i%2===0?'var(--card)':'var(--card2)'}">
-      <td style="text-align:center">${s.rank}</td>
-      <td>${s.name}</td>
-      ${cells}
-      <td>${s.avg}</td>
-      <td class="rc-g${gradeOf(s.avg).toLowerCase()}">${gradeOf(s.avg)}</td>
-      <td style="text-align:center">${fN>0?`<span class="rc-cls-fail">${fN}</span>`:'✓'}</td>
-    </tr>`;
-  }).join('');
-  const clsAvgCells = SUBJECTS.map(subj=>`<td>${clsSubjAvg(classId,subj.id,rcTermId)}</td>`).join('');
-  document.getElementById('printArea').innerHTML=`<div class="rc">
-    <div class="rc-hd">
-      <h1>${SCHOOL_NAME}</h1>
-      <h2>班別成績報告 · ${cls.name}</h2>
-      <p>${SCHOOL_YEAR} 學年 · ${rcTermName} · 共 ${stuList.length} 位學生 · 列印日期：${printDate}</p>
-    </div>
-    <div class="rc-meta">
-      <div class="rc-meta-cell"><label>班別</label><strong>${cls.name}</strong></div>
-      <div class="rc-meta-cell"><label>考試</label><strong>${rcTermName}</strong></div>
-      <div class="rc-meta-cell"><label>班均分</label><strong>${avg}</strong></div>
-      <div class="rc-meta-cell"><label>及格率</label><strong>${passRate}%</strong></div>
-      <div class="rc-meta-cell"><label>優秀率</label><strong>${distRate}%</strong></div>
-      <div class="rc-meta-cell"><label>不及格人數</label><strong>${failCount} 人</strong></div>
-    </div>
-    <table class="rc-cls-tbl">
-      <thead><tr>
-        <th style="text-align:center;width:6%">排名</th>
-        <th style="text-align:left;width:12%">姓名</th>
-        ${subjHds}
-        <th>均分</th><th>等級</th><th>不及格</th>
-      </tr></thead>
-      <tbody>${scoreRows}</tbody>
-      <tfoot><tr>
-        <td colspan="2" style="text-align:left">班級平均</td>
-        ${clsAvgCells}
-        <td>${avg}</td>
-        <td class="rc-g${gradeOf(avg).toLowerCase()}">${gradeOf(avg)}</td>
-        <td>—</td>
-      </tr></tfoot>
-    </table>
-    <div class="rc-foot">等級：A(≥80) · B(70–79) · C(60–69) · D(50–59) · F(&lt;50) · 及格線：${PASS_MARK}分 · 紅色=不及格科目</div>
-  </div>`;
-  setTimeout(()=>window.print(),150);
-}
-
-function doExportExcel(){
-  if(typeof XLSX==='undefined'){toast('⚠️','XLSX 未載入');return;}
-  const wb=XLSX.utils.book_new();
-  const tId=filterTerm||'t2';
-  const tName=gTerm(tId).name;
-  const s1=[['班別','學生數','班均分',...SUBJECTS.map(s=>s.abbr+'均分'),'及格率(%)','優秀率(%)']];
-  CLASSES.forEach(c=>{s1.push([c.name,STUDENTS[c.id].length,clsAvg(c.id,tId),...SUBJECTS.map(s=>clsSubjAvg(c.id,s.id,tId)),clsPassRate(c.id,tId),clsDistRate(c.id,tId)]);});
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s1),'班別總覽');
-  const s2=[['班別','姓名','學號','均分','等級',...SUBJECTS.map(s=>s.name),'及格科數','優秀科數']];
-  CLASSES.forEach(c=>STUDENTS[c.id].forEach(stu=>{
-    const avg=stuAvg(stu.id,tId);
-    const scores=SUBJECTS.map(s=>getScore(stu.id,s.id,tId));
-    s2.push([c.name,stu.name,stu.no,avg,gradeOf(avg),...scores,scores.filter(s=>s>=PASS_MARK).length,scores.filter(s=>s>=DIST_MARK).length]);
-  }));
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s2),'學生成績');
-  const s3=[['科目','均分','最高','最低','及格率(%)','優秀率(%)','A','B','C','D','F']];
-  SUBJECTS.forEach(subj=>{const st=subjStats(subj.id,tId,filterClass);s3.push([subj.name,st.avg,st.max,st.min,st.passRate,st.distRate,st.A,st.B,st.C,st.D,st.F]);});
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s3),'科目分析');
-  const s4=[['班別','姓名','學號','科目',...TERMS.map(t=>t.name),'平均分']];
-  CLASSES.forEach(c=>STUDENTS[c.id].forEach(stu=>{
-    SUBJECTS.forEach(subj=>{
-      const tScores=TERMS.map(t=>SCORES[stu.id][subj.id][t.id]);
-      const avg=Math.round(tScores.reduce((a,b)=>a+b,0)/tScores.length);
-      s4.push([c.name,stu.name,stu.no,subj.name,...tScores,avg]);
-    });
-  }));
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s4),'原始成績');
-  XLSX.writeFile(wb,`D-04_成績統計_${tName}.xlsx`);
-  toast('📥',`Excel 已匯出（4 頁工作表）`);
-}
-
+/* ══════════════════════════════════════════════════
+   TAB 切換
+══════════════════════════════════════════════════ */
+const TABS=['overview','rank','subject','warn','gift'];
 function switchTab(t){
-  activeTab=t;
-  ['cls','stu','subj','fail'].forEach(x=>{
-    document.getElementById('pane-'+x).style.display=x===t?'':'none';
-    document.getElementById('tab-'+x).classList.toggle('on',x===t);
+  TABS.forEach(id=>{
+    document.getElementById('pane-'+id).style.display=id===t?'':'none';
+    document.getElementById('tab-'+id).classList.toggle('on',id===t);
   });
-  renderPane(t);
+  ({overview:renderOverview,rank:renderRank,subject:renderSubject,warn:renderWarn,gift:renderGift})[t]?.();
 }
-function renderPane(t){
-  if(t==='cls')renderCls();
-  else if(t==='stu')renderStu();
-  else if(t==='subj')renderSubj();
-  else if(t==='fail')renderFail();
+function onFilterChange(){
+  filterClass=document.getElementById('selClass').value;
+  filterTerm=document.getElementById('selTerm').value;
+  renderKPI();
+  TABS.forEach(t=>{
+    if(document.getElementById('pane-'+t).style.display!=='none'){
+      ({overview:renderOverview,rank:renderRank,subject:renderSubject,warn:renderWarn,gift:renderGift})[t]?.();
+    }
+  });
 }
-function onFilter(){
-  filterTerm =document.getElementById('termFilter').value;
-  filterClass=document.getElementById('classFilter').value;
-  renderKPI();renderPane(activeTab);
+function toggleForceDemo(val){
+  forceDemo=val;
+  D05_DB.updateStatus();
+  showToast(val?'🟡 已切換為 DEMO 模式（不寫入 db.js）':'🟢 已切換為正式模式');
 }
 
-function toast(ico,msg){
-  const el=document.getElementById('toast');
-  document.getElementById('tIco').textContent=ico;
-  document.getElementById('tMsg').textContent=msg;
-  el.classList.add('on');clearTimeout(el._t);
-  el._t=setTimeout(()=>el.classList.remove('on'),3800);
+/* ══════════════════════════════════════════════════
+   KPI 5卡
+══════════════════════════════════════════════════ */
+function renderKPI(){
+  const list=filteredStudents(filterClass);
+  const examAvgAll=r1(avg(list.map(s=>examAvgOf(s,filterTerm))));
+  const passRate=passRateOf(list,filterTerm);
+  const attNow=r1(avg(list.map(s=>s.att[CUR_M])));
+  const hwNow=r1(avg(list.map(s=>s.hw[CUR_M])));
+  const warnCount=getWarningList(filterTerm,filterClass).length;
+  const giftCount=giftedFullList(filterTerm).filter(g=> !filterClass||g.classId===filterClass).filter(g=>g.isCandidate).length;
+
+  document.getElementById('kpiRow').innerHTML=`
+    <div class="kpi"><p class="kpi-lbl">📝 全級平均分</p>
+      <p class="kpi-val" style="color:var(--d-blue)">${examAvgAll}</p>
+      <p class="kpi-sub">及格率 ${passRate}%</p></div>
+    <div class="kpi"><p class="kpi-lbl">📅 全級出席率</p>
+      <p class="kpi-val" style="color:var(--d-lime)">${attNow}%</p>
+      <p class="kpi-sub">${MONTHS[CUR_M]}數據</p></div>
+    <div class="kpi"><p class="kpi-lbl">📋 功課完成率</p>
+      <p class="kpi-val" style="color:var(--d-teal)">${hwNow}%</p>
+      <p class="kpi-sub">${MONTHS[CUR_M]}數據</p></div>
+    <div class="kpi clk" onclick="switchTab('warn')"><p class="kpi-lbl">⚠️ 需關注／預警學生</p>
+      <p class="kpi-val" style="color:var(--d-red)">${warnCount} 人</p>
+      <p class="kpi-sub">點擊查看名單 →</p></div>
+    <div class="kpi clk" onclick="switchTab('gift')"><p class="kpi-lbl">🌟 資優潛力識別</p>
+      <p class="kpi-val" style="color:var(--d-purple)">${giftCount} 人</p>
+      <p class="kpi-sub">點擊查看名單 →</p></div>`;
 }
 
-(function init(){
-  const t0=performance.now();
-  document.getElementById('demoBadge').style.display=DEMO_MODE?'inline-block':'none';
-  const cf=document.getElementById('classFilter');
-  CLASSES.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;cf.appendChild(o);});
-  const tf=document.getElementById('termFilter');
-  TERMS.forEach(t=>{
-    const o=document.createElement('option');o.value=t.id;o.textContent=t.name;
-    if(t.id===filterTerm)o.selected=true;
-    tf.appendChild(o);
+/* ══════════════════════════════════════════════════
+   TAB1 總覽
+══════════════════════════════════════════════════ */
+function renderOverview(){
+  const list=filteredStudents(filterClass);
+  const bands={A:0,B:0,C:0,D:0,F:0};
+  list.forEach(s=>bands[gradeOf(examAvgOf(s,filterTerm))]++);
+  mkChart('pie','cv-grade-pie',{type:'doughnut',
+    data:{labels:['A 優秀(≥80)','B 良好(70-79)','C 合格(60-69)','D 欠佳(50-59)','F 不及格(<50)'],
+      datasets:[{data:[bands.A,bands.B,bands.C,bands.D,bands.F],
+        backgroundColor:['#22C55E','#3B82F6','#F5C518','#F59E0B','#EF4444'],borderWidth:2,borderColor:'rgba(0,0,0,.3)'}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10,padding:7,color:'#94a3b8'}}}}});
+
+  mkChart('trend','cv-trend',{type:'line',
+    data:{labels:MONTHS,datasets:[
+      {label:'出席率%',data:monthlyAgg(list,'att'),borderColor:'#818cf8',backgroundColor:'rgba(129,140,248,.1)',tension:.35,fill:true,pointRadius:4},
+      {label:'平均分(校內評估)',data:monthlyAgg(list,'perf'),borderColor:'#22C55E',backgroundColor:'rgba(34,197,94,.08)',tension:.35,fill:true,pointRadius:4},
+      {label:'功課完成率%',data:monthlyAgg(list,'hw'),borderColor:'#F59E0B',backgroundColor:'rgba(245,158,11,.06)',tension:.35,fill:true,pointRadius:4},
+    ]},options:COPTS});
+
+  const cls=filterClass?CLASS_LIST.filter(c=>c.id===filterClass):CLASS_LIST;
+  const rows=cls.map(c=>{
+    const l=filteredStudents(c.id);
+    const avgSc=r1(avg(l.map(s=>examAvgOf(s,filterTerm))));
+    const maxSc=Math.max(...l.map(s=>examAvgOf(s,filterTerm)));
+    const minSc=Math.min(...l.map(s=>examAvgOf(s,filterTerm)));
+    const pR=passRateOf(l,filterTerm);
+    const best=SUBJECTS.reduce((a,b)=>subjAvgOf(l,a.id,filterTerm)>=subjAvgOf(l,b.id,filterTerm)?a:b);
+    const weak=SUBJECTS.reduce((a,b)=>subjAvgOf(l,a.id,filterTerm)<=subjAvgOf(l,b.id,filterTerm)?a:b);
+    return `<tr><td><strong>${c.name}</strong></td><td class="tc">${l.length}</td>
+      <td class="tc" style="font-weight:700;color:var(--d-blue)">${avgSc}</td>
+      <td class="tc" style="color:var(--d-lime)">${maxSc}</td>
+      <td class="tc" style="color:var(--d-red)">${minSc}</td>
+      <td class="tc">${pR}%</td>
+      <td class="tc" style="color:var(--d-lime)">${best.name}</td>
+      <td class="tc" style="color:var(--d-red)">${weak.name}</td></tr>`;
+  }).join('');
+  document.getElementById('tbl-cls-cmp').innerHTML=`
+    <thead><tr><th>班別</th><th class="tc">人數</th><th class="tc">平均分</th><th class="tc">最高</th><th class="tc">最低</th><th class="tc">及格率</th><th class="tc">強項科目</th><th class="tc">弱項科目</th></tr></thead>
+    <tbody>${rows}</tbody>`;
+}
+
+/* ══════════════════════════════════════════════════
+   TAB2 排名與診斷
+══════════════════════════════════════════════════ */
+function renderRank(){
+  const giftMap={}; giftedFullList(filterTerm).forEach(g=>giftMap[g.id]=g);
+  const l=rankings(filterClass,filterTerm);
+  const rows=l.map(s=>{
+    const g=gradeOf(s.avgScore);
+    const stg=STAGE_CFG[s.stage];
+    const gift=giftMap[s.id];
+    const giftBdg=gift&&gift.isCandidate?`<span class="bdg bdg-gift">🌟 ${oleRecords[s.id]?.category||'資優'}</span>`:'<span class="bdg-none">—</span>';
+    return `<tr class="clk" onclick="openDrawer('${s.id}')">
+      <td class="tc" style="color:var(--muted,#8b93a7)">${s.rank}</td>
+      <td class="nm">${s.name}</td>
+      <td style="color:var(--muted,#8b93a7);font-size:11px;">${clsName(s.classId)}</td>
+      <td class="tc" style="font-weight:700;">${s.avgScore}</td>
+      <td class="tc">${gbadge(g)}</td>
+      <td class="tc"><span class="bdg ${stg.cls}">${stg.label}</span></td>
+      <td class="tc">${giftBdg}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('tbl-rank').innerHTML=`
+    <thead><tr><th class="tc">排名</th><th>姓名</th><th>班別</th><th class="tc">均分</th><th class="tc">等級</th><th class="tc">日常學習進度</th><th class="tc">智能識別</th></tr></thead>
+    <tbody>${rows}</tbody>`;
+}
+
+/* ══ 右側診斷抽屜 ══ */
+function openDrawer(stuId){
+  const stu=students.find(s=>s.id===stuId); if(!stu)return;
+  currentDrawerStu=stu;
+  const classList=filteredStudents(stu.classId);
+  const rankList=rankings('',filterTerm);
+  const rankEntry=rankList.find(r=>r.id===stuId);
+  const examAvg=examAvgOf(stu,filterTerm);
+
+  document.getElementById('dr-name').textContent=`👤 ${stu.name}`;
+  document.getElementById('dr-sub').textContent=`${clsName(stu.classId)} · 學號 ${String(stu.no).padStart(2,'0')} · 全級排名 ${rankEntry?.rank||'—'} / ${rankList.length}`;
+  document.getElementById('dr-kpis').innerHTML=`
+    <div class="dr-kpi"><p class="dr-kpi-v" style="color:var(--d-blue)">${examAvg}</p><p class="dr-kpi-l">考試均分</p></div>
+    <div class="dr-kpi"><p class="dr-kpi-v">${gbadge(gradeOf(examAvg))}</p><p class="dr-kpi-l">等級</p></div>
+    <div class="dr-kpi"><p class="dr-kpi-v" style="color:var(--d-lime)">${stu.att[CUR_M]}%</p><p class="dr-kpi-l">本月出席率</p></div>
+    <div class="dr-kpi"><p class="dr-kpi-v" style="color:var(--d-teal)">${stu.hw[CUR_M]}%</p><p class="dr-kpi-l">本月功課率</p></div>`;
+
+  mkChart('radar','cv-radar',{type:'radar',
+    data:{labels:SUBJECTS.map(s=>s.name),datasets:[
+      {label:stu.name,data:SUBJECTS.map(s=>examScore(stu,s.id,filterTerm)),borderColor:'#818cf8',backgroundColor:'rgba(129,140,248,.18)',borderWidth:2,pointRadius:3},
+      {label:'全班平均',data:SUBJECTS.map(s=>subjAvgOf(classList,s.id,filterTerm)),borderColor:'#64748b',backgroundColor:'rgba(100,116,139,.06)',borderWidth:1.5,borderDash:[4,3]},
+    ]},
+    options:{maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10,color:'#94a3b8'}}},
+      scales:{r:{min:0,max:100,grid:{color:'rgba(255,255,255,.08)'},angleLines:{color:'rgba(255,255,255,.1)'},
+        ticks:{display:false},pointLabels:{font:{size:11},color:'#94a3b8'}}}}});
+
+  const diag=buildDiagnosis(stu,filterTerm);
+  document.getElementById('dr-diag').textContent=diag.diagnosis;
+  document.getElementById('dr-sug').textContent=diag.suggestion;
+
+  document.getElementById('drawerOverlay').classList.add('show');
+  document.getElementById('drawer').classList.add('show');
+}
+function closeDrawer(){
+  document.getElementById('drawerOverlay').classList.remove('show');
+  document.getElementById('drawer').classList.remove('show');
+}
+function copyDiagnosis(){
+  if(!currentDrawerStu)return;
+  const diag=buildDiagnosis(currentDrawerStu,filterTerm);
+  const text=`【${currentDrawerStu.name} 學習診斷評語】\n${diag.diagnosis}\n\n${diag.suggestion}`;
+  if(navigator.clipboard?.writeText){
+    navigator.clipboard.writeText(text).then(()=>showToast('✅ 評語已複製，可直接貼入成績表')).catch(()=>showToast('⚠️ 複製失敗，請手動選取文字'));
+  } else {
+    showToast('⚠️ 此瀏覽器不支援自動複製，請手動選取文字');
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   TAB3 科目與標準差分析
+══════════════════════════════════════════════════ */
+function renderSubject(){
+  const list=filteredStudents(filterClass);
+  mkChart('sb','cv-subj-bar',{type:'bar',
+    data:{labels:SUBJECTS.map(s=>s.name),datasets:[{data:SUBJECTS.map(s=>subjAvgOf(list,s.id,filterTerm)),
+      backgroundColor:['#818cf8','#34d399','#fbbf24','#22d3ee','#a78bfa','#f472b6','#f97316','#4ade80'],
+      borderRadius:5,borderSkipped:false}]},
+    options:{...COPTS,plugins:{legend:{display:false}}}});
+
+  const rows=SUBJECTS.map(sub=>{
+    const scores=list.map(s=>examScore(s,sub.id,filterTerm));
+    const m=r1(avg(scores)), sd=stdDevOf(scores);
+    const max=Math.max(...scores), min=Math.min(...scores);
+    const bands={b60:0,b70:0,b80:0,b90:0,b100:0};
+    scores.forEach(s=>{ if(s<60)bands.b60++; else if(s<70)bands.b70++; else if(s<80)bands.b80++; else if(s<90)bands.b90++; else bands.b100++; });
+    const tag= sd>12 ? '<span class="bdg bdg-behind">⚠️ 差異較大</span>' : '<span class="bdg bdg-on">✅ 分佈穩定</span>';
+    return `<tr><td><strong>${sub.name}</strong></td>
+      <td class="tc" style="font-weight:700;">${m}</td>
+      <td class="tc">${sd}</td>
+      <td class="tc" style="color:var(--d-lime)">${max}</td>
+      <td class="tc" style="color:var(--d-red)">${min}</td>
+      <td class="tc">${bands.b60}</td><td class="tc">${bands.b70}</td><td class="tc">${bands.b80}</td><td class="tc">${bands.b90}</td><td class="tc">${bands.b100}</td>
+      <td class="tc">${tag}</td></tr>`;
+  }).join('');
+  document.getElementById('tbl-subj-std').innerHTML=`
+    <thead><tr><th>科目</th><th class="tc">平均分</th><th class="tc">標準差</th><th class="tc">最高</th><th class="tc">最低</th>
+      <th class="tc">&lt;60</th><th class="tc">60-69</th><th class="tc">70-79</th><th class="tc">80-89</th><th class="tc">90-100</th><th class="tc">評估</th></tr></thead>
+    <tbody>${rows}</tbody>`;
+}
+
+/* ══════════════════════════════════════════════════
+   TAB4 預警名單
+══════════════════════════════════════════════════ */
+function renderWarn(){
+  const list=getWarningList(filterTerm,filterClass);
+  const box=document.getElementById('warn-list');
+  if(!list.length){ box.innerHTML=`<p style="text-align:center;color:var(--muted,#8b93a7);padding:30px 0;font-size:13px;">✅ 目前沒有符合預警條件的學生</p>`; return; }
+  box.innerHTML=list.map(({stu,reasons,weakSubjects,examAvg})=>{
+    const stg=STAGE_CFG[stu.stage];
+    const followed=followUpMarked[stu.id];
+    return `<div class="wcard">
+      <div class="wcard-hd">
+        <div>
+          <span class="wcard-nm">${stu.name}</span>
+          <span class="wcard-cls">　${clsName(stu.classId)} · 學號${String(stu.no).padStart(2,'0')}</span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="bdg ${stg.cls}">${stg.label}</span>
+          <span class="bdg bdg-behind">均分 ${examAvg}</span>
+        </div>
+      </div>
+      ${reasons.map(r=>`<p class="wcard-reason">⚠️ ${r}</p>`).join('')}
+      ${weakSubjects.length?`<p class="wcard-reason">弱項科目：${weakSubjects.map(s=>`${s.name}(${examScore(stu,s.id,filterTerm)}分)`).join('、')}</p>`:''}
+      <div class="wcard-acts">
+        <button class="act-btn ${followed?'done':''}" onclick="toggleFollowUp('${stu.id}')">${followed?'✅ 已標記輔導跟進':'📌 標記輔導跟進'}</button>
+        <button class="act-btn pri" onclick="transferToT02('${stu.id}')">➡️ 轉送至 T-02 輔導分組</button>
+        <button class="act-btn" onclick="openDrawer('${stu.id}')">🔍 查看個人診斷</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function toggleFollowUp(id){
+  followUpMarked[id]=!followUpMarked[id];
+  renderWarn();
+  showToast(followUpMarked[id]?'📌 已標記為輔導跟進中':'已取消輔導跟進標記');
+}
+function transferToT02(id){
+  const stu=students.find(s=>s.id===id);
+  showToast(`➡️ 已將「${stu.name}」轉送至 T-02 輔導分組（模擬操作）`);
+}
+
+/* ══════════════════════════════════════════════════
+   TAB5 資優潛力識別
+══════════════════════════════════════════════════ */
+const GIFT_COLOR={'數理創科':'var(--d-blue)','體育':'var(--d-orange)','藝術':'var(--d-teal)'};
+function renderGift(){
+  const all=giftedFullList(filterTerm).filter(g=>!filterClass||g.classId===filterClass).filter(g=>g.isCandidate)
+    .sort((a,b)=>b.giftedIndex-a.giftedIndex);
+  const box=document.getElementById('gift-list');
+  if(!all.length){ box.innerHTML=`<p style="text-align:center;color:var(--muted,#8b93a7);padding:30px 0;font-size:13px;">目前篩選範圍內暫無符合資優識別條件的學生</p>`; return; }
+  const rows=all.map(g=>{
+    const ole=oleRecords[g.id];
+    const bestSubj=SUBJECTS.reduce((a,b)=>examScore(g,a.id,filterTerm)>=examScore(g,b.id,filterTerm)?a:b);
+    const confirmed=confirmedGifted[g.id];
+    const catColor=GIFT_COLOR[ole.category]||'var(--d-purple)';
+    return `<tr>
+      <td class="nm">${g.name}</td>
+      <td style="font-size:11px;color:var(--muted,#8b93a7);">${clsName(g.classId)}</td>
+      <td class="tc">${bestSubj.name} <span style="color:var(--d-lime);font-weight:700;">${examScore(g,bestSubj.id,filterTerm)}</span></td>
+      <td style="font-size:12px;">${ole.highlight}</td>
+      <td class="tc"><span class="bdg" style="background:${catColor}22;color:${catColor};border-color:${catColor}55;">${ole.category}</span></td>
+      <td class="tc">
+        <strong style="color:var(--d-purple);">${g.giftedIndex}</strong>
+        <span class="gi-bar-track"><span class="gi-bar-fill" style="width:${g.giftedIndex}%;background:var(--d-purple);"></span></span>
+      </td>
+      <td class="tc">
+        <button class="act-btn ${confirmed?'done':'pri'}" onclick="confirmGifted('${g.id}')">${confirmed?'✅ 已納入拔尖培訓':'✅ 確認納入拔尖培訓'}</button>
+      </td>
+    </tr>`;
+  }).join('');
+  box.innerHTML=`<div class="tbl-wrap"><table>
+    <thead><tr><th>姓名</th><th>班別</th><th class="tc">學術強項</th><th>T-08 課外活動亮點</th><th class="tc">資優潛力類別</th><th class="tc">綜合資優指數</th><th class="tc">操作</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+function confirmGifted(id){
+  confirmedGifted[id]=true;
+  renderGift();
+  const stu=students.find(s=>s.id===id);
+  showToast(`🌟 已將「${stu.name}」納入拔尖培訓名單`);
+}
+
+/* ══════════════════════════════════════════════════
+   匯出功能
+══════════════════════════════════════════════════ */
+function doExportExcel(){
+  if(!window.XLSX){showToast('❌ Excel 庫未載入');return;}
+  const wb=XLSX.utils.book_new();
+  const list=filteredStudents(filterClass);
+  const s1=[['班別','人數','平均分','及格率(%)','最強科目','最弱科目']];
+  (filterClass?CLASS_LIST.filter(c=>c.id===filterClass):CLASS_LIST).forEach(c=>{
+    const l=filteredStudents(c.id);
+    const best=SUBJECTS.reduce((a,b)=>subjAvgOf(l,a.id,filterTerm)>=subjAvgOf(l,b.id,filterTerm)?a:b);
+    const weak=SUBJECTS.reduce((a,b)=>subjAvgOf(l,a.id,filterTerm)<=subjAvgOf(l,b.id,filterTerm)?a:b);
+    s1.push([c.name,l.length,r1(avg(l.map(s=>examAvgOf(s,filterTerm)))),passRateOf(l,filterTerm),best.name,weak.name]);
   });
-  renderKPI();renderCls();
-  const ms=(performance.now()-t0).toFixed(1);
-  document.getElementById('renderMs').textContent=`⚡ 渲染耗時 ${ms} ms`;
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s1),'班別總覽');
+
+  const s2=[['班別','姓名','均分','等級','日常進度',...SUBJECTS.map(s=>s.name)]];
+  list.forEach(s=>s2.push([clsName(s.classId),s.name,examAvgOf(s,filterTerm),gradeOf(examAvgOf(s,filterTerm)),STAGE_CFG[s.stage].label,...SUBJECTS.map(sub=>examScore(s,sub.id,filterTerm))]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s2),'學生成績');
+
+  const warnList=getWarningList(filterTerm,filterClass);
+  const s3=[['班別','姓名','均分','原因']];
+  warnList.forEach(w=>s3.push([clsName(w.stu.classId),w.stu.name,w.examAvg,w.reasons.join('；')]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s3),'預警名單');
+
+  XLSX.writeFile(wb,`D05_學情分析報告_${TERMS.find(t=>t.id===filterTerm).name}.xlsx`);
+  showToast('✅ Excel 報告已匯出');
+}
+function doExportGiftedExcel(){
+  if(!window.XLSX){showToast('❌ Excel 庫未載入');return;}
+  const all=giftedFullList(filterTerm).filter(g=>!filterClass||g.classId===filterClass).filter(g=>g.isCandidate);
+  const rows=[['姓名','班別','綜合資優指數','資優類別','OLE亮點','學術排名','是否已確認']];
+  all.forEach(g=>{
+    const ole=oleRecords[g.id];
+    rows.push([g.name,clsName(g.classId),g.giftedIndex,ole.category,ole.highlight,g.rank,confirmedGifted[g.id]?'是':'待確認']);
+  });
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'拔尖名單');
+  XLSX.writeFile(wb,'D05_資優拔尖名單.xlsx');
+  showToast('✅ 拔尖名單已匯出');
+}
+function doExportPDF(){
+  if(!window.jspdf){showToast('❌ PDF 庫未載入');return;}
+  const {jsPDF}=window.jspdf; const doc=new jsPDF(); let y=18;
+  const ln=(t,sz=10,b=false,c=[200,200,200])=>{doc.setFontSize(sz);doc.setFont('helvetica',b?'bold':'normal');doc.setTextColor(...c);doc.text(t,15,y);y+=sz<12?6:8;};
+  ln('D-05 Learning & Exam Analysis Report',15,true,[150,150,255]);
+  ln(`${new Date().toLocaleDateString('zh-HK')} · ${TERMS.find(t=>t.id===filterTerm).name} · ${filterClass||'全級'}`,9,false,[130,130,130]);y+=4;
+  const list=filteredStudents(filterClass);
+  ln(`Grade Avg: ${r1(avg(list.map(s=>examAvgOf(s,filterTerm))))}  PassRate: ${passRateOf(list,filterTerm)}%`,10,true);y+=4;
+  ln('Early Warning List:',12,true,[255,120,120]);
+  getWarningList(filterTerm,filterClass).forEach(w=>{ if(y>270){doc.addPage();y=20;} ln(`${w.stu.name}(${clsName(w.stu.classId)}) Avg:${w.examAvg} - ${w.reasons.join('; ')}`,9); });
+  y+=4; ln('Gifted Candidates:',12,true,[180,150,255]);
+  giftedFullList(filterTerm).filter(g=>g.isCandidate).forEach(g=>{ if(y>270){doc.addPage();y=20;} ln(`${g.name}(${clsName(g.classId)}) Index:${g.giftedIndex} - ${oleRecords[g.id]?.category}`,9); });
+  doc.save('D05_Report.pdf');
+  showToast('✅ PDF 報告已匯出');
+}
+
+/* ══════════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════════ */
+let _tt;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toastMsg').textContent=msg;
+  t.classList.add('show'); clearTimeout(_tt); _tt=setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+/* ══════════════════════════════════════════════════
+   初始化（三步驟：狀態 → 拉真數據 → 渲染）
+══════════════════════════════════════════════════ */
+(async () => {
+  D05_DB.updateStatus();
+
+  if (D05_DB.hasDB()) {
+    const dbStudents = await D05_DB.getStudents();
+    if (dbStudents?.length) students = dbStudents;
+    const dbOle = await D05_DB.getOleRecords();
+    if (dbOle) oleRecords = dbOle;
+  }
+
+  renderKPI();
+  renderOverview();
 })();
 </script>
 </body>
