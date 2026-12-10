@@ -1,359 +1,675 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
-  <title>功課管理 · T-02</title>
-  <link rel="stylesheet" href="../Theme/theme.css">
-  <script src="../Theme/theme.js"></script>
-  <script src="../db.js"></script>
-  <style>
-  /* T-02 專屬結構 — 顏色由 theme.css 控制 */
-  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-  html,body{overflow-x:hidden;}
-  body{font-family:'Segoe UI','PingFang HK','Microsoft JhengHei',sans-serif;
-       background:var(--dark);color:var(--text);min-height:100vh;}
-  :root{--ind:#818cf8;--ind-d:#6366f1;}
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>日常課堂與分組工作台 · T-02</title>
+<link rel="stylesheet" href="../Theme/theme.css">
+<script src="../Theme/theme.js"></script>
+<script src="../db.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow-x:hidden;}
+body{font-family:'Segoe UI','PingFang HK','Microsoft JhengHei',sans-serif;
+     background:var(--dark);color:var(--text);min-height:100vh;}
+:root{--ind:#818cf8;--ind-d:#6366f1;}
 
-  /* ══ Sticky header stack ══ */
-  .sticky-hdr{position:sticky;top:0;z-index:30;}
+/* ══ Sticky header stack ══ */
+.sticky-hdr{position:sticky;top:0;z-index:30;}
 
-  /* ── DB Warning ── */
-  #dbWarn{display:none;padding:6px 14px;font-size:11px;
-          background:rgba(239,68,68,.08);
-          border-bottom:1px solid rgba(239,68,68,.2);color:#FCA5A5;}
+/* ── DB Warning ── */
+#dbWarn{display:none;padding:6px 14px;font-size:11px;
+        background:rgba(239,68,68,.08);
+        border-bottom:1px solid rgba(239,68,68,.2);color:#FCA5A5;}
 
-  /* ── Topbar ── */
-  .topbar{background:var(--card);border-bottom:1px solid var(--border);
-          padding:9px 14px;display:flex;align-items:center;
-          justify-content:space-between;gap:8px;}
-  .tb-l{display:flex;align-items:center;gap:9px;}
-  .tb-title{font-size:14px;font-weight:700;}
-  .tb-path{font-size:10px;color:var(--muted);margin-bottom:1px;}
-  .tb-r{display:flex;align-items:center;gap:6px;flex-shrink:0;}
-  #dmoBadge{display:none;background:var(--yellow);color:#000;
-            font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;}
-  .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
-  #connTxt{font-size:11px;color:var(--muted);}
-  .t01-link{font-size:11px;color:var(--muted);
-            background:var(--card2);border:1px solid var(--border);
-            padding:4px 10px;border-radius:6px;text-decoration:none;
-            white-space:nowrap;transition:all .15s;}
-  .t01-link:hover{color:var(--text);border-color:var(--ind);}
+/* ── Topbar ── */
+.topbar{background:var(--card);border-bottom:1px solid var(--border);
+        padding:9px 14px;display:flex;align-items:center;
+        justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.tb-l{display:flex;align-items:center;gap:9px;}
+.tb-title{font-size:14px;font-weight:700;}
+.tb-path{font-size:10px;color:var(--muted);margin-bottom:1px;}
+.tb-r{display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap;}
+#dmoBadge{display:none;background:var(--yellow,#F59E0B);color:#000;
+          font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+#connTxt{font-size:11px;color:var(--muted);}
+.nav-link{font-size:11px;color:var(--muted);
+          background:var(--card2);border:1px solid var(--border);
+          padding:4px 10px;border-radius:6px;text-decoration:none;
+          white-space:nowrap;transition:all .15s;}
+.nav-link:hover{color:var(--text);border-color:var(--ind);}
 
-  /* ── Toolbar (Dark Native: segmented control + action) ── */
-  .toolbar{background:var(--card);border-bottom:1px solid var(--border);
-           padding:7px 14px;display:flex;align-items:center;gap:8px;overflow-x:auto;}
-  /* Segmented control */
-  .seg{display:flex;background:var(--card2);border:1px solid var(--border);
-       border-radius:7px;padding:3px;gap:2px;flex-shrink:0;}
-  .sbtn{padding:5px 14px;border-radius:5px;font-size:12px;font-weight:500;
-        cursor:pointer;border:none;background:none;color:var(--muted);
+/* ── Control bar (班別 / 科目 / DEMO) ── */
+.ctrlbar{background:var(--card);border-bottom:1px solid var(--border);
+         padding:7px 14px;display:flex;align-items:center;gap:14px;
+         flex-wrap:wrap;}
+.ctrl-grp{display:flex;align-items:center;gap:6px;}
+.ctrl-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;
+          letter-spacing:.4px;font-weight:700;}
+.ctrl-sel{background:var(--card2);border:1px solid var(--border);
+          border-radius:6px;padding:5px 9px;color:var(--text);font-size:12px;
+          outline:none;font-family:inherit;cursor:pointer;}
+.ctrl-sel:focus{border-color:var(--ind);}
+.ctrl-sel option{background:var(--card2);}
+.ctrl-gap{flex:1;}
+.switch{position:relative;display:inline-block;width:34px;height:18px;flex-shrink:0;}
+.switch input{opacity:0;width:0;height:0;position:absolute;}
+.switch .slider{position:absolute;cursor:pointer;inset:0;background:var(--card2);
+                border:1px solid var(--border);border-radius:99px;transition:.2s;}
+.switch .slider:before{content:'';position:absolute;width:12px;height:12px;
+                        left:2px;top:2px;background:var(--muted);border-radius:50%;transition:.2s;}
+.switch input:checked + .slider{background:rgba(245,158,11,.22);border-color:#F59E0B;}
+.switch input:checked + .slider:before{transform:translateX(16px);background:#F59E0B;}
+
+/* ── Main nav toolbar ── */
+.toolbar{background:var(--card);border-bottom:1px solid var(--border);
+         padding:7px 14px;display:flex;align-items:center;gap:8px;overflow-x:auto;}
+.seg{display:flex;background:var(--card2);border:1px solid var(--border);
+     border-radius:7px;padding:3px;gap:2px;flex-shrink:0;}
+.seg.full{width:100%;}
+.seg.full .sbtn{flex:1;text-align:center;}
+.sbtn{padding:6px 14px;border-radius:5px;font-size:12px;font-weight:500;
+      cursor:pointer;border:none;background:none;color:var(--muted);
+      font-family:inherit;white-space:nowrap;transition:all .15s;}
+.sbtn.on{background:var(--ind-d);color:#fff;font-weight:700;}
+.sbtn:hover:not(.on){background:rgba(255,255,255,.04);color:var(--text);}
+
+/* ══ Content ══ */
+.pv{display:flex;flex-direction:column;gap:11px;padding:14px;}
+.sec{background:var(--dark);padding:12px 14px;}
+.panel{background:var(--card);padding:14px;}
+.ph{display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:11px;gap:8px;flex-wrap:wrap;}
+.ph-title{font-size:11px;font-weight:700;color:var(--muted);
+          text-transform:uppercase;letter-spacing:.5px;}
+
+/* ── Stats ── */
+.s3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.s4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.stat{background:var(--card2);border:1px solid var(--border);
+      border-radius:7px;padding:11px 8px;text-align:center;}
+.stat-n{font-size:19px;font-weight:700;line-height:1.2;}
+.stat-l{font-size:10px;color:var(--muted);margin-top:3px;
+        text-transform:uppercase;letter-spacing:.3px;}
+.ci{color:var(--ind);} .cg{color:#22C55E;} .cy{color:#F59E0B;} .cr{color:#EF4444;}
+
+/* ── Homework blocks ── */
+.hw-blk{padding:11px 0;border-bottom:1px solid var(--border);transition:background .12s;}
+.hw-blk:first-child{padding-top:0;}
+.hw-blk:last-child{border-bottom:none;padding-bottom:0;}
+.hw-blk:hover{background:rgba(255,255,255,.02);}
+.hw-top{display:flex;justify-content:space-between;
+        align-items:baseline;margin-bottom:4px;gap:5px;flex-wrap:wrap;}
+.hw-nm{font-size:13px;font-weight:600;}
+.hw-si{font-size:11px;color:var(--muted);}
+.hw-ct{font-size:11px;color:var(--muted);white-space:nowrap;}
+.bar-bg{background:var(--card2);border-radius:99px;height:5px;margin:5px 0 3px;}
+.bar-fg{background:var(--ind-d);border-radius:99px;height:5px;transition:width .4s;}
+.hw-dt{font-size:11px;color:var(--muted);}
+.hw-dt.ov{color:#EF4444;}
+
+/* ── Filter pills ── */
+.flt-row{display:flex;gap:4px;overflow-x:auto;flex-shrink:0;flex-wrap:nowrap;}
+.flt{padding:4px 10px;border-radius:5px;font-size:11px;font-weight:500;
+     cursor:pointer;background:var(--card2);border:1px solid var(--border);
+     color:var(--muted);font-family:inherit;transition:all .15s;white-space:nowrap;}
+.flt.on{background:var(--ind-d);color:#fff;border-color:var(--ind-d);font-weight:700;}
+.flt:hover:not(.on){color:var(--text);}
+
+/* ── Table ── */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{width:100%;border-collapse:collapse;min-width:520px;}
+thead th{font-size:10px;color:var(--muted);padding:7px 10px;
+         text-align:left;border-bottom:1px solid var(--border);
+         white-space:nowrap;font-weight:700;
+         text-transform:uppercase;letter-spacing:.4px;background:var(--card2);}
+.tc{text-align:center !important;}
+tbody tr{border-bottom:1px solid var(--border);transition:background .12s;cursor:pointer;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--card2);}
+tbody tr.late-row{background:rgba(239,68,68,.04);}
+td{padding:9px 10px;vertical-align:middle;font-size:13px;}
+.nm{color:var(--ind);font-weight:600;}
+.dash{color:var(--muted);}
+
+/* ── Badges ── */
+.bdg{display:inline-block;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600;}
+.b-d{background:rgba(34,197,94,.12);color:#86EFAC;border:1px solid rgba(34,197,94,.2);}
+.b-p{background:rgba(245,197,24,.12);color:#FDE68A;border:1px solid rgba(245,197,24,.2);}
+.b-l{background:rgba(239,68,68,.12);color:#FCA5A5;border:1px solid rgba(239,68,68,.2);}
+.bdg-stage{display:inline-block;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600;border:1px solid transparent;}
+
+/* ── Progress stage colors (ahead / on / behind) ── */
+.sc-ahead {background:rgba(124,58,237,.13);color:#c4b5fd;border-color:rgba(124,58,237,.25);}
+.sc-on    {background:rgba(22,163,74,.13); color:#86efac;border-color:rgba(22,163,74,.25);}
+.sc-behind{background:rgba(220,38,38,.13); color:#fca5a5;border-color:rgba(220,38,38,.25);}
+
+/* ── Back button / student header ── */
+.back-btn{display:inline-flex;align-items:center;gap:5px;
+          background:var(--card2);border:1px solid var(--border);
+          color:var(--muted);border-radius:6px;padding:5px 11px;font-size:12px;
+          cursor:pointer;font-family:inherit;transition:all .15s;}
+.back-btn:hover{color:var(--text);border-color:var(--ind);}
+.sd-nm{font-size:15px;font-weight:700;}
+.sd-sb{font-size:11px;color:var(--muted);}
+
+/* ── Grading view rows ── */
+.grd-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
+         padding:10px 4px;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.grd-row:last-child{border-bottom:none;}
+.grd-l{display:flex;align-items:center;gap:8px;flex:1;min-width:150px;}
+.stat-seg{display:flex;gap:3px;flex-shrink:0;}
+.stbtn{font-size:10px;padding:4px 9px;border-radius:5px;border:1px solid var(--border);
+       background:var(--card2);color:var(--muted);cursor:pointer;font-family:inherit;}
+.stbtn.on-done{background:rgba(34,197,94,.15);color:#86EFAC;border-color:rgba(34,197,94,.3);font-weight:700;}
+.stbtn.on-pend{background:rgba(245,158,11,.15);color:#FDE68A;border-color:rgba(245,158,11,.3);font-weight:700;}
+.stbtn.on-late{background:rgba(239,68,68,.15);color:#FCA5A5;border-color:rgba(239,68,68,.3);font-weight:700;}
+.qm-row{display:flex;gap:3px;flex-shrink:0;}
+.qm-btn{font-size:10px;padding:4px 8px;border-radius:99px;border:1px solid var(--border);
+        background:var(--card2);color:var(--muted);cursor:pointer;font-family:inherit;
+        white-space:nowrap;transition:all .15s;}
+.qm-btn:hover{color:var(--text);}
+.qm-btn.qm-ahead.active{background:rgba(124,58,237,.18);color:#c4b5fd;border-color:rgba(124,58,237,.4);font-weight:700;}
+.qm-btn.qm-on.active{background:rgba(22,163,74,.18);color:#86efac;border-color:rgba(22,163,74,.4);font-weight:700;}
+.qm-btn.qm-behind.active{background:rgba(220,38,38,.18);color:#fca5a5;border-color:rgba(220,38,38,.4);font-weight:700;}
+.grd-meta{font-size:11px;color:var(--muted);}
+.grd-sum{font-size:11px;color:var(--ind);font-weight:600;margin-top:2px;}
+
+/* ── Method cards (grouping step1) ── */
+.step-lbl{font-size:10px;font-weight:700;color:var(--ind);
+          text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;}
+.row-lbl{font-size:11px;color:var(--muted);margin-bottom:7px;}
+.method-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.m-card{background:var(--card2);border:2px solid var(--border);border-radius:8px;
+        padding:14px 8px;cursor:pointer;text-align:center;transition:all .15s;}
+.m-card.active{border-color:var(--ind-d);background:rgba(99,102,241,.1);}
+.m-card:hover:not(.active){border-color:var(--muted);}
+.mc-icon{font-size:19px;margin-bottom:5px;}
+.mc-title{font-size:12px;font-weight:600;margin-bottom:3px;}
+.m-card.active .mc-title{color:var(--ind);}
+.mc-desc{font-size:10px;color:var(--muted);}
+
+/* ── Type / target pills ── */
+.pill-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px;}
+.t-pill{background:var(--card2);border:1px solid var(--border);border-radius:6px;
+        padding:5px 11px;font-size:11px;cursor:pointer;color:var(--muted);
         font-family:inherit;white-space:nowrap;transition:all .15s;}
-  .sbtn.on{background:var(--ind-d);color:#fff;font-weight:700;}
-  .sbtn:hover:not(.on){background:rgba(255,255,255,.04);color:var(--text);}
-  .tb-gap{flex:1;}
-  /* Action button — solid fill, no ghost */
-  .act-btn{background:var(--ind-d);color:#fff;border:none;border-radius:6px;
-           padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;
-           white-space:nowrap;flex-shrink:0;transition:opacity .2s;}
-  .act-btn:hover{opacity:.85;}
+.t-pill.active{border-color:var(--ind-d);background:rgba(99,102,241,.14);
+               color:#a5b4fc;font-weight:600;}
 
-  /* ══ Content ══ */
-  .pv{display:flex;flex-direction:column;gap:11px;padding:14px;}
+.info-box{background:rgba(99,102,241,.07);border:1px solid rgba(99,102,241,.18);
+          border-radius:6px;padding:8px 11px;font-size:11px;color:#a5b4fc;margin-bottom:11px;}
+.type-desc{background:var(--card2);border:1px solid var(--border);border-radius:6px;
+           padding:9px 11px;font-size:11px;color:var(--muted);}
 
-  /* ── Sec (dark bg panel) ── */
-  .sec{background:var(--dark);padding:12px 14px;}
+select{background:var(--card2);border:1px solid var(--border);border-radius:6px;
+       padding:6px 10px;color:var(--text);font-size:12px;outline:none;
+       font-family:inherit;cursor:pointer;transition:border-color .15s;}
+select:focus{border-color:var(--ind);}
+select option{background:var(--card);}
+.inp-lbl{font-size:11px;color:var(--muted);}
 
-  /* ── Panel (card) ── */
-  .panel{background:var(--card);padding:14px;}
+/* ── Student chips ── */
+.s-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:5px;
+        font-size:11px;font-weight:500;cursor:pointer;border:1px solid transparent;
+        transition:all .15s;user-select:none;}
+.s-chip.picking{border-color:var(--ind) !important;box-shadow:0 0 0 2px rgba(99,102,241,.3);}
+.s-chip-wrap{display:inline-flex;align-items:center;gap:2px;}
+.chip-move{font-size:10px;background:var(--card2);border:1px solid var(--border);
+           border-radius:4px;color:var(--muted);padding:1px 3px;cursor:pointer;max-width:34px;}
 
-  /* ── Panel header — uppercase label style ── */
-  .ph{display:flex;align-items:center;justify-content:space-between;
-      margin-bottom:11px;gap:8px;flex-wrap:wrap;}
-  .ph-title{font-size:11px;font-weight:700;color:var(--muted);
-            text-transform:uppercase;letter-spacing:.5px;}
+/* ── Pool / manual groups ── */
+.pool-wrap{background:var(--card2);border:1px solid var(--border);border-radius:7px;
+           padding:9px;min-height:42px;display:flex;flex-wrap:wrap;
+           gap:5px;margin-bottom:11px;align-content:flex-start;}
+.pool-empty{font-size:11px;color:var(--muted);}
+.manual-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+.mgrp{border:1px solid var(--border);border-radius:8px;padding:10px;}
+.mgrp-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.mgrp-nm{font-size:11px;font-weight:700;}
+.mgrp-add{background:var(--ind-d);color:#fff;border:none;border-radius:5px;
+          padding:3px 8px;font-size:11px;cursor:pointer;font-family:inherit;}
+.mgrp-chips{display:flex;flex-wrap:wrap;gap:4px;min-height:26px;}
 
-  /* ── Stats ── */
-  .s3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
-  .s4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
-  .stat{background:var(--card2);border:1px solid var(--border);
-        border-radius:7px;padding:11px 8px;text-align:center;}
-  .stat-n{font-size:19px;font-weight:700;line-height:1.2;}
-  .stat-l{font-size:10px;color:var(--muted);margin-top:3px;
-          text-transform:uppercase;letter-spacing:.3px;}
-  .ci{color:var(--ind);}
-  .cg{color:#22C55E;}
-  .cy{color:#F59E0B;}
-  .cr{color:#EF4444;}
+.gen-row{display:flex;justify-content:flex-end;}
+.gen-btn{background:var(--ind-d);color:#fff;border:none;border-radius:7px;
+         padding:9px 20px;font-size:13px;font-weight:600;cursor:pointer;
+         font-family:inherit;transition:opacity .15s;}
+.gen-btn:hover{opacity:.85;}
 
-  /* ── Progress blocks ── */
-  .hw-blk{padding:11px 0;border-bottom:1px solid var(--border);}
-  .hw-blk:first-child{padding-top:0;}
-  .hw-blk:last-child{border-bottom:none;padding-bottom:0;}
-  .hw-top{display:flex;justify-content:space-between;
-          align-items:baseline;margin-bottom:4px;gap:5px;flex-wrap:wrap;}
-  .hw-nm{font-size:13px;font-weight:600;}
-  .hw-si{font-size:11px;color:var(--muted);}
-  .hw-ct{font-size:11px;color:var(--muted);white-space:nowrap;}
-  .bar-bg{background:var(--card2);border-radius:99px;height:5px;margin:5px 0 3px;}
-  .bar-fg{background:var(--ind-d);border-radius:99px;height:5px;transition:width .4s;}
-  .hw-dt{font-size:11px;color:var(--muted);}
-  .hw-dt.ov{color:#EF4444;}
+/* ── Result header ── */
+.res-hdr{display:flex;align-items:flex-start;justify-content:space-between;
+         gap:10px;flex-wrap:wrap;margin-bottom:13px;}
+.res-title{font-size:14px;font-weight:700;}
+.res-meta{font-size:11px;color:var(--muted);margin-top:2px;}
+.res-actions{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;}
 
-  /* ── Filter pills (solid dark native — inactive has real bg) ── */
-  .flt-row{display:flex;gap:4px;overflow-x:auto;flex-shrink:0;flex-wrap:nowrap;}
-  .flt{padding:4px 10px;border-radius:5px;font-size:11px;font-weight:500;
-       cursor:pointer;background:var(--card2);border:1px solid var(--border);
-       color:var(--muted);font-family:inherit;transition:all .15s;white-space:nowrap;}
-  .flt.on{background:var(--ind-d);color:#fff;border-color:var(--ind-d);font-weight:700;}
-  .flt:hover:not(.on){color:var(--text);}
+/* ── Group cards ── */
+.groups-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.gcard{border:2px solid var(--border);border-radius:9px;padding:12px;}
+.gcard-hd{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;gap:6px;flex-wrap:wrap;}
+.gcard-l{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.gcard-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;display:inline-block;}
+.gcard-nm{font-size:13px;font-weight:700;}
+.gcard-cnt{font-size:11px;color:var(--muted);}
+.gcard-acts{display:flex;gap:5px;align-items:center;flex-wrap:wrap;}
+.gcard-edit{background:none;border:none;font-size:13px;cursor:pointer;
+            color:var(--muted);transition:color .15s;padding:0 2px;}
+.gcard-edit:hover{color:var(--ind);}
+.gcard-dispatch{background:var(--ind-d);color:#fff;border:none;border-radius:5px;
+                padding:4px 9px;font-size:10px;font-weight:600;cursor:pointer;
+                font-family:inherit;white-space:nowrap;transition:opacity .15s;}
+.gcard-dispatch:hover{opacity:.85;}
+.gcard-chips{display:flex;flex-wrap:wrap;gap:5px;}
 
-  /* ── Table ── */
-  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
-  table{width:100%;border-collapse:collapse;min-width:360px;}
-  thead th{font-size:10px;color:var(--muted);padding:7px 10px;
-           text-align:left;border-bottom:1px solid var(--border);
-           white-space:nowrap;font-weight:700;
-           text-transform:uppercase;letter-spacing:.4px;
-           background:var(--card2);}
-  .tc{text-align:center !important;}
-  tbody tr{border-bottom:1px solid var(--border);
-           transition:background .12s;cursor:pointer;}
-  tbody tr:last-child{border-bottom:none;}
-  tbody tr:hover{background:var(--card2);}
-  tbody tr.late-row{background:rgba(239,68,68,.04);}
-  td{padding:9px 10px;vertical-align:middle;font-size:13px;}
-  .nm{color:var(--ind);font-weight:600;}
-  .dash{color:var(--muted);}
+/* ── Group color sets ── */
+.gc0-bg{background:rgba(99,102,241,.09);}  .gc0-bd{border-color:rgba(99,102,241,.28);}
+.gc0-dot{background:#818cf8;}  .gc0-tx{color:#a5b4fc;}
+.gc1-bg{background:rgba(16,185,129,.09);}  .gc1-bd{border-color:rgba(16,185,129,.28);}
+.gc1-dot{background:#34d399;}  .gc1-tx{color:#6ee7b7;}
+.gc2-bg{background:rgba(249,115,22,.09);}  .gc2-bd{border-color:rgba(249,115,22,.28);}
+.gc2-dot{background:#fb923c;}  .gc2-tx{color:#fdba74;}
+.gc3-bg{background:rgba(217,70,239,.09);}  .gc3-bd{border-color:rgba(217,70,239,.28);}
+.gc3-dot{background:#e879f9;}  .gc3-tx{color:#f0abfc;}
+.gc4-bg{background:rgba(6,182,212,.09);}   .gc4-bd{border-color:rgba(6,182,212,.28);}
+.gc4-dot{background:#22d3ee;}  .gc4-tx{color:#67e8f9;}
+.gc5-bg{background:rgba(234,179,8,.09);}   .gc5-bd{border-color:rgba(234,179,8,.28);}
+.gc5-dot{background:#facc15;}  .gc5-tx{color:#fde047;}
 
-  /* ── Badges ── */
-  .bdg{display:inline-block;padding:2px 7px;border-radius:4px;
-       font-size:11px;font-weight:600;}
-  .b-d{background:rgba(34,197,94,.12);color:#86EFAC;border:1px solid rgba(34,197,94,.2);}
-  .b-p{background:rgba(245,197,24,.12);color:#FDE68A;border:1px solid rgba(245,197,24,.2);}
-  .b-l{background:rgba(239,68,68,.12);color:#FCA5A5;border:1px solid rgba(239,68,68,.2);}
+/* ── History ── */
+.hist-item{background:var(--card2);border:1px solid var(--border);border-radius:8px;
+           padding:12px;margin-bottom:8px;}
+.hist-item:last-child{margin-bottom:0;}
+.hist-hd{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:9px;gap:8px;}
+.hist-title{font-size:13px;font-weight:600;}
+.hist-meta{font-size:11px;color:var(--muted);margin-top:2px;}
+.hist-load{background:var(--ind-d);color:#fff;border:none;border-radius:5px;
+           padding:4px 11px;font-size:11px;cursor:pointer;font-family:inherit;
+           flex-shrink:0;transition:opacity .15s;}
+.hist-load:hover{opacity:.85;}
+.hist-chips{display:flex;flex-wrap:wrap;gap:5px;}
 
-  /* ── Back button ── */
-  .back-btn{display:inline-flex;align-items:center;gap:5px;
-            background:var(--card2);border:1px solid var(--border);
-            color:var(--muted);border-radius:6px;padding:5px 11px;font-size:12px;
-            cursor:pointer;font-family:inherit;transition:all .15s;}
-  .back-btn:hover{color:var(--text);border-color:var(--ind);}
-  .sd-nm{font-size:15px;font-weight:700;}
-  .sd-sb{font-size:11px;color:var(--muted);}
+/* ── Generic action buttons ── */
+.act-btn{padding:6px 13px;border-radius:6px;font-size:12px;font-weight:500;
+         cursor:pointer;border:1px solid var(--border);background:var(--card2);
+         color:var(--muted);font-family:inherit;white-space:nowrap;transition:all .15s;}
+.act-btn:hover:not([disabled]){color:var(--text);border-color:var(--ind);}
+.act-btn[disabled]{opacity:.4;cursor:not-allowed;}
+.act-btn-primary{background:var(--ind-d);color:#fff;border-color:var(--ind-d);font-weight:600;}
+.act-btn-primary:hover:not([disabled]){opacity:.85;}
 
-  /* ── Modal ── */
-  .mbg{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;
-       align-items:center;justify-content:center;z-index:100;padding:12px;}
-  .mbg.show{display:flex;}
-  .mbox{background:var(--card);border:1px solid var(--border);border-radius:10px;
-        padding:18px;width:100%;max-width:400px;max-height:92vh;overflow-y:auto;}
-  .mhd{font-size:14px;font-weight:700;margin-bottom:14px;
-       display:flex;justify-content:space-between;align-items:center;}
-  .mx{cursor:pointer;color:var(--muted);font-size:13px;
-      background:var(--card2);border:1px solid var(--border);
-      width:24px;height:24px;border-radius:4px;flex-shrink:0;
-      display:flex;align-items:center;justify-content:center;transition:all .15s;}
-  .mx:hover{color:var(--text);}
-  .mf{margin-bottom:10px;}
-  .mf label{font-size:10px;color:var(--muted);display:block;
-            margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px;font-weight:700;}
-  .mf input,.mf select,.mf textarea{width:100%;background:var(--card2);
-    border:1px solid var(--border);border-radius:6px;padding:7px 10px;
-    color:var(--text);font-size:12px;outline:none;font-family:inherit;}
-  .mf input:focus,.mf select:focus,.mf textarea:focus{border-color:var(--ind);}
-  .mf select option{background:var(--card2);}
-  .mf textarea{height:56px;resize:none;}
-  .m2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-  .mftr{display:flex;gap:7px;margin-top:14px;}
-  .mbtn{flex:1;padding:8px;border-radius:6px;font-size:12px;
-        font-weight:600;cursor:pointer;border:1px solid var(--border);font-family:inherit;}
-  .mb-c{background:var(--card2);color:var(--muted);}
-  .mb-o{background:var(--ind-d);color:#fff;border-color:var(--ind-d);}
-  .mb-o:hover{opacity:.88;}
+/* ── Modals ── */
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;
+     align-items:center;justify-content:center;z-index:100;padding:12px;}
+.mbg.show{display:flex;}
+.mbox{background:var(--card);border:1px solid var(--border);border-radius:10px;
+      padding:18px;width:100%;max-width:400px;max-height:92vh;overflow-y:auto;}
+.mhd{font-size:14px;font-weight:700;margin-bottom:14px;
+     display:flex;justify-content:space-between;align-items:center;}
+.mx{cursor:pointer;color:var(--muted);font-size:13px;
+    background:var(--card2);border:1px solid var(--border);
+    width:24px;height:24px;border-radius:4px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.mx:hover{color:var(--text);}
+.mf{margin-bottom:10px;}
+.mf label{font-size:10px;color:var(--muted);display:block;
+          margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px;font-weight:700;}
+.mf input,.mf select,.mf textarea{width:100%;background:var(--card2);
+  border:1px solid var(--border);border-radius:6px;padding:7px 10px;
+  color:var(--text);font-size:12px;outline:none;font-family:inherit;}
+.mf input:focus,.mf select:focus,.mf textarea:focus{border-color:var(--ind);}
+.mf select option{background:var(--card2);}
+.mf textarea{height:50px;resize:none;}
+.m2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.mftr{display:flex;gap:7px;margin-top:14px;}
+.mbtn{flex:1;padding:8px;border-radius:6px;font-size:12px;
+      font-weight:600;cursor:pointer;border:1px solid var(--border);font-family:inherit;}
+.mb-c{background:var(--card2);color:var(--muted);}
+.mb-o{background:var(--ind-d);color:#fff;border-color:var(--ind-d);}
+.mb-o:hover{opacity:.88;}
+.target-opt-row{display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto;}
+.target-opt{display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer;
+            padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--card2);}
+.target-opt input{width:auto;accent-color:var(--ind);}
 
-  /* ── Toast ── */
-  .toast{position:fixed;bottom:16px;right:16px;background:var(--card);
-         border:1px solid var(--border);border-radius:7px;padding:8px 13px;
-         font-size:12px;z-index:300;display:none;align-items:center;
-         gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.6);max-width:250px;}
-  .toast.show{display:flex;}
+/* ── Simple modal (rename group) ── */
+.mbox-title{font-size:14px;font-weight:700;margin-bottom:14px;}
+.m-lbl{font-size:11px;color:var(--muted);display:block;margin-bottom:5px;}
+.m-inp{width:100%;background:var(--card2);border:1px solid var(--border);
+       border-radius:6px;padding:7px 10px;color:var(--text);font-size:12px;
+       outline:none;font-family:inherit;margin-bottom:12px;transition:border-color .15s;}
+.m-inp:focus{border-color:var(--ind);}
+.m-row{display:flex;gap:7px;}
+.m-cancel{flex:1;background:var(--card2);border:1px solid var(--border);
+          color:var(--muted);border-radius:6px;padding:8px;font-size:12px;
+          cursor:pointer;font-family:inherit;}
+.m-ok{flex:1;background:var(--ind-d);color:#fff;border:none;border-radius:6px;
+      padding:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;}
 
-  /* ── Desktop — card radius + center ── */
-  @media(min-width:769px){
-    .pv{max-width:800px;margin:0 auto;}
-    .sec{border-radius:9px;border:1px solid var(--border);}
-    .panel{border-radius:9px;border:1px solid var(--border);}
-  }
+/* ── Toast ── */
+.toast{position:fixed;bottom:16px;right:16px;background:var(--card);
+       border:1px solid var(--border);border-radius:7px;padding:8px 13px;
+       font-size:12px;z-index:300;display:none;align-items:center;
+       gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.6);max-width:280px;}
+.toast.show{display:flex;}
 
-  /* ── Mobile — 完全貼邊 ── */
-  @media(max-width:768px){
-    .topbar{padding:8px 12px;}
-    .toolbar{padding:6px 12px;}
-    .pv{padding:0;gap:1px;background:var(--border);}
-    .sec{padding:10px 12px;}
-    .panel{padding:11px 12px;}
-    .s4{grid-template-columns:repeat(2,1fr);}
-    /* table 負 margin 貼邊 */
-    .tbl-wrap{margin:0 -12px;}
-    .m2{grid-template-columns:1fr;}
-  }
+/* ── Desktop ── */
+@media(min-width:769px){
+  .pv{max-width:900px;margin:0 auto;}
+  .sec{border-radius:9px;border:1px solid var(--border);}
+  .panel{border-radius:9px;border:1px solid var(--border);}
+}
 
-  ::-webkit-scrollbar{width:4px;height:4px;}
-  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
-  </style>
+/* ── Mobile edge-to-edge ── */
+@media(max-width:768px){
+  .topbar{padding:8px 12px;}
+  .ctrlbar{padding:6px 12px;}
+  .toolbar{padding:6px 12px;}
+  .pv{padding:0;gap:1px;background:var(--border);}
+  .sec{padding:10px 12px;}
+  .panel{padding:11px 12px;}
+  .s4{grid-template-columns:repeat(2,1fr);}
+  .tbl-wrap{margin:0 -12px;}
+  .m2{grid-template-columns:1fr;}
+  .groups-grid{grid-template-columns:1fr;}
+  .manual-grid{grid-template-columns:1fr;}
+  .sbtn{padding:6px 10px;font-size:11px;}
+}
+
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+</style>
 </head>
 <body>
 
 <!-- ══ Sticky Header Stack ══ -->
 <div class="sticky-hdr">
   <div id="dbWarn">⚠️ 此頁面必須搭配 db.js 使用，缺少該檔案將無法讀取或寫入任何資料。目前以 DEMO 模式運行。</div>
+
   <div class="topbar">
     <div class="tb-l">
-      <span style="font-size:17px;">📋</span>
+      <span style="font-size:17px;">🧑‍🏫</span>
       <div>
         <p class="tb-path">TeachingResources / T-02</p>
-        <h1 class="tb-title">功課管理</h1>
+        <h1 class="tb-title">日常課堂與分組工作台</h1>
       </div>
     </div>
     <div class="tb-r">
       <span id="dmoBadge">DEMO</span>
       <span class="dot" id="connDot" style="background:#F59E0B;"></span>
       <span id="connTxt">連接中…</span>
-      <a href="T_01_Resource.html" class="t01-link">📁 T-01</a>
+      <a href="T_01_Resource.html" class="nav-link">📁 T-01</a>
+      <a href="T_03_Progress.html" class="nav-link">📈 T-03</a>
     </div>
   </div>
-  <!-- Toolbar: segmented view switch + action -->
+
+  <div class="ctrlbar">
+    <div class="ctrl-grp">
+      <span class="ctrl-lbl">班別</span>
+      <select class="ctrl-sel" id="classSelect" onchange="onClassChange()">
+        <option value="3A">3A 班</option>
+        <option value="3B">3B 班</option>
+        <option value="3C">3C 班</option>
+      </select>
+    </div>
+    <div class="ctrl-grp">
+      <span class="ctrl-lbl">科目</span>
+      <select class="ctrl-sel" id="subjectSelect" onchange="onSubjectChange()">
+        <option value="all">全部科目</option>
+        <option value="數學科">數學科</option>
+        <option value="中文科">中文科</option>
+        <option value="英文科">英文科</option>
+        <option value="科學科">科學科</option>
+      </select>
+    </div>
+    <div class="ctrl-gap"></div>
+    <div class="ctrl-grp">
+      <span class="ctrl-lbl">DEMO 模式</span>
+      <label class="switch">
+        <input type="checkbox" id="demoToggle" onchange="setDemo(this.checked)">
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
   <div class="toolbar">
-    <div class="seg">
-      <button class="sbtn on" id="tab-class"   onclick="switchView('class')">🏫 一班</button>
-      <button class="sbtn"    id="tab-student" onclick="switchView('student')">👤 個人</button>
+    <div class="seg full">
+      <button class="sbtn on" id="tab-hw"  onclick="switchMain('hw')">📝 功課派發與批改</button>
+      <button class="sbtn"    id="tab-grp" onclick="switchMain('grp')">👥 一鍵智能分組</button>
     </div>
-    <div class="tb-gap"></div>
-    <button class="act-btn" onclick="openModal()">＋ 派發功課</button>
   </div>
 </div>
 
-<!-- ══════════ CLASS VIEW ══════════ -->
-<div id="view-class">
+<!-- ═══════════════════════════════════════════════════
+     分頁一：功課派發與批改
+═══════════════════════════════════════════════════ -->
+<div id="pane-hw">
+
+  <!-- ── LIST VIEW ── -->
+  <div id="hwv-list">
+    <div class="pv">
+      <div class="sec">
+        <div class="s3">
+          <div class="stat"><p class="stat-n ci" id="stat-total">—</p><p class="stat-l">全班人數</p></div>
+          <div class="stat"><p class="stat-n" id="stat-active">—</p><p class="stat-l">派發中</p></div>
+          <div class="stat"><p class="stat-n cr" id="stat-overdue">—</p><p class="stat-l">逾期人次</p></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ph">
+          <span class="ph-title">📊 功課列表（點擊進入批改）</span>
+          <button class="act-btn act-btn-primary" onclick="openDispatchModal()">＋ 派發功課</button>
+        </div>
+        <div id="hw-list-body"></div>
+      </div>
+
+      <div class="panel">
+        <div class="ph">
+          <span class="ph-title">👥 學生總覽</span>
+          <div class="flt-row" id="stu-filter-row">
+            <button class="flt on" onclick="filterStu('all',this)">全部</button>
+            <button class="flt"    onclick="filterStu('overdue',this)">有逾期</button>
+            <button class="flt"    onclick="filterStu('perfect',this)">全部已交</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th>學生</th>
+              <th class="tc">已交</th>
+              <th class="tc">未交</th>
+              <th class="tc">逾期</th>
+              <th class="tc">進度標記</th>
+              <th>狀態</th>
+            </tr></thead>
+            <tbody id="stu-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── GRADING VIEW ── -->
+  <div id="hwv-grading" style="display:none;">
+    <div class="pv">
+      <div class="sec" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button class="back-btn" onclick="backToList()">← 返回</button>
+        <div>
+          <p class="sd-nm" id="grd-title">—</p>
+          <p class="grd-meta" id="grd-meta">—</p>
+          <p class="grd-sum" id="grd-sum">—</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph"><span class="ph-title">📋 批改名單 · 順手標記進度</span></div>
+        <div id="grd-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STUDENT DETAIL VIEW ── -->
+  <div id="hwv-detail" style="display:none;">
+    <div class="pv">
+      <div class="sec" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button class="back-btn" onclick="backToList()">← 返回</button>
+        <div>
+          <p class="sd-nm" id="sd-name">—</p>
+          <p class="sd-sb">個人功課詳情 · <span id="sd-stage"></span></p>
+        </div>
+        <div class="ctrl-gap"></div>
+        <div class="qm-row" id="sd-qm"></div>
+      </div>
+
+      <div class="sec">
+        <div class="s4">
+          <div class="stat"><p class="stat-n ci" id="sd-tot">—</p><p class="stat-l">總功課</p></div>
+          <div class="stat"><p class="stat-n cg" id="sd-dn">—</p><p class="stat-l">已交</p></div>
+          <div class="stat"><p class="stat-n cy" id="sd-pe">—</p><p class="stat-l">待交</p></div>
+          <div class="stat"><p class="stat-n cr" id="sd-lt">—</p><p class="stat-l">逾期</p></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ph"><span class="ph-title">📄 功課紀錄</span></div>
+        <div class="tbl-wrap">
+          <table style="min-width:420px;">
+            <thead><tr>
+              <th>功課名稱</th><th>科目</th><th class="tc">發放</th><th class="tc">截止</th><th class="tc">狀態</th>
+            </tr></thead>
+            <tbody id="sd-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     分頁二：一鍵智能分組
+═══════════════════════════════════════════════════ -->
+<div id="pane-grp" style="display:none;">
   <div class="pv">
-
     <div class="sec">
-      <div class="s3">
-        <div class="stat"><p class="stat-n ci">32</p><p class="stat-l">全班人數</p></div>
-        <div class="stat"><p class="stat-n">4</p><p class="stat-l">派發中</p></div>
-        <div class="stat"><p class="stat-n cr">7</p><p class="stat-l">逾期人次</p></div>
+      <div class="seg">
+        <button class="sbtn on" id="gtab-setup"   onclick="switchGrpTab('setup')">✏️ 分組設定</button>
+        <button class="sbtn"    id="gtab-result"  onclick="switchGrpTab('result')">📋 分組結果</button>
+        <button class="sbtn"    id="gtab-history" onclick="switchGrpTab('history')">🕒 分組歷史</button>
       </div>
     </div>
+  </div>
 
-    <div class="panel">
-      <div class="ph"><span class="ph-title">📊 完成概況</span></div>
-      <div class="hw-blk">
-        <div class="hw-top">
-          <span class="hw-nm">第三章練習題 <span class="hw-si">· 數學科</span></span>
-          <span class="hw-ct">25 / 32</span>
+  <!-- SETUP -->
+  <div id="gpane-setup">
+    <div class="pv">
+      <div class="panel">
+        <p class="step-lbl">Step 1 · 分組依據</p>
+        <div class="method-grid">
+          <div class="m-card active" id="mc-level" onclick="selectMethod('level')">
+            <div class="mc-icon">📊</div>
+            <p class="mc-title">按成績 / 進度程度</p>
+            <p class="mc-desc">讀取後台學情與課堂標記</p>
+          </div>
+          <div class="m-card" id="mc-random" onclick="selectMethod('random')">
+            <div class="mc-icon">🎲</div>
+            <p class="mc-title">隨機分組</p>
+            <p class="mc-desc">系統隨機打散分配</p>
+          </div>
+          <div class="m-card" id="mc-manual" onclick="selectMethod('manual')">
+            <div class="mc-icon">✋</div>
+            <p class="mc-title">手動調整</p>
+            <p class="mc-desc">老師自行點選分配</p>
+          </div>
         </div>
-        <div class="bar-bg"><div class="bar-fg" style="width:78%"></div></div>
-        <p class="hw-dt">發放：11月05日 · 截止：11月15日</p>
       </div>
-      <div class="hw-blk">
-        <div class="hw-top">
-          <span class="hw-nm">閱讀報告：第二冊 <span class="hw-si">· 中文科</span></span>
-          <span class="hw-ct">16 / 32</span>
+
+      <div class="panel">
+        <p class="step-lbl">Step 2 · 分組策略</p>
+
+        <div id="opt-level">
+          <div class="info-box">📈 已讀取後台進度與課堂標記資料 · 共 <strong>10</strong> 位學生</div>
+          <p class="row-lbl">分組策略</p>
+          <div class="pill-row">
+            <button class="t-pill active" id="tp-homo"   onclick="selectType('homo')">同質分組（能力相近同組，方便分層教學）</button>
+            <button class="t-pill"        id="tp-hetero" onclick="selectType('hetero')">異質分組（強弱搭配，促進同儕互助）</button>
+          </div>
+          <div class="type-desc" id="type-desc">
+            同質分組：拔尖組 / 鞏固組 / 基礎組，老師可為不同組別派發不同難度的分層練習。
+          </div>
+          <div id="hetero-count-row" style="display:none;align-items:center;gap:10px;margin-top:10px;">
+            <label class="inp-lbl">分組數目</label>
+            <select id="hetero-count"><option>2</option><option selected>3</option><option>4</option></select>
+          </div>
         </div>
-        <div class="bar-bg"><div class="bar-fg" style="width:50%"></div></div>
-        <p class="hw-dt">發放：11月06日 · 截止：11月18日</p>
+
+        <div id="opt-random" style="display:none;">
+          <p class="row-lbl">共 <strong style="color:var(--text);">10</strong> 位學生，系統隨機打散平均分配</p>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <label class="inp-lbl">分組數目</label>
+            <select id="rand-count">
+              <option>2</option><option>3</option><option value="4" selected>4</option><option>5</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="opt-manual" style="display:none;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:13px;">
+            <label class="inp-lbl">建立組數</label>
+            <select id="manual-count" onchange="buildManualUI()">
+              <option>2</option><option>3</option><option value="4" selected>4</option><option>5</option>
+            </select>
+          </div>
+          <p class="row-lbl">未分配學生
+            <span style="color:var(--ind);">· 點選後點目標組別「＋ 加入」</span>
+          </p>
+          <div class="pool-wrap" id="unassigned-pool"></div>
+          <div class="manual-grid" id="manual-groups"></div>
+        </div>
       </div>
-      <div class="hw-blk">
-        <div class="hw-top">
-          <span class="hw-nm">英文作文 Unit 4 <span class="hw-si">· 英文科</span></span>
-          <span class="hw-ct">28 / 32</span>
-        </div>
-        <div class="bar-bg"><div class="bar-fg" style="width:88%"></div></div>
-        <p class="hw-dt ov">截止：11月08日 · 已逾期</p>
-      </div>
-      <div class="hw-blk">
-        <div class="hw-top">
-          <span class="hw-nm">科學實驗報告 <span class="hw-si">· 科學科</span></span>
-          <span class="hw-ct">29 / 32</span>
-        </div>
-        <div class="bar-bg"><div class="bar-fg" style="width:91%"></div></div>
-        <p class="hw-dt ov">截止：11月05日 · 已逾期</p>
+
+      <div class="gen-row" id="gen-row">
+        <button class="gen-btn" onclick="generateGroups()">⚡ 立即智能分組</button>
       </div>
     </div>
+  </div>
 
-    <div class="panel">
-      <div class="ph">
-        <span class="ph-title">👥 學生名單</span>
-        <div class="flt-row">
-          <button class="flt on" onclick="filterStu('all',this)">全部</button>
-          <button class="flt"    onclick="filterStu('overdue',this)">有逾期</button>
-          <button class="flt"    onclick="filterStu('perfect',this)">全部已交</button>
+  <!-- RESULT -->
+  <div id="gpane-result" style="display:none;">
+    <div class="pv">
+      <div class="panel">
+        <div class="res-hdr">
+          <div>
+            <p class="res-title" id="res-title">—</p>
+            <p class="res-meta"  id="res-meta">—</p>
+          </div>
+          <div class="res-actions">
+            <button id="lock-btn" class="act-btn" onclick="toggleLock()">🔓 鎖定分組</button>
+            <button class="act-btn act-btn-primary" onclick="saveHistory()">💾 儲存紀錄</button>
+          </div>
         </div>
-      </div>
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr>
-            <th>學生</th>
-            <th class="tc">已交</th>
-            <th class="tc">未交</th>
-            <th class="tc">逾期</th>
-            <th>狀態</th>
-          </tr></thead>
-          <tbody id="stu-tbody"></tbody>
-        </table>
+        <div class="groups-grid" id="res-groups"></div>
       </div>
     </div>
+  </div>
 
+  <!-- HISTORY -->
+  <div id="gpane-history" style="display:none;">
+    <div class="pv">
+      <div class="panel">
+        <p class="step-lbl">🕒 分組歷史紀錄</p>
+        <div id="history-list">
+          <p style="font-size:12px;color:var(--muted);text-align:center;padding:28px 0;">尚未有分組紀錄</p>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
-<!-- ══════════ STUDENT VIEW ══════════ -->
-<div id="view-student" style="display:none;">
-  <div class="pv">
-
-    <div class="sec" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-      <button class="back-btn" onclick="backToClass()">← 返回</button>
-      <div>
-        <p class="sd-nm" id="sd-name">—</p>
-        <p class="sd-sb">個人功課詳情</p>
-      </div>
-    </div>
-
-    <div class="sec">
-      <div class="s4">
-        <div class="stat"><p class="stat-n ci" id="sd-tot">—</p><p class="stat-l">總功課</p></div>
-        <div class="stat"><p class="stat-n cg" id="sd-dn">—</p><p class="stat-l">已交</p></div>
-        <div class="stat"><p class="stat-n cy" id="sd-pe">—</p><p class="stat-l">待交</p></div>
-        <div class="stat"><p class="stat-n cr" id="sd-lt">—</p><p class="stat-l">逾期</p></div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="ph"><span class="ph-title">📄 功課紀錄</span></div>
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr>
-            <th>功課名稱</th>
-            <th>科目</th>
-            <th class="tc">發放</th>
-            <th class="tc">截止</th>
-            <th class="tc">逾期</th>
-            <th class="tc">狀態</th>
-          </tr></thead>
-          <tbody id="sd-tbody"></tbody>
-        </table>
-      </div>
-    </div>
-
-  </div>
-</div>
-
-<!-- ══════════ MODAL ══════════ -->
+<!-- ══════════ MODAL：派發功課 ══════════ -->
 <div class="mbg" id="addModal">
   <div class="mbox">
-    <div class="mhd">派發新功課 <span class="mx" onclick="closeModal()">✕</span></div>
+    <div class="mhd">派發新功課 / 分層練習 <span class="mx" onclick="closeModal()">✕</span></div>
     <div class="mf">
       <label>功課標題</label>
       <input type="text" id="hw-title" placeholder="例：第五章練習題"/>
@@ -369,6 +685,18 @@
       <div class="mf"><label>發放日期</label><input type="date" id="hw-assign"/></div>
       <div class="mf"><label>截止日期</label><input type="date" id="hw-due"/></div>
     </div>
+
+    <div class="mf">
+      <label>指派對象</label>
+      <div class="pill-row">
+        <button type="button" class="t-pill active" id="tmode-all"   onclick="setTargetMode('all')">全班統一派發</button>
+        <button type="button" class="t-pill"        id="tmode-group" onclick="setTargetMode('group')">依小組派發（分層練習）</button>
+      </div>
+      <div id="target-group-wrap" style="display:none;">
+        <div class="target-opt-row" id="target-group-list"></div>
+      </div>
+    </div>
+
     <div class="mf">
       <label>附上教學資源（T-01）</label>
       <select id="hw-res">
@@ -389,197 +717,711 @@
   </div>
 </div>
 
+<!-- ══════════ MODAL：重新命名小組 ══════════ -->
+<div class="mbg" id="modal-name">
+  <div class="mbox">
+    <p class="mbox-title">✏️ 修改組別名稱</p>
+    <input class="m-inp" id="name-input" type="text"/>
+    <div class="m-row">
+      <button class="m-cancel" onclick="closeModal('modal-name')">取消</button>
+      <button class="m-ok"     onclick="confirmName()">確認</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"><span id="toastMsg"></span></div>
 
 <script>
 /* ═══════════════════════════════════════
-   DB.JS 接口
+   DB 接口
 ═══════════════════════════════════════ */
 let _demo = false;
 
 const AppDB = {
   async dispatch(payload) {
-    if (_demo) { showToast('📤 DEMO：請先接駁 db.js 再派發功課'); return false; }
-    if (window.DB?.insert) {
-      try {
-        await window.DB.insert('homeworks', payload);
-        showToast('✅ 功課已成功派發');
-        return true;
-      } catch(e) { showToast('❌ 派發失敗：' + e.message); return false; }
-    }
-    showToast('⚠️ db.js 未提供 insert 方法');
-    return false;
+    if (_demo || !window.DB?.insert) return false;
+    try { await window.DB.insert('homeworks', payload); return true; }
+    catch(e) { return false; }
   },
-  async updateStatus(hwId, studentId, status) {
-    if (_demo || !window.DB?.update) return;
-    try { await window.DB.update('hw_submissions',{status},{hw_id:hwId,student_id:studentId}); } catch {}
+  async saveGrouping(payload) {
+    if (_demo || !window.DB?.insert) return false;
+    try { await window.DB.insert('group_sessions', payload); return true; }
+    catch(e) { return false; }
+  },
+  async syncProgress(name, stage) {
+    if (_demo || !window.DB?.update) return false;
+    try { await window.DB.update('student_progress', {stage}, {name}); return true; }
+    catch(e) { return false; }
   }
 };
 
 /* ═══════════════════════════════════════
-   DEMO DATA
+   共用資料（全局唯一真相來源）
 ═══════════════════════════════════════ */
-const homeworks = [
-  {id:1, name:'第三章練習題',    subject:'數學科', assigned:'2026-11-05', due:'2026-11-15'},
-  {id:2, name:'閱讀報告：第二冊', subject:'中文科', assigned:'2026-11-06', due:'2026-11-18'},
-  {id:3, name:'英文作文 Unit 4',  subject:'英文科', assigned:'2026-10-28', due:'2026-11-08'},
-  {id:4, name:'科學實驗報告',    subject:'科學科', assigned:'2026-10-25', due:'2026-11-05'},
+const PG = {
+  ahead:  { icon:'🚀', label:'🚀 超前', cls:'sc-ahead'  },
+  on:     { icon:'✅', label:'✅ 達標', cls:'sc-on'     },
+  behind: { icon:'⚠️', label:'⚠️ 落後', cls:'sc-behind' },
+};
+const ORDER = { ahead:1, on:2, behind:3 };
+const GC = [
+  { bg:'gc0-bg', bd:'gc0-bd', dot:'gc0-dot', tx:'gc0-tx' },
+  { bg:'gc1-bg', bd:'gc1-bd', dot:'gc1-dot', tx:'gc1-tx' },
+  { bg:'gc2-bg', bd:'gc2-bd', dot:'gc2-dot', tx:'gc2-tx' },
+  { bg:'gc3-bg', bd:'gc3-bd', dot:'gc3-dot', tx:'gc3-tx' },
+  { bg:'gc4-bg', bd:'gc4-bd', dot:'gc4-dot', tx:'gc4-tx' },
+  { bg:'gc5-bg', bd:'gc5-bd', dot:'gc5-dot', tx:'gc5-tx' },
 ];
 
-const students = [
-  {name:'陳大文', hw:{1:'done',   2:'done',    3:'done',    4:'done'   }},
-  {name:'李小明', hw:{1:'done',   2:'pending', 3:'late',    4:'done'   }},
-  {name:'黃美儀', hw:{1:'done',   2:'done',    3:'done',    4:'done'   }},
-  {name:'張志偉', hw:{1:'pending',2:'pending', 3:'late',    4:'late'   }},
-  {name:'吳嘉欣', hw:{1:'done',   2:'done',    3:'done',    4:'done'   }},
-  {name:'劉建華', hw:{1:'done',   2:'pending', 3:'done',    4:'done'   }},
-  {name:'何俊傑', hw:{1:'pending',2:'pending', 3:'late',    4:'pending'}},
-  {name:'林家豪', hw:{1:'pending',2:'pending', 3:'done',    4:'done'   }},
-  {name:'鄭詠琳', hw:{1:'pending',2:'done',    3:'done',    4:'done'   }},
-  {name:'周子浩', hw:{1:'pending',2:'pending', 3:'late',    4:'late'   }},
+let studentProgress = {
+  '陳大文':'ahead', '李小明':'on', '黃美儀':'ahead', '張志偉':'behind', '吳嘉欣':'ahead',
+  '劉建華':'on',    '何俊傑':'behind', '林家豪':'on', '鄭詠琳':'on', '周子浩':'behind'
+};
+const STUDENT_NAMES = Object.keys(studentProgress);
+
+let submissions = {
+  1:{'陳大文':'done','李小明':'done','黃美儀':'done','張志偉':'pending','吳嘉欣':'done','劉建華':'done','何俊傑':'pending','林家豪':'pending','鄭詠琳':'pending','周子浩':'pending'},
+  2:{'陳大文':'done','李小明':'pending','黃美儀':'done','張志偉':'pending','吳嘉欣':'done','劉建華':'pending','何俊傑':'pending','林家豪':'pending','鄭詠琳':'done','周子浩':'pending'},
+  3:{'陳大文':'done','李小明':'late','黃美儀':'done','張志偉':'late','吳嘉欣':'done','劉建華':'done','何俊傑':'late','林家豪':'done','鄭詠琳':'done','周子浩':'late'},
+  4:{'陳大文':'done','李小明':'done','黃美儀':'done','張志偉':'late','吳嘉欣':'done','劉建華':'done','何俊傑':'pending','林家豪':'done','鄭詠琳':'done','周子浩':'late'},
+};
+
+let homeworks = [
+  {id:1,name:'第三章練習題',    subject:'數學科', assigned:'2026-11-05', due:'2026-11-15', resource:'', note:'', targetMode:'all', targetGroupNames:['全班'], studentNames:[...STUDENT_NAMES]},
+  {id:2,name:'閱讀報告：第二冊', subject:'中文科', assigned:'2026-11-06', due:'2026-11-18', resource:'', note:'', targetMode:'all', targetGroupNames:['全班'], studentNames:[...STUDENT_NAMES]},
+  {id:3,name:'英文作文 Unit 4',  subject:'英文科', assigned:'2026-10-28', due:'2026-11-08', resource:'', note:'', targetMode:'all', targetGroupNames:['全班'], studentNames:[...STUDENT_NAMES]},
+  {id:4,name:'科學實驗報告',    subject:'科學科', assigned:'2026-10-25', due:'2026-11-05', resource:'', note:'', targetMode:'all', targetGroupNames:['全班'], studentNames:[...STUDENT_NAMES]},
 ];
 
-const today = new Date('2026-11-12');
-function daysOverdue(s){ return Math.max(0,Math.floor((today-new Date(s))/86400000)); }
-function fmtDate(s){ const d=new Date(s); return `${d.getMonth()+1}月${d.getDate()}日`; }
+function fmtDate(s){ if(!s) return '—'; const d=new Date(s); if(isNaN(d)) return s; return `${d.getMonth()+1}月${d.getDate()}日`; }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
 
 /* ═══════════════════════════════════════
-   BUILD STUDENT TABLE
+   主分頁切換
 ═══════════════════════════════════════ */
-function buildStuTable(filter='all'){
-  const tbody=document.getElementById('stu-tbody');
-  tbody.innerHTML='';
-  students.forEach(s=>{
-    const vals=Object.values(s.hw);
-    const done   =vals.filter(v=>v==='done').length;
-    const pending=vals.filter(v=>v==='pending').length;
-    const late   =vals.filter(v=>v==='late').length;
-    if(filter==='overdue' && late===0) return;
-    if(filter==='perfect' && (pending>0||late>0)) return;
-    const badge=late>0
-      ?`<span class="bdg b-l">⚠ 有逾期</span>`
-      :pending>0
-        ?`<span class="bdg b-p">⏳ 待交</span>`
-        :`<span class="bdg b-d">✓ 全部已交</span>`;
-    const tr=document.createElement('tr');
-    tr.innerHTML=`
-      <td><span class="nm">${s.name}</span></td>
+function switchMain(t){
+  document.getElementById('pane-hw').style.display  = t==='hw'  ? '' : 'none';
+  document.getElementById('pane-grp').style.display = t==='grp' ? '' : 'none';
+  document.getElementById('tab-hw').classList.toggle('on',  t==='hw');
+  document.getElementById('tab-grp').classList.toggle('on', t==='grp');
+}
+
+/* ══════════ 控制列 ══════════ */
+let subjectFilter = 'all';
+function onSubjectChange(){
+  subjectFilter = document.getElementById('subjectSelect').value;
+  renderHwList();
+}
+function onClassChange(){
+  const sel = document.getElementById('classSelect');
+  if (sel.value !== '3A') {
+    showToast('📌 示範資料僅包含 3A 班，暫以 3A 班資料顯示');
+    sel.value = '3A';
+  }
+}
+function setDemo(val){
+  _demo = val;
+  updateDemoUI();
+  showToast(val ? '🟡 已切換為 DEMO 模式（不會寫入 db.js）' : '🟢 已切換為正式模式');
+}
+function updateDemoUI(){
+  document.getElementById('dbWarn').style.display   = _demo ? '' : 'none';
+  document.getElementById('dmoBadge').style.display = _demo ? '' : 'none';
+  document.getElementById('connTxt').textContent    = _demo ? 'DEMO 模式' : (window.DB ? 'db.js 已接駁' : '連接中…');
+  document.getElementById('connDot').style.background = _demo ? '#F59E0B' : (window.DB ? '#22C55E' : '#F59E0B');
+  document.getElementById('demoToggle').checked = _demo;
+}
+
+/* ═══════════════════════════════════════
+   分頁一：List / Grading / Detail 視圖切換
+═══════════════════════════════════════ */
+let hwSubView = 'list';
+let currentHwId = null;
+let currentDetailName = null;
+let currentStuFilter = 'all';
+
+function showHwSubView(view){
+  hwSubView = view;
+  document.getElementById('hwv-list').style.display    = view==='list'    ? '' : 'none';
+  document.getElementById('hwv-grading').style.display  = view==='grading'? '' : 'none';
+  document.getElementById('hwv-detail').style.display   = view==='detail' ? '' : 'none';
+}
+function backToList(){ showHwSubView('list'); renderAll(); }
+
+/* ── 統計 ── */
+function renderTopStats(){
+  document.getElementById('stat-total').textContent  = STUDENT_NAMES.length;
+  document.getElementById('stat-active').textContent = homeworks.length;
+  let overdue = 0;
+  homeworks.forEach(hw => hw.studentNames.forEach(n => { if (submissions[hw.id][n]==='late') overdue++; }));
+  document.getElementById('stat-overdue').textContent = overdue;
+}
+
+/* ── 功課列表 ── */
+function renderHwList(){
+  const body = document.getElementById('hw-list-body');
+  body.innerHTML = '';
+  const list = homeworks.filter(hw => subjectFilter==='all' || hw.subject===subjectFilter);
+  if (!list.length){
+    body.innerHTML = '<p style="font-size:12px;color:var(--muted);text-align:center;padding:16px 0;">此科目暫無功課紀錄</p>';
+    return;
+  }
+  list.forEach(hw => {
+    const subs = submissions[hw.id] || {};
+    const total = hw.studentNames.length;
+    const done  = hw.studentNames.filter(n => subs[n]==='done').length;
+    const lateExists = hw.studentNames.some(n => subs[n]==='late');
+    const pct = total ? Math.round(done/total*100) : 0;
+    const targetTxt = hw.targetMode==='all' ? '🎯 全班' : `🎯 ${hw.targetGroupNames.join('、')}`;
+    const div = document.createElement('div');
+    div.className = 'hw-blk';
+    div.style.cursor = 'pointer';
+    div.innerHTML = `
+      <div class="hw-top">
+        <span class="hw-nm">${hw.name} <span class="hw-si">· ${hw.subject}</span></span>
+        <span class="hw-ct">已交 ${done} / ${total}</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fg" style="width:${pct}%"></div></div>
+      <p class="hw-dt ${lateExists?'ov':''}">${targetTxt} · 截止：${fmtDate(hw.due)}${lateExists?' · ⚠ 有學生逾期':''}</p>`;
+    div.onclick = () => openGrading(hw.id);
+    body.appendChild(div);
+  });
+}
+
+/* ── 學生總覽 ── */
+function getStudentCounts(name){
+  const myHw = homeworks.filter(h => h.studentNames.includes(name));
+  let done=0, pending=0, late=0;
+  myHw.forEach(hw => {
+    const s = submissions[hw.id][name];
+    if (s==='done') done++; else if (s==='late') late++; else pending++;
+  });
+  return { done, pending, late, total: myHw.length };
+}
+function filterStu(type, btn){
+  currentStuFilter = type;
+  document.querySelectorAll('#stu-filter-row .flt').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  renderStuOverview(type);
+}
+function renderStuOverview(filter='all'){
+  const tbody = document.getElementById('stu-tbody');
+  tbody.innerHTML = '';
+  STUDENT_NAMES.forEach(name => {
+    const { done, pending, late } = getStudentCounts(name);
+    if (filter==='overdue' && late===0) return;
+    if (filter==='perfect' && (pending>0 || late>0)) return;
+    const badge = late>0 ? `<span class="bdg b-l">⚠ 有逾期</span>`
+               : pending>0 ? `<span class="bdg b-p">⏳ 待交</span>`
+               : `<span class="bdg b-d">✓ 全部已交</span>`;
+    const stage = studentProgress[name];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="nm">${name}</span></td>
       <td class="tc" style="color:#22C55E;font-weight:600;">${done}</td>
       <td class="tc" style="color:#F59E0B;font-weight:600;">${pending||'<span class="dash">—</span>'}</td>
       <td class="tc" style="color:#EF4444;font-weight:600;">${late||'<span class="dash">—</span>'}</td>
+      <td class="tc">
+        <div class="qm-row" style="justify-content:center;">
+          <button class="qm-btn qm-ahead ${stage==='ahead'?'active':''}" onclick="event.stopPropagation();setProgress('${name}','ahead')">🚀</button>
+          <button class="qm-btn qm-on ${stage==='on'?'active':''}" onclick="event.stopPropagation();setProgress('${name}','on')">✅</button>
+          <button class="qm-btn qm-behind ${stage==='behind'?'active':''}" onclick="event.stopPropagation();setProgress('${name}','behind')">⚠️</button>
+        </div>
+      </td>
       <td>${badge}</td>`;
-    tr.addEventListener('click',()=>openStudentDetail(s));
+    tr.addEventListener('click', () => openDetail(name));
     tbody.appendChild(tr);
   });
 }
 
-/* ═══════════════════════════════════════
-   STUDENT DETAIL
-═══════════════════════════════════════ */
-function openStudentDetail(s){
-  const vals   =Object.values(s.hw);
-  const done   =vals.filter(v=>v==='done').length;
-  const pending=vals.filter(v=>v==='pending').length;
-  const late   =vals.filter(v=>v==='late').length;
-  document.getElementById('sd-name').textContent=`👤 ${s.name}`;
-  document.getElementById('sd-tot').textContent=vals.length;
-  document.getElementById('sd-dn').textContent=done;
-  document.getElementById('sd-pe').textContent=pending;
-  document.getElementById('sd-lt').textContent=late;
-  const tbody=document.getElementById('sd-tbody');
-  tbody.innerHTML='';
-  homeworks.forEach(hw=>{
-    const status=s.hw[hw.id];
-    const overdue=daysOverdue(hw.due);
-    const isLate=status==='late';
-    const badge=status==='done'   ?`<span class="bdg b-d">✓ 已交</span>`
-               :status==='pending'?`<span class="bdg b-p">⏳ 待交</span>`
-               :                   `<span class="bdg b-l">⚠ 逾期</span>`;
-    const tr=document.createElement('tr');
-    if(isLate) tr.className='late-row';
-    tr.innerHTML=`
+/* ── 批改視圖 ── */
+function openGrading(id){ currentHwId = id; showHwSubView('grading'); renderGradingView(); }
+function renderGradingView(){
+  const hw = homeworks.find(h => h.id === currentHwId);
+  if (!hw) { backToList(); return; }
+  document.getElementById('grd-title').textContent = `📋 ${hw.name}`;
+  document.getElementById('grd-meta').textContent =
+    `${hw.subject} · 發放 ${fmtDate(hw.assigned)} · 截止 ${fmtDate(hw.due)} · 指派：${hw.targetMode==='all'?'全班':hw.targetGroupNames.join('、')}`;
+  const doneN = hw.studentNames.filter(n => submissions[hw.id][n]==='done').length;
+  const lateN = hw.studentNames.filter(n => submissions[hw.id][n]==='late').length;
+  const pendN = hw.studentNames.length - doneN - lateN;
+  document.getElementById('grd-sum').textContent = `已交 ${doneN} ・ 未交 ${pendN} ・ 逾期 ${lateN}`;
+
+  const body = document.getElementById('grd-body');
+  body.innerHTML = '';
+  hw.studentNames.forEach(name => {
+    const status = submissions[hw.id][name];
+    const stage = studentProgress[name];
+    const row = document.createElement('div');
+    row.className = 'grd-row';
+    row.innerHTML = `
+      <div class="grd-l">
+        <span class="nm">${name}</span>
+        <span class="bdg-stage ${PG[stage].cls}">${PG[stage].label}</span>
+      </div>
+      <div class="stat-seg">
+        <button class="stbtn ${status==='done'?'on-done':''}"    onclick="setStatus(${hw.id},'${name}','done')">已交</button>
+        <button class="stbtn ${status==='pending'?'on-pend':''}" onclick="setStatus(${hw.id},'${name}','pending')">未交</button>
+        <button class="stbtn ${status==='late'?'on-late':''}"    onclick="setStatus(${hw.id},'${name}','late')">逾期</button>
+      </div>
+      <div class="qm-row">
+        <button class="qm-btn qm-ahead ${stage==='ahead'?'active':''}"  onclick="setProgress('${name}','ahead')">🚀 超前</button>
+        <button class="qm-btn qm-on ${stage==='on'?'active':''}"       onclick="setProgress('${name}','on')">✅ 達標</button>
+        <button class="qm-btn qm-behind ${stage==='behind'?'active':''}" onclick="setProgress('${name}','behind')">⚠️ 落後</button>
+      </div>`;
+    body.appendChild(row);
+  });
+}
+function setStatus(hwId, name, status){
+  submissions[hwId][name] = status;
+  renderGradingView();
+  renderTopStats();
+  renderHwList();
+  renderStuOverview(currentStuFilter);
+  showToast(`已更新 ${name} 的繳交狀態`);
+}
+function setProgress(name, stage){
+  studentProgress[name] = stage;
+  AppDB.syncProgress(name, stage).catch(()=>{});
+  renderAll();
+  showToast(`✅ 已將「${name}」標記為「${PG[stage].label}」，已自動同步至後台進度庫及學情分析報表`);
+}
+
+/* ── 學生詳情視圖 ── */
+function openDetail(name){ currentDetailName = name; showHwSubView('detail'); renderDetailView(); }
+function renderDetailView(){
+  const name = currentDetailName;
+  const stage = studentProgress[name];
+  document.getElementById('sd-name').textContent  = `👤 ${name}`;
+  document.getElementById('sd-stage').innerHTML   = `<span class="bdg-stage ${PG[stage].cls}">${PG[stage].label}</span>`;
+  document.getElementById('sd-qm').innerHTML = `
+    <button class="qm-btn qm-ahead ${stage==='ahead'?'active':''}"  onclick="setProgress('${name}','ahead')">🚀 超前</button>
+    <button class="qm-btn qm-on ${stage==='on'?'active':''}"       onclick="setProgress('${name}','on')">✅ 達標</button>
+    <button class="qm-btn qm-behind ${stage==='behind'?'active':''}" onclick="setProgress('${name}','behind')">⚠️ 落後</button>`;
+
+  const myHw = homeworks.filter(h => h.studentNames.includes(name));
+  let done=0, pend=0, late=0;
+  const tbody = document.getElementById('sd-tbody');
+  tbody.innerHTML = '';
+  myHw.forEach(hw => {
+    const st = submissions[hw.id][name];
+    if (st==='done') done++; else if (st==='late') late++; else pend++;
+    const badge = st==='done' ? `<span class="bdg b-d">✓ 已交</span>`
+                : st==='late' ? `<span class="bdg b-l">⚠ 逾期</span>`
+                : `<span class="bdg b-p">⏳ 待交</span>`;
+    const tr = document.createElement('tr');
+    if (st==='late') tr.className = 'late-row';
+    tr.innerHTML = `
       <td style="font-weight:600;">${hw.name}</td>
       <td style="font-size:11px;color:var(--muted);white-space:nowrap;">${hw.subject}</td>
       <td class="tc" style="font-size:11px;color:var(--muted);">${fmtDate(hw.assigned)}</td>
       <td class="tc" style="font-size:11px;color:var(--muted);">${fmtDate(hw.due)}</td>
-      <td class="tc">${isLate?`<span style="color:#EF4444;font-weight:600;">+${overdue}日</span>`:'<span class="dash">—</span>'}</td>
       <td class="tc">${badge}</td>`;
     tbody.appendChild(tr);
   });
-  switchView('student');
-}
-
-function backToClass(){ switchView('class'); }
-
-/* ═══════════════════════════════════════
-   FILTER / SWITCH
-═══════════════════════════════════════ */
-function filterStu(type,btn){
-  document.querySelectorAll('.flt').forEach(b=>b.classList.remove('on'));
-  btn.classList.add('on');
-  buildStuTable(type);
-}
-
-function switchView(v){
-  document.getElementById('view-class').style.display   = v==='class'   ? '' : 'none';
-  document.getElementById('view-student').style.display = v==='student' ? '' : 'none';
-  document.getElementById('tab-class').classList.toggle('on',   v==='class');
-  document.getElementById('tab-student').classList.toggle('on', v==='student');
+  document.getElementById('sd-tot').textContent = myHw.length;
+  document.getElementById('sd-dn').textContent  = done;
+  document.getElementById('sd-pe').textContent  = pend;
+  document.getElementById('sd-lt').textContent  = late;
 }
 
 /* ═══════════════════════════════════════
-   MODAL
+   派發功課 Modal（含指派對象：全班 / 小組）
 ═══════════════════════════════════════ */
-function openModal() { document.getElementById('addModal').classList.add('show'); }
-function closeModal(){ document.getElementById('addModal').classList.remove('show'); }
+let targetMode = 'all';
+function openDispatchModal(opts = {}){
+  document.getElementById('hw-title').value  = opts.presetTitle || '';
+  document.getElementById('hw-subj').value   = subjectFilter!=='all' ? subjectFilter : '數學科';
+  document.getElementById('hw-assign').value = '';
+  document.getElementById('hw-due').value    = '';
+  document.getElementById('hw-res').value    = '';
+  document.getElementById('hw-note').value   = '';
+  const presetIdx = opts.presetGroupIndices || [];
+  setTargetMode(presetIdx.length ? 'group' : 'all', presetIdx);
+  document.getElementById('addModal').classList.add('show');
+}
+function closeModal(id='addModal'){ document.getElementById(id).classList.remove('show'); }
 
+function setTargetMode(mode, checkedIdx=[]){
+  targetMode = mode;
+  document.getElementById('tmode-all').classList.toggle('active', mode==='all');
+  document.getElementById('tmode-group').classList.toggle('active', mode==='group');
+  document.getElementById('target-group-wrap').style.display = mode==='group' ? '' : 'none';
+  if (mode==='group') renderTargetGroupList(checkedIdx);
+}
+function renderTargetGroupList(checkedIdx=[]){
+  const wrap = document.getElementById('target-group-list');
+  if (!groups.length){
+    wrap.innerHTML = '<p style="font-size:11px;color:var(--muted);">尚未建立任何小組，請先至「👥 一鍵智能分組」建立小組，或選擇「全班統一派發」。</p>';
+    return;
+  }
+  wrap.innerHTML = groups.map((g, gi) => {
+    const col = GC[g.ci % GC.length];
+    const checked = checkedIdx.includes(gi) ? 'checked' : '';
+    return `<label class="target-opt">
+      <input type="checkbox" value="${gi}" ${checked}>
+      <span class="gcard-dot ${col.dot}"></span>
+      <span>${g.name} <span style="color:var(--muted);">(${g.students.length} 人)</span></span>
+    </label>`;
+  }).join('');
+}
 function confirmDispatch(){
-  const title=(document.getElementById('hw-title').value||'').trim();
-  if(!title){ showToast('⚠️ 請輸入功課標題'); return; }
-  const payload={
-    name:    title,
+  const title = (document.getElementById('hw-title').value || '').trim();
+  if (!title){ showToast('⚠️ 請輸入功課標題'); return; }
+
+  let studentNames = [], targetGroupNames = [];
+  if (targetMode === 'all'){
+    studentNames = [...STUDENT_NAMES];
+    targetGroupNames = ['全班'];
+  } else {
+    const checked = [...document.querySelectorAll('#target-group-list input[type=checkbox]:checked')].map(i => parseInt(i.value));
+    if (!checked.length){ showToast('⚠️ 請至少選擇一個小組'); return; }
+    checked.forEach(gi => {
+      targetGroupNames.push(groups[gi].name);
+      groups[gi].students.forEach(n => { if (!studentNames.includes(n)) studentNames.push(n); });
+    });
+  }
+
+  const id = Date.now();
+  const hw = {
+    id, name: title,
     subject: document.getElementById('hw-subj').value,
-    assigned:document.getElementById('hw-assign').value,
-    due:     document.getElementById('hw-due').value,
-    resource:document.getElementById('hw-res').value,
-    note:    document.getElementById('hw-note').value,
-    ts:      new Date().toISOString()
+    assigned: document.getElementById('hw-assign').value || todayStr(),
+    due: document.getElementById('hw-due').value || todayStr(),
+    resource: document.getElementById('hw-res').value,
+    note: document.getElementById('hw-note').value,
+    targetMode, targetGroupNames, studentNames
   };
-  AppDB.dispatch(payload).then(ok=>{ if(ok) closeModal(); });
-  if(_demo) closeModal();
+  submissions[id] = {};
+  studentNames.forEach(n => submissions[id][n] = 'pending');
+  homeworks.unshift(hw);
+  AppDB.dispatch(hw).catch(()=>{});
+
+  showToast(`✅ 已派發「${title}」至 ${targetMode==='all' ? '全班' : targetGroupNames.join('、')}`);
+  closeModal();
+  showHwSubView('list');
+  renderAll();
+}
+document.getElementById('addModal').addEventListener('click', function(e){ if (e.target===this) closeModal(); });
+document.getElementById('modal-name').addEventListener('click', function(e){ if (e.target===this) closeModal('modal-name'); });
+
+/* ═══════════════════════════════════════
+   renderAll：串連全頁即時更新
+═══════════════════════════════════════ */
+function renderAll(){
+  renderTopStats();
+  renderHwList();
+  renderStuOverview(currentStuFilter);
+  if (hwSubView==='grading' && currentHwId!=null) renderGradingView();
+  if (hwSubView==='detail' && currentDetailName) renderDetailView();
+  renderGroupResult();
 }
 
-document.getElementById('addModal').addEventListener('click',function(e){
-  if(e.target===this) closeModal();
-});
+/* ═══════════════════════════════════════
+   分頁二：一鍵智能分組
+═══════════════════════════════════════ */
+let method = 'level';
+let groupType = 'homo';
+let groups = [];
+let locked = false;
+let editGi = null;
+let hist = [];
+let mPool = [];
+let mGrps = [];
+let mSel = null;
+
+function switchGrpTab(t){
+  ['setup','result','history'].forEach(id => {
+    document.getElementById('gpane-'+id).style.display = id===t ? '' : 'none';
+    document.getElementById('gtab-'+id).classList.toggle('on', id===t);
+  });
+  if (t==='result') renderGroupResult();
+  if (t==='history') renderHistoryList();
+}
+
+function selectMethod(m){
+  method = m;
+  ['level','random','manual'].forEach(id => {
+    document.getElementById('mc-'+id).classList.toggle('active', id===m);
+    document.getElementById('opt-'+id).style.display = id===m ? '' : 'none';
+  });
+  if (m !== 'manual'){
+    document.getElementById('gen-row').style.display = 'flex';
+  } else {
+    document.getElementById('gen-row').style.display = 'none';
+    buildManualUI();
+  }
+}
+function selectType(t){
+  groupType = t;
+  document.getElementById('tp-homo').classList.toggle('active',   t==='homo');
+  document.getElementById('tp-hetero').classList.toggle('active', t==='hetero');
+  document.getElementById('type-desc').textContent = t==='homo'
+    ? '同質分組：拔尖組 / 鞏固組 / 基礎組，老師可為不同組別派發不同難度的分層練習。'
+    : '異質分組：每組包含不同程度學生，高低混合，讓超前生帶動落後生，適合協作學習。';
+  document.getElementById('hetero-count-row').style.display = t==='hetero' ? 'flex' : 'none';
+}
+
+/* ── 手動分組 UI ── */
+function buildManualUI(){
+  const n = parseInt(document.getElementById('manual-count').value);
+  mPool = [...STUDENT_NAMES];
+  mGrps = Array.from({ length:n }, () => []);
+  mSel = null;
+  renderManualUI();
+}
+function renderManualUI(){
+  const pool = document.getElementById('unassigned-pool');
+  pool.innerHTML = '';
+  if (mPool.length === 0){
+    pool.innerHTML = '<span class="pool-empty">所有學生已分配 ✅ · 請點「立即智能分組」</span>';
+    document.getElementById('gen-row').style.display = 'flex';
+  } else {
+    document.getElementById('gen-row').style.display = 'none';
+    mPool.forEach((name, i) => {
+      const stage = studentProgress[name];
+      const c = document.createElement('div');
+      c.className = `s-chip ${PG[stage].cls}${mSel===i ? ' picking' : ''}`;
+      c.textContent = name;
+      c.onclick = () => { mSel = (mSel===i ? null : i); renderManualUI(); };
+      pool.appendChild(c);
+    });
+  }
+  const cont = document.getElementById('manual-groups');
+  cont.innerHTML = '';
+  mGrps.forEach((names, gi) => {
+    const col = GC[gi % GC.length];
+    const div = document.createElement('div');
+    div.className = `mgrp ${col.bg} ${col.bd}`;
+    const hdr = document.createElement('div');
+    hdr.className = 'mgrp-hd';
+    hdr.innerHTML = `<span class="mgrp-nm ${col.tx}">第 ${gi+1} 組 · ${names.length} 人</span>`;
+    if (mSel !== null){
+      const btn = document.createElement('button');
+      btn.className = 'mgrp-add'; btn.textContent = '＋ 加入';
+      btn.onclick = () => assignManual(gi);
+      hdr.appendChild(btn);
+    }
+    div.appendChild(hdr);
+    const chips = document.createElement('div');
+    chips.className = 'mgrp-chips';
+    if (!names.length){
+      chips.innerHTML = '<span style="font-size:11px;color:var(--muted);">尚未分配學生</span>';
+    } else {
+      names.forEach((name, si) => {
+        const stage = studentProgress[name];
+        const chip = document.createElement('div');
+        chip.className = `s-chip ${PG[stage].cls}`;
+        chip.innerHTML = `${name}<span style="opacity:.5;margin-left:3px;font-size:10px;cursor:pointer;" onclick="removeManual(${gi},${si})">✕</span>`;
+        chips.appendChild(chip);
+      });
+    }
+    div.appendChild(chips);
+    cont.appendChild(div);
+  });
+}
+function assignManual(gi){
+  if (mSel === null) return;
+  mGrps[gi].push(mPool[mSel]);
+  mPool.splice(mSel, 1);
+  mSel = null;
+  renderManualUI();
+}
+function removeManual(gi, si){
+  mPool.push(mGrps[gi][si]);
+  mGrps[gi].splice(si, 1);
+  mSel = null;
+  document.getElementById('gen-row').style.display = 'none';
+  renderManualUI();
+}
+
+/* ── 產生分組 ── */
+function generateGroups(){
+  let result = [];
+  if (method === 'level'){
+    if (groupType === 'homo'){
+      [['ahead','🚀 拔尖組'],['on','✅ 鞏固組'],['behind','🛟 基礎組']].forEach(([stage,name],i) => {
+        const members = STUDENT_NAMES.filter(n => studentProgress[n] === stage);
+        if (members.length) result.push({ name, ci:i, students:[...members] });
+      });
+    } else {
+      const n = parseInt(document.getElementById('hetero-count').value);
+      const sorted = [...STUDENT_NAMES].sort((a,b) => ORDER[studentProgress[a]] - ORDER[studentProgress[b]]);
+      for (let i=0; i<n; i++) result.push({ name:`第 ${i+1} 組`, ci:i, students:[] });
+      sorted.forEach((n2,i) => result[i % n].students.push(n2));
+    }
+  } else if (method === 'random'){
+    const n = parseInt(document.getElementById('rand-count').value);
+    const shuffled = [...STUDENT_NAMES].sort(() => Math.random() - .5);
+    for (let i=0; i<n; i++) result.push({ name:`第 ${i+1} 組`, ci:i, students:[] });
+    shuffled.forEach((n2,i) => result[i % n].students.push(n2));
+  } else {
+    if (mPool.length > 0){ showToast('⚠ 仍有學生未分配'); return; }
+    mGrps.forEach((names,i) => { if (names.length) result.push({ name:`第 ${i+1} 組`, ci:i, students:[...names] }); });
+  }
+  groups = result; locked = false;
+  renderGroupResult();
+  switchGrpTab('result');
+  switchMain('grp');
+}
+
+/* ── 分組結果渲染 ── */
+function renderGroupResult(){
+  if (!document.getElementById('res-title')) return;
+  const mLabel = { level: groupType==='homo' ? '按程度（同質）' : '按程度（異質）', random:'隨機分組', manual:'手動分組' };
+  document.getElementById('res-title').textContent = `分組結果 · ${mLabel[method]}`;
+  document.getElementById('res-meta').textContent  = `共 ${groups.length} 組 · ${STUDENT_NAMES.length} 位學生`;
+
+  const lb = document.getElementById('lock-btn');
+  lb.textContent = locked ? '🔒 已鎖定' : '🔓 鎖定分組';
+  lb.disabled = locked;
+
+  const cont = document.getElementById('res-groups');
+  cont.innerHTML = '';
+  if (!groups.length){
+    cont.innerHTML = '<p style="font-size:12px;color:var(--muted);padding:20px 0;text-align:center;">尚未分組，請先完成 Step1 / Step2 並點擊「⚡ 立即智能分組」。</p>';
+    return;
+  }
+  groups.forEach((g, gi) => {
+    const col = GC[g.ci % GC.length];
+    const div = document.createElement('div');
+    div.className = `gcard ${col.bg} ${col.bd}`;
+    div.innerHTML = `
+      <div class="gcard-hd">
+        <div class="gcard-l">
+          <span class="gcard-dot ${col.dot}"></span>
+          <span class="gcard-nm ${col.tx}">${g.name}</span>
+          <span class="gcard-cnt">${g.students.length} 人</span>
+        </div>
+        <div class="gcard-acts">
+          ${!locked ? `<button class="gcard-edit" onclick="openNameModal(${gi})" title="重新命名">✏️</button>` : ''}
+          <button class="gcard-dispatch" onclick="assignFromGroup(${gi})">📝 派發本組分層功課</button>
+        </div>
+      </div>
+      <div class="gcard-chips" id="gcard-chips-${gi}"></div>`;
+    cont.appendChild(div);
+
+    const chipsWrap = div.querySelector(`#gcard-chips-${gi}`);
+    g.students.forEach(name => {
+      const stage = studentProgress[name];
+      const pcol = PG[stage];
+      const wrap = document.createElement('div');
+      wrap.className = 's-chip-wrap';
+      let selHtml = '';
+      if (!locked && groups.length > 1){
+        selHtml = `<select class="chip-move" onchange="moveStudentDropdown('${name}',${gi},this)">
+          <option value="">⇄</option>
+          ${groups.map((gg,gi2) => gi2!==gi ? `<option value="${gi2}">${gg.name}</option>` : '').join('')}
+        </select>`;
+      }
+      wrap.innerHTML = `<span class="s-chip ${pcol.cls}">${pcol.icon} ${name}</span>${selHtml}`;
+      chipsWrap.appendChild(wrap);
+    });
+  });
+}
+function moveStudentDropdown(name, fromGi, selectEl){
+  const v = selectEl.value;
+  if (v === '') return;
+  const toGi = parseInt(v);
+  groups[fromGi].students = groups[fromGi].students.filter(n => n !== name);
+  groups[toGi].students.push(name);
+  const toName = groups[toGi].name;
+  renderGroupResult();
+  showToast(`↕ ${name} 已移至「${toName}」`);
+}
+function toggleLock(){
+  if (locked) return;
+  locked = true;
+  renderGroupResult();
+  showToast('🔒 分組已鎖定');
+}
+function openNameModal(gi){
+  editGi = gi;
+  document.getElementById('name-input').value = groups[gi].name;
+  document.getElementById('modal-name').classList.add('show');
+}
+function confirmName(){
+  const v = document.getElementById('name-input').value.trim();
+  if (v && editGi !== null){ groups[editGi].name = v; renderGroupResult(); }
+  closeModal('modal-name');
+}
+
+/* ── 跨分頁：派發本組分層功課 ── */
+function assignFromGroup(gi){
+  switchMain('hw');
+  showHwSubView('list');
+  renderAll();
+  openDispatchModal({ presetGroupIndices:[gi], presetTitle: `${groups[gi].name} 分層練習` });
+}
+
+/* ── 歷史 ── */
+function saveHistory(){
+  if (!groups.length){ showToast('沒有分組結果可儲存'); return; }
+  const mLabel = { level: groupType==='homo' ? '按程度（同質）' : '按程度（異質）', random:'隨機分組', manual:'手動分組' };
+  const d = new Date();
+  const ds = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const rec = { date: ds, method: mLabel[method], groups: JSON.parse(JSON.stringify(groups)) };
+  hist.unshift(rec);
+  AppDB.saveGrouping(rec).catch(()=>{});
+  renderHistoryList();
+  showToast('💾 已儲存至分組歷史');
+}
+function renderHistoryList(){
+  const el = document.getElementById('history-list');
+  if (!hist.length){
+    el.innerHTML = '<p style="font-size:12px;color:var(--muted);text-align:center;padding:28px 0;">尚未有分組紀錄</p>';
+    return;
+  }
+  el.innerHTML = '';
+  hist.forEach((rec, ri) => {
+    const div = document.createElement('div');
+    div.className = 'hist-item';
+    div.innerHTML = `
+      <div class="hist-hd">
+        <div>
+          <p class="hist-title">${rec.method}</p>
+          <p class="hist-meta">${rec.date} · ${rec.groups.length} 組 · ${rec.groups.reduce((a,g)=>a+g.students.length,0)} 人</p>
+        </div>
+        <button class="hist-load" onclick="loadHistory(${ri})">載入</button>
+      </div>
+      <div class="hist-chips">
+        ${rec.groups.map(g => `<span class="bdg" style="background:var(--card2);border:1px solid var(--border);color:var(--muted);">
+          <strong style="color:var(--text);">${g.name}</strong>：${g.students.join('、')}</span>`).join('')}
+      </div>`;
+    el.appendChild(div);
+  });
+}
+function loadHistory(ri){
+  groups = JSON.parse(JSON.stringify(hist[ri].groups));
+  locked = true;
+  renderGroupResult();
+  switchGrpTab('result');
+  showToast('已載入歷史分組');
+}
 
 /* ═══════════════════════════════════════
    TOAST
 ═══════════════════════════════════════ */
-let toastTimer=null;
+let toastTimer = null;
 function showToast(msg){
-  const t=document.getElementById('toast');
-  document.getElementById('toastMsg').textContent=msg;
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
   t.classList.add('show');
-  if(toastTimer) clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
 }
 
 /* ═══════════════════════════════════════
-   INIT — DB DETECT
+   INIT
 ═══════════════════════════════════════ */
 (function(){
   _demo = !window.DB || !!window._noDb;
-  if(_demo){
-    document.getElementById('dbWarn').style.display='';
-    document.getElementById('dmoBadge').style.display='';
-    document.getElementById('connTxt').textContent='DEMO 模式';
-    document.getElementById('connDot').style.background='#F59E0B';
-  } else {
-    document.getElementById('connDot').style.background='#22C55E';
-    document.getElementById('connTxt').textContent='db.js 已接駁';
-  }
-  buildStuTable();
+  updateDemoUI();
+  selectMethod('level');
+  switchGrpTab('setup');
+  switchMain('hw');
+  showHwSubView('list');
+  renderAll();
 })();
 </script>
 </body>
